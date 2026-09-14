@@ -16,6 +16,7 @@ document-proof = []
 regional-app-proof = []
 archive-cross-host-proof = []
 oauth-proof = []
+extension-pairing-proof = []
 
 [[bin]]
 name = "quixi-oauth-proof"
@@ -37,12 +38,17 @@ name = "quixi-archive-cross-host-proof"
 path = "../../../tests/hosts/archive-cross-host/native.rs"
 required-features = ["archive-cross-host-proof", "custom-protocol"]
 
+[[bin]]
+name = "quixi-extension-pairing-proof"
+path = "../../../tests/hosts/extension-pairing/native.rs"
+required-features = ["extension-pairing-proof", "custom-protocol"]
+
 [dependencies]
 tauri.workspace = true
 reqwest = { version = "=0.13.4", default-features = false, features = ["native-tls", "stream"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
+tokio = { version = "1", features = ["sync", "time", "rt", "macros", "net", "io-util"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 sha2 = "0.10"

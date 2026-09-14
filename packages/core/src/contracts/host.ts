@@ -49,6 +49,9 @@ export interface HostCapabilities {
 export interface ExtensionBridge {
   /** Shown in the interface for the user to type into the extension; rotates per session. */
   pairingCode(): string;
+  /** Desktop pairing only: the loopback origin the extension must target,
+   * shown in the interface next to the code; web hosts leave it absent. */
+  receiverOrigin?(): string | null;
   onOffer(listener: (offer: ExtensionOffer) => void): () => void;
   onProgress(listener: (progress: ExtensionTransferProgress) => void): () => void;
   /** Resolves once every byte is received and verified against the bundle digest. */

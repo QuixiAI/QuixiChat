@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { HOST_BOUNDARIES, type AdoptableFile, type ByteChunk, type HostCapabilities, type HostClient } from "@quixi/core/contracts";
+import { HOST_BOUNDARIES, type AdoptableFile, type ByteChunk, type ChunkAcknowledgement, type HostCapabilities, type HostClient } from "@quixi/core/contracts";
 import { isQuixiId } from "@quixi/core/model";
+import { createDesktopExtensionBridge } from "./extension-bridge.ts";
 
 type Opened = { sessionId: string; capabilities: HostCapabilities; secretStore: { available: boolean; reason: string | null } };
 /** Native configuration owns registered destinations; JavaScript cannot supply arbitrary origins. */
@@ -24,7 +25,17 @@ export async function createDesktopHost(): Promise<HostClient & { dispose(): Pro
   const invalid = (requestId: string, message: string) => Object.assign(new Error(message), { code: "INVALID_REQUEST", requestId });
   const clipboardWriter = (): ((text: string) => Promise<void>) | null =>
     typeof navigator !== "undefined" && typeof window !== "undefined" && window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.writeText === "function" ? text => navigator.clipboard.writeText(text) : null;
-  return {
+  const writeNativeChunk = async (chunk: ByteChunk): Promise<ChunkAcknowledgement> => {
+    if (closed) throw Object.assign(new Error("Desktop host session is closed."), { code: "CLOSED" });
+    if (!(chunk.bytes instanceof Uint8Array) || chunk.bytes.length > 65_536 || !isQuixiId(chunk.transferId) || !Number.isSafeInteger(chunk.offset) || chunk.offset < 0 || !Number.isInteger(chunk.sequence) || chunk.sequence < 0 || chunk.sequence > 0xffffffff || typeof chunk.final !== "boolean") throw Object.assign(new Error("Desktop chunks require valid bounded metadata and at most 64 KiB."), { code: "INVALID_REQUEST" });
+    const metadata = new TextEncoder().encode(JSON.stringify({ sessionId: opened.sessionId, transferId: chunk.transferId, sequence: chunk.sequence, offset: chunk.offset, final: chunk.final }));
+    const frame = new Uint8Array(4 + metadata.length + chunk.bytes.length);
+    new DataView(frame.buffer).setUint32(0, metadata.length, true); frame.set(metadata, 4); frame.set(chunk.bytes, 4 + metadata.length);
+    return invoke("native_host_write_chunk", frame);
+  };
+  let extensionReason = "Browser extensions cannot reach the desktop app yet.";
+  let extensionBridgeHandle: Awaited<ReturnType<typeof createDesktopExtensionBridge>> | undefined;
+  const host: HostClient & { dispose(): Promise<void>; readonly secretStore: Opened["secretStore"] } = {
     secretStore: Object.freeze({ ...opened.secretStore }),
     // The WebView exposes the clipboard to the page in its secure custom
     // scheme; Rust capabilities are augmented here and nothing native runs.
@@ -32,7 +43,7 @@ export async function createDesktopHost(): Promise<HostClient & { dispose(): Pro
       if (!isQuixiId(requestId)) throw invalid(requestId, "Invalid request id.");
       throw Object.assign(new Error("Desktop storage lives in the app's data directory and is not subject to browser eviction; there is nothing to request."), { code: "UNSUPPORTED", requestId });
     },
-    capabilities: async () => ({ ...(await call<Omit<HostCapabilities, "clipboard" | "extensionTransfers" | "persistentStorage">>("capabilities")), persistentStorage: { available: false, permission: "not_required" as const, reason: "Desktop storage lives in the app's data directory and is not subject to browser eviction." }, extensionTransfers: { available: false, permission: "denied" as const, reason: "Browser extensions cannot reach the desktop app. Import the official export file or a Quixi archive instead." }, clipboard: clipboardWriter() ? { available: true, permission: "prompt" as const, reason: null } : { available: false, permission: "denied" as const, reason: "This WebView does not expose clipboard writing to the page." } }),
+    capabilities: async () => ({ ...(await call<Omit<HostCapabilities, "clipboard" | "extensionTransfers" | "persistentStorage">>("capabilities")), persistentStorage: { available: false, permission: "not_required" as const, reason: "Desktop storage lives in the app's data directory and is not subject to browser eviction." }, extensionTransfers: extensionBridgeHandle ? { available: true, permission: "not_required" as const, reason: null } : { available: false, permission: "denied" as const, reason: extensionReason }, clipboard: clipboardWriter() ? { available: true, permission: "prompt" as const, reason: null } : { available: false, permission: "denied" as const, reason: "This WebView does not expose clipboard writing to the page." } }),
     async writeClipboardText(requestId, text) {
       if (closed) throw Object.assign(new Error("Desktop host session is closed."), { code: "CLOSED" });
       if (!isQuixiId(requestId) || typeof text !== "string" || text.length > HOST_BOUNDARIES.maxClipboardChars) throw invalid(requestId, "Clipboard text exceeds its bound.");
@@ -58,14 +69,7 @@ export async function createDesktopHost(): Promise<HostClient & { dispose(): Pro
       return call("acknowledgeChunk", acknowledgement);
     },
     cancel: requestId => call("cancel", { requestId }),
-    async writeChunk(chunk) {
-      if (closed) throw Object.assign(new Error("Desktop host session is closed."), { code: "CLOSED" });
-      if (!(chunk.bytes instanceof Uint8Array) || chunk.bytes.length > 65_536 || !isQuixiId(chunk.transferId) || !Number.isSafeInteger(chunk.offset) || chunk.offset < 0 || !Number.isInteger(chunk.sequence) || chunk.sequence < 0 || chunk.sequence > 0xffffffff || typeof chunk.final !== "boolean") throw Object.assign(new Error("Desktop chunks require valid bounded metadata and at most 64 KiB."), { code: "INVALID_REQUEST" });
-      const metadata = new TextEncoder().encode(JSON.stringify({ sessionId: opened.sessionId, transferId: chunk.transferId, sequence: chunk.sequence, offset: chunk.offset, final: chunk.final }));
-      const frame = new Uint8Array(4 + metadata.length + chunk.bytes.length);
-      new DataView(frame.buffer).setUint32(0, metadata.length, true); frame.set(metadata, 4); frame.set(chunk.bytes, 4 + metadata.length);
-      return invoke("native_host_write_chunk", frame);
-    },
+    writeChunk: writeNativeChunk,
     async readChunk(transferId): Promise<ByteChunk> {
       if (closed) throw Object.assign(new Error("Desktop host session is closed."), { code: "CLOSED" });
       const local = adoptedTransfers.get(transferId);
@@ -119,6 +123,18 @@ export async function createDesktopHost(): Promise<HostClient & { dispose(): Pro
     },
     saveFileTransfer: (requestId, file) => call("saveFileTransfer", { requestId, file }),
     notify: requestId => unsupported(requestId, "Native notifications"),
-    async dispose() { if (closed) return; closed = true; await invoke("native_host_call", { sessionId: opened.sessionId, operation: "dispose", payload: {} }); },
+    async dispose() {
+      if (closed) return;
+      closed = true;
+      await extensionBridgeHandle?.dispose().catch(() => { /* relay already stopped */ });
+      await invoke("native_host_call", { sessionId: opened.sessionId, operation: "dispose", payload: {} });
+    },
   };
+  try {
+    extensionBridgeHandle = await createDesktopExtensionBridge({ call, writeNativeChunk });
+    host.extensionBridge = extensionBridgeHandle;
+  } catch (error) {
+    extensionReason = `Browser-extension pairing is unavailable: ${error instanceof Error ? error.message : String(error)}`;
+  }
+  return host;
 }

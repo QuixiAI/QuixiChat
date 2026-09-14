@@ -73,6 +73,45 @@ repeated injection into the same tab (duplicate extractions interleaved their
 writes); both content scripts are now idempotent per tab. The sender also did
 not report its initial "offering" state.
 
+## Desktop pairing (`npm run test:extension:pairing`) — 2026-09-14
+
+Retained: [extension-pairing-native-macos.json](results/extension-pairing-native-macos.json).
+The receiver machine was extracted into `packages/core`
+(`createExtensionBridgeState`) behind a staging seam; the web host feeds it
+from `window.postMessage` as before, and the desktop host runs a bounded
+loopback relay (`extension_server.rs`) inside the production native host with
+the production WebView bridge receiving from it
+([ADR 0035 amendment](../decisions/0035-browser-extension-import.md)). The
+runner plays the extension over plain HTTP with a `chrome-extension://`
+Origin; no real provider or browser profile is involved.
+
+Environment: macOS 26.6.2 (Darwin 25.6.0, arm64), Node v22.23.1, debug build
+of `quixi-extension-pairing-proof` (cargo `--locked`), run 2026-09-14, 44 s.
+
+| Check | Result |
+| --- | --- |
+| relay admission: web origin and missing Origin 403, unknown route 404, CORS preflight 204 echoing the extension origin with `content-type`, oversized body 413, foreign channel 400 | pass |
+| wrong pairing code → `rejected` with a readable reason, nothing staged | pass |
+| chunk for an unknown offer ignored without a reply | pass |
+| paired 300,000-byte bundle in 96 KiB protocol chunks (two native 64 KiB writes each) acknowledged per chunk, verified by digest, staged | pass |
+| staged bundle read back through the native file surface in 64 KiB chunks, SHA-256 equal to the bundle digest, outcome reported to the extension as `imported/complete` | pass |
+| extension cancels mid-transfer → `failed` with the cancellation reason, nothing further staged | pass |
+| desktop host reports extension transfers available, loopback receiver origin, six-digit code; disposing the host stops the relay with the session | pass |
+
+Qualification found and fixed one runner defect: the "unknown offer ignored"
+observation used a poll helper that blocks until a message arrives, so the
+check could never conclude and long-polled until the native watchdog expired
+and tore the relay down mid-poll ("socket hang up"). One empty poll cycle (the
+server holds it up to 20 s) is now the observation window, and the admission
+probes run before any transfer state exists so they cannot race the page's
+final dispose.
+
+The web side of the extraction was requalified after the refactor:
+`npm run test:app:imports:browser` (18 panel checks per engine) and
+`npm run test:extension:e2e` (5 checks) pass unchanged, and the web host
+fixture suite passes (30 tests). Desktop pairing is now implemented; other
+browsers' extensions (Firefox/Safari) and the real-account run remain open.
+
 ## Limits and open gates
 
 - Real chatgpt.com is untested here. The endpoints are undocumented internals
@@ -85,9 +124,10 @@ not report its initial "offering" state.
   the product owner's user-driven-access decision recorded in ADR 0035.
 - Attachment bytes are not available through the web client path; they are
   counted as unavailable attachments and the importer records the reference.
-- Firefox/Safari extension platforms, desktop (Tauri) pairing and a resume
-  after the extension page itself is closed (the OPFS stage survives; the UI
-  has no "resume last bundle" control yet) remain open.
+- Firefox/Safari extension platforms and a resume after the extension page
+  itself is closed (the OPFS stage survives; the UI has no "resume last
+  bundle" control yet) remain open. Desktop (Tauri) pairing is implemented and
+  qualified (2026-09-14); Windows and Linux desktop hosts are not qualified.
 
 ## Retry and saved report — 2026-09-12
 

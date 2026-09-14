@@ -51,6 +51,39 @@ Unsolicited or unpaired transfers are rejected by the pairing code (rotated per
 page session) and by the explicit accept; the page also requires same-origin,
 same-window messages.
 
+## Amendment — desktop pairing over a bounded loopback relay (2026-09-14)
+
+Product §6.1 lists browser-extension pairing for the Tauri host. A Chromium
+extension cannot script a WKWebView page, so the receiver machine cannot ride
+`window.postMessage` there. Decision:
+
+- The receiving state machine (pairing code, offer admission, explicit accept,
+  chunk acknowledgement, digest verification, staging, outcome reporting) is
+  extracted verbatim into `packages/core` as
+  `createExtensionBridgeState`, transport-agnostic behind an `ExtensionStage`
+  seam. The web host feeds it from `window.postMessage` and stages on its disk
+  transfers; the desktop host feeds it from a native pipe and stages on
+  `file_save` transfers, adopting the verified stage as an ordinary opaque
+  file grant (`adoptStagedTransfer`). Both hosts expose the same
+  `HostClient.extensionBridge`; the desktop adds `receiverOrigin()` so the
+  panel can show the loopback address beside the pairing code.
+- The native side (`extension_server.rs`) owns transport admission only — no
+  protocol state: strict HTTP/1.1 on 127.0.0.1 with one request per
+  connection, bounded head/header/body sizes, eight connections, bounded
+  inbound/outbound queues, and Origin admission restricted to
+  `chrome-extension://` (32 chars a–p) and `moz-extension://` (UUID) so
+  ordinary web origins cannot even offer. CORS preflight answers exactly the
+  extension origin. The relay is bound to one host session and stops with it.
+- Unchanged from the base decision: unsolicited or unpaired transfers are
+  rejected by the shared machine, every offer needs the explicit accept, and
+  bytes reach storage only through staging and the existing importer.
+
+Evidence: [extension-import.md](../validation/extension-import.md) — the
+native pairing proof (`npm run test:extension:pairing`) drives the runner as
+the extension over plain HTTP with an extension Origin against the production
+desktop host inside the macOS WKWebView, plus reruns of the web panel and
+extension end-to-end proofs against the extracted shared machine.
+
 ## Evidence
 
 See [extension-import.md](../validation/extension-import.md): core validator

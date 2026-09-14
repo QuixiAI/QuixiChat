@@ -15,7 +15,7 @@ export interface ImportSnapshot {
  groups:readonly ImportWorkGroup[];groupsCursor:string|null;warnings:readonly JsonObject[];warningsCursor:string|null;warningGroup:ImportWorkGroup|null;
  availableBytes:number|null;report:{transferId:string;byteLength:number;runId:string}|null;reportBusy:boolean;
  /** Browser-extension transfers (product §24): host capability, this page's pairing code, the pending offer and its live progress. */
- extension:{capability:CapabilityState|null;pairingCode:string|null;offer:ExtensionOffer|null;progress:ExtensionTransferProgress|null};
+ extension:{capability:CapabilityState|null;pairingCode:string|null;receiverOrigin:string|null;offer:ExtensionOffer|null;progress:ExtensionTransferProgress|null};
 }
 const budget={maxItems:16,maxBytes:900_000,cursor:null};
 function message(error:unknown):string{
@@ -27,7 +27,7 @@ function message(error:unknown):string{
  return error instanceof Error?error.message:String(error);
 }
 export function createImportController(props:ImportPanelProps){
- let state:ImportSnapshot=Object.freeze({busy:false,discarding:false,choosing:false,error:null,notice:null,selectedFile:null,progress:null,runs:[],runsCursor:null,selectedRun:null,groups:[],groupsCursor:null,warnings:[],warningsCursor:null,warningGroup:null,availableBytes:null,report:null,reportBusy:false,extension:{capability:null,pairingCode:null,offer:null,progress:null}});
+ let state:ImportSnapshot=Object.freeze({busy:false,discarding:false,choosing:false,error:null,notice:null,selectedFile:null,progress:null,runs:[],runsCursor:null,selectedRun:null,groups:[],groupsCursor:null,warnings:[],warningsCursor:null,warningGroup:null,availableBytes:null,report:null,reportBusy:false,extension:{capability:null,pairingCode:null,receiverOrigin:null,offer:null,progress:null}});
  let extensionUnsubscribe:(()=>void)[]=[];let extensionOffer:{offer:ExtensionOffer;accountScope:string}|null=null;
  const listeners=new Set<()=>void>();let disposed=false,cancelled=false,active:Promise<void>|null=null,loadingRuns:Promise<void>|null=null;
  let selected:HostFile|null=null;let pendingState:Parameters<typeof setImportRunState>[1]|null=null;
@@ -73,7 +73,7 @@ export function createImportController(props:ImportPanelProps){
   subscribe(listener:()=>void){listeners.add(listener);return()=>listeners.delete(listener);},getSnapshot:()=>state,
   async initialize(){if(disposed)return;unsubscribe??=props.storage.onChange(()=>{void loadRuns();});await loadRuns();try{const result=await props.storage.request(id(),'diagnostics',null);patch({availableBytes:result.quota!==null&&result.usage!==null?Math.max(0,result.quota-result.usage):null});}catch{/* Storage itself reports actionable errors during execution. */}
    try{const capability=(await props.host.capabilities()).extensionTransfers;const bridge=props.host.extensionBridge;if(disposed)return;
-    patch({extension:{...state.extension,capability,pairingCode:bridge&&capability.available?bridge.pairingCode():null}});
+    patch({extension:{...state.extension,capability,pairingCode:bridge&&capability.available?bridge.pairingCode():null,receiverOrigin:bridge&&capability.available?bridge.receiverOrigin?.()??null:null}});
     if(bridge&&capability.available&&!extensionUnsubscribe.length)extensionUnsubscribe=[
      bridge.onOffer(offer=>{if(state.extension.offer){void bridge.reject(id(),offer.offerId,'Another extension offer is already pending on this page.');return;}patch({extension:{...state.extension,offer,progress:null},error:null,notice:`The Quixi extension offers ${offer.bundle.file.name} (${offer.bundle.provider==='openai'?'ChatGPT':'Claude'}). Accept it to import.`});}),
      bridge.onProgress(progress=>{if(state.extension.offer?.offerId===progress.offerId)patch({extension:{...state.extension,progress}});}),

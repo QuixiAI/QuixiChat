@@ -1,4 +1,5 @@
 //! Privileged host boundary. Canonical persistence remains in StorageWorker.
+mod extension_server;
 mod files;
 mod models;
 mod oauth;
@@ -133,6 +134,7 @@ pub struct NativeHost {
     http_permits: Arc<tokio::sync::Semaphore>,
     secret_permits: Arc<tokio::sync::Semaphore>,
     oauth: Arc<oauth::OAuthManager>,
+    extension_relays: Mutex<HashMap<String, Arc<extension_server::Server>>>,
     #[cfg(feature = "regional-app-proof")]
     regional_app_fixture: Option<RegionalAppFixture>,
 }
@@ -204,6 +206,7 @@ impl NativeHost {
             http_permits: Arc::new(tokio::sync::Semaphore::new(4)),
             secret_permits: Arc::new(tokio::sync::Semaphore::new(4)),
             oauth,
+            extension_relays: Mutex::new(HashMap::new()),
             #[cfg(feature = "regional-app-proof")]
             regional_app_fixture: None,
         })
@@ -423,6 +426,14 @@ impl NativeHost {
         session.closed.store(true, Ordering::SeqCst);
         self.oauth.close(session_id);
         self.files.close(session_id);
+        if let Some(relay) = self
+            .extension_relays
+            .lock()
+            .expect("extension relays poisoned")
+            .remove(session_id)
+        {
+            relay.stop();
+        }
         let requests: Vec<_> = session
             .operations
             .lock()
@@ -583,6 +594,16 @@ struct RequestArgs {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BridgeTakeArgs {
+    wait_ms: u64,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BridgePutArgs {
+    message: Value,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Ack {
     transfer_id: String,
     sequence: u32,
@@ -609,6 +630,42 @@ pub async fn native_host_call(
     }
     match operation.as_str() {
         "capabilities" => Ok(host.capabilities()),
+        "extensionBridgeStart" => {
+            let existing = {
+                let relays = host.extension_relays.lock().expect("extension relays poisoned");
+                relays.get(&session_id).map(|server| json!({"port": server.port(), "origin": server.origin()}))
+            };
+            if let Some(value) = existing {
+                return Ok(value);
+            }
+            let server = extension_server::Server::start()
+                .await
+                .map_err(|_| error("IO_ERROR", "Native extension relay could not bind a loopback port.", &session_id))?;
+            let value = json!({"port": server.port(), "origin": server.origin()});
+            host.extension_relays
+                .lock()
+                .expect("extension relays poisoned")
+                .insert(session_id.clone(), server);
+            Ok(value)
+        }
+        "extensionBridgeTake" => {
+            let args: BridgeTakeArgs = decode(payload, &session_id)?;
+            let server = match host.extension_relays.lock().expect("extension relays poisoned").get(&session_id).cloned() {
+                Some(server) => server,
+                None => return Err(error("NOT_FOUND", "Extension relay is not running for this session.", &session_id)),
+            };
+            let messages = server.take(args.wait_ms).await;
+            Ok(json!({ "messages": messages, "stopped": server.stopped() }))
+        }
+        "extensionBridgePut" => {
+            let args: BridgePutArgs = decode(payload, &session_id)?;
+            let server = match host.extension_relays.lock().expect("extension relays poisoned").get(&session_id).cloned() {
+                Some(server) => server,
+                None => return Err(error("NOT_FOUND", "Extension relay is not running for this session.", &session_id)),
+            };
+            server.put(args.message);
+            Ok(Value::Null)
+        }
         "startOAuth" => host.oauth.clone().start(host.clone(), session, decode(payload, &session_id)?).await,
         "dispose" => {
             host.close(&session_id, window.label())?;
@@ -885,6 +942,11 @@ pub async fn native_host_call(
                 host.release_source(&session, &ack.transfer_id);
             }
             Ok(Value::Null)
+        }
+        "adoptStagedTransfer" => {
+            let args: TransferArgs = decode(payload, &session_id)?;
+            id(&args.request_id)?;
+            host.files.adopt_stage(&session, &args.request_id, &args.transfer_id)
         }
         "chooseFiles" => {
             let args: ChooseArgs = decode(payload, &session_id)?;

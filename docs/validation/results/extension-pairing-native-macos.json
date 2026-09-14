@@ -1,0 +1,119 @@
+{
+  "status": "passed",
+  "startedAt": "2026-09-14T08:03:17.872Z",
+  "sourceSha256": {
+    "packages/core/src/contracts/extension-bridge.ts": "3cffaa90c9caaa9cb15674400534deda44ce9dba8fa9977d47d501d5ddceef7e",
+    "packages/core/src/contracts/extension-import.ts": "419f1b79be9f3510178ea2aad29e5b0fbce78a64d5bfcd7ae3b36700f066a524",
+    "apps/desktop/src/host/index.ts": "0c9e93ab277ac85d9c6916fbcdd9884067e815f13e0b6c3b742551d038144a18",
+    "apps/desktop/src/host/extension-bridge.ts": "126b5f994858569a2635bb78d8832a274b6922f5d74acc999fc9e1eeb27718f0",
+    "apps/desktop/src-tauri/src/host/extension_server.rs": "dd9bf591ea9ea5396720bc4a3aad2e51e147e5f04c42e4629c0e1dacc39f34cd",
+    "apps/desktop/src-tauri/src/host/mod.rs": "fcb257dac880caa5e7972c8d3af82bc213fb4897781ba8b52130b9fc28e3ecc1",
+    "apps/desktop/src-tauri/src/host/files.rs": "eba9e90a32387d98459ccc75c6843de4b8893c4894f3584099deadb86dea177b",
+    "tests/hosts/extension-pairing/index.ts": "99b8ebb4a46aaab114fe39996ce2cd0d0b24499881e2de704551d9734b53c632",
+    "tests/hosts/extension-pairing/native.rs": "74c004f625d3900a7509f9f6fceb44ae2d43ccf54aff5ef5a52db33099669304",
+    "tests/hosts/extension-pairing/run.mjs": "230f01c29e342640ecd0c5f291078d5f78dd08ff9a30313eb0c36ee203e58b56"
+  },
+  "commands": [
+    {
+      "argv": [
+        "node_modules/.bin/tsc",
+        "--noEmit",
+        "-p",
+        "tests/hosts/extension-pairing/tsconfig.json"
+      ],
+      "startedAt": "2026-09-14T08:03:17.885Z",
+      "completedAt": "2026-09-14T08:03:17.973Z",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "node",
+        "tests/hosts/extension-pairing/build.mjs"
+      ],
+      "startedAt": "2026-09-14T08:03:17.973Z",
+      "completedAt": "2026-09-14T08:03:18.110Z",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "quixi-desktop",
+        "--bin",
+        "quixi-extension-pairing-proof",
+        "--features",
+        "extension-pairing-proof"
+      ],
+      "startedAt": "2026-09-14T08:03:18.110Z",
+      "completedAt": "2026-09-14T08:03:19.076Z",
+      "exitCode": 0,
+      "stderr": "   Compiling quixi-desktop v0.0.1 (/Users/eric/QuixiChat/apps/desktop/src-tauri)\nwarning: method `with_oauth_configurations` is never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/extension-pairing/../../../apps/desktop/src-tauri/src/host/mod.rs:216:12\n    |\n141 | impl NativeHost {\n    | --------------- method in this implementation\n...\n216 |     pub fn with_oauth_configurations(mut self, configurations: Vec<OAuthConfiguration>) -> std::result::Result<Self, String> {\n    |            ^^^^^^^^^^^^^^^^^^^^^^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: methods `put` and `delete` are never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/extension-pairing/../../../apps/desktop/src-tauri/src/host/secrets.rs:168:12\n    |\n 26 | impl Secrets {\n    | ------------ methods in this implementation\n...\n168 |     pub fn put(\n    |            ^^^\n...\n275 |     pub fn delete(&self, handle: &SecretHandle, request: &str) -> Result<()> {\n    |            ^^^^^^\n\nwarning: `quixi-desktop` (bin \"quixi-extension-pairing-proof\") generated 2 warnings\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s\n"
+    }
+  ],
+  "environment": {
+    "platform": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "osVersion": "26.6.2",
+    "node": "v22.23.1"
+  },
+  "scope": "The production desktop host and WebView receive extension transfers over the native loopback relay; the runner is the extension (plain HTTP with an extension Origin). No real provider or browser profile is involved.",
+  "native": {
+    "profile": "6be4868c-cd52-4b44-afdf-e549b3c66b20",
+    "origin": "http://127.0.0.1:58132",
+    "pairingCodeShape": "six digits",
+    "result": {
+      "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
+      "profile": "6be4868c-cd52-4b44-afdf-e549b3c66b20",
+      "webview": {
+        "capability": {
+          "origin": "http://127.0.0.1:58132",
+          "pairingCodeShape": "six digits",
+          "secretStore": {
+            "available": true,
+            "reason": null
+          }
+        },
+        "checks": [
+          "the desktop host reports extension transfers available and exposes a loopback receiver origin with a six-digit pairing code",
+          "the staged bundle reads back through the native file surface in 65536-byte chunks with 300000 bytes whose SHA-256 equals the bundle digest, and the outcome is reported to the extension",
+          "disposing the host closes the relay with the session"
+        ],
+        "profile": "6be4868c-cd52-4b44-afdf-e549b3c66b20",
+        "scope": "Production desktop host inside the macOS WKWebView: the native loopback relay feeds the shared extension receiver bridge; bytes stage through native file_save transfers and are adopted as ordinary native file grants.",
+        "secureContext": true,
+        "stage": "staged",
+        "status": "passed",
+        "success": true,
+        "url": "tauri://localhost",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+      }
+    }
+  },
+  "checks": [
+    "the relay admits only extension origins (403 otherwise), only its two routes (404), CORS preflights for the extension origin, and refuses oversized or foreign-protocol bodies (413/400)",
+    "an offer with the wrong pairing code is rejected with a readable reason and nothing is staged",
+    "a chunk for an unknown offer is ignored without a reply",
+    "a paired 300,000-byte bundle transfers in 96 KiB protocol chunks (two native 64 KiB writes each) with per-chunk acknowledgements and is verified and staged by digest",
+    "the reported import outcome reaches the extension as imported/complete after the page read the staged bytes back through the native file surface",
+    "the extension cancelling mid-transfer fails the transfer with the cancellation reason and stages nothing further",
+    "native: the desktop host reports extension transfers available and exposes a loopback receiver origin with a six-digit pairing code",
+    "native: the staged bundle reads back through the native file surface in 65536-byte chunks with 300000 bytes whose SHA-256 equals the bundle digest, and the outcome is reported to the extension",
+    "native: disposing the host closes the relay with the session"
+  ],
+  "probes": {
+    "webOrigin": 403,
+    "missingOrigin": 403,
+    "unknownRoute": 404,
+    "preflight": 204,
+    "oversizedBody": 413,
+    "foreignChannel": 400
+  },
+  "binarySha256": "0412bd818ea14b1f3fdc4b7556bb17f3f416a0a6de8d2b7685f2c0836cc4fd96",
+  "exitCode": 0,
+  "finishedAt": "2026-09-14T08:04:01.320Z"
+}

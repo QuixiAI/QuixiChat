@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 const MAX_DISK_BYTES: u64 = 1 << 40; // Host-owned 1 TiB retained staging budget; physical quota also applies.
 const MAX_TRANSFERS: usize = 16;
 struct DiskState {
-    file: File,
+    file: Arc<File>,
     size: u64,
     sequence: u32,
     final_chunk: bool,
@@ -207,7 +207,7 @@ impl Files {
                     &request,
                 ));
             }
-            let file = tempfile::tempfile().map_err(|e| io_error(e, &request))?;
+            let file = Arc::new(tempfile::tempfile().map_err(|e| io_error(e, &request))?);
             check_session(&session, &request)?;
             let id = uuid::Uuid::new_v4().to_string();
             stages.insert(
@@ -351,6 +351,45 @@ impl Files {
             Ok(json!({"transferId":id,"byteLength":size,"sha256":digest,"state":"verified_staged"}))
         })
         .await
+    }
+    /// Promotes a verified `file_save` stage into an ordinary opaque file
+    /// grant (extension pairing, ADR 0035 amendment): the application reads the
+    /// staged bytes through the same bounded reader as a chosen file, and
+    /// releasing the grant frees the anonymous temporary file. The staging
+    /// budget stops charging the moment the stage is adopted.
+    pub fn adopt_stage(&self, session: &Session, request: &str, id: &str) -> Result<Value> {
+        check_session(session, request)?;
+        let stage = self.stage(&session.id, id)?;
+        let state = stage.state.lock().expect("file stage poisoned");
+        if !state.verified || !state.final_chunk {
+            return Err(error(
+                "INVALID_REQUEST",
+                "Only a verified, complete staged transfer can be adopted.",
+                request,
+            ));
+        }
+        let modified = state.file.metadata().ok().and_then(|meta| meta.modified().ok());
+        let grant = Grant {
+            owner: session.id.clone(),
+            file: Arc::clone(&state.file),
+            size: state.size,
+            modified,
+        };
+        let size = state.size;
+        drop(state);
+        let mut grants = self.grants.lock().expect("grants poisoned");
+        if grants.len() >= 256 {
+            return Err(error(
+                "OVERLOADED",
+                "Release selected file handles before adopting more.",
+                request,
+            ));
+        }
+        let file_id = uuid::Uuid::new_v4().to_string();
+        grants.insert(file_id.clone(), grant);
+        drop(grants);
+        self.release(&session.id, id);
+        Ok(json!({"fileId": file_id, "byteLength": size}))
     }
     pub fn release(&self, owner: &str, id: &str) {
         let mut stages = self.stages.lock().expect("stages poisoned");
