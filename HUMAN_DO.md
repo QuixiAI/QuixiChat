@@ -271,7 +271,7 @@ needs a domain, a TLS certificate and a host you pay for.
 mode and records headers, isolation and the storage backend on the real
 origin; the release page's host row updates.
 
-## 10. Decide two things
+## 10. Decide three things
 
 These need a decision, not work:
 
@@ -282,6 +282,17 @@ These need a decision, not work:
    one. Say which.
 2. **Hosted CI.** You turned the GitHub workflow off. Leave it off, or say
    when you want it back and the loop will make it green first.
+3. **Notification click routing (plan 05).** Notifications post on both
+   hosts, but clicking one does nothing yet. On the desktop the macOS
+   `osascript` helper cannot deliver click events at all — real click
+   handling needs a `UNUserNotificationCenter` integration (a signed
+   bundle with its own notification permission flow), which is a larger
+   native project and overlaps item 5's signing work. On the web, the
+   Notification API can focus the window on click and could also navigate
+   to the finished job. Decide the scope: (a) leave clicks inert and record
+   that as the released behavior, (b) web-only "focus the window", or
+   (c) full deep-link routing to the job, which means the native project on
+   desktop. The loop records and implements the choice.
 
 ## What is not on you
 
