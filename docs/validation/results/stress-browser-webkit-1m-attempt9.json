@@ -1,0 +1,129 @@
+{
+  "status": "passed",
+  "startedAt": "2026-09-14T08:09:17.108Z",
+  "sizes": {
+    "threads": 100000,
+    "perThread": 10,
+    "planted": 0,
+    "messages": 1000000,
+    "seedSlice": 5000
+  },
+  "stepBounds": {
+    "maxRecords": 128,
+    "maxBytes": 1048576
+  },
+  "selectedEngines": [
+    "webkit"
+  ],
+  "hosts": [
+    {
+      "name": "webkit",
+      "status": "passed",
+      "checks": [
+        "100,000 conversations and 1,000,000 messages seeded through the production worker in 10,000 bounded commits (609 messages/s); the explicit report's integrity_check answers ok in 63.6 s over 2,300,000 canonical records (4714 MB file) and the startup read answers unchecked in 41 ms",
+        "the library's first page answers in 5 ms and twenty consecutive pages in 27 ms (max 5 ms) without listing the whole archive",
+        "a cold reopen of the persisted 1,000,000-message archive shows the landing in 0.3 s and answers the first library page in 42 ms",
+        "a second tab opens the same archive and reads three library pages through the owner in 85 ms",
+        "the portable export of 1,000,000 messages is 3980 MB, produced in 62,679 bounded steps (4846 s) and streamed out in 63,688 chunks (246 s) with its digest verified on disk",
+        "the container restores into an isolated candidate with 2,300,000 canonical records (equal to the source) after 71,596 bounded validation steps (5842 s), streamed in from disk in 323 s; the candidate is released, never activated"
+      ],
+      "phases": {
+        "seed": {
+          "ms": 1641876,
+          "batches": 10000,
+          "messagesPerSecond": 609
+        },
+        "integrity": {
+          "ms": 63776,
+          "integrityMs": 63568,
+          "integrity": "ok",
+          "automaticIntegrity": "unchecked",
+          "lightMs": 41,
+          "databaseBytes": 4942577664,
+          "canonicalRecords": 2300000,
+          "syncOperations": 1200000,
+          "usage": 46225297718,
+          "quota": 164926744168
+        },
+        "libraryPaging": {
+          "pages": 20,
+          "items": 1280,
+          "totalMs": 27,
+          "firstMs": 5,
+          "maxMs": 5,
+          "more": true
+        },
+        "coldReopen": {
+          "readyMs": 321,
+          "firstPageMs": 42
+        },
+        "followerTab": {
+          "firstMs": 21,
+          "totalMs": 85
+        },
+        "portableExport": {
+          "byteLength": 4173838848,
+          "sha256": "f91f6de0873c2b52d45bc7f4ce51b37ddda7cc709cb9dee7aadcd6a8e8135b15",
+          "producedMs": 4846320,
+          "advances": 62679,
+          "phases": [
+            "snapshot",
+            "encoding",
+            "ready"
+          ],
+          "readMs": 246387,
+          "chunks": 63688,
+          "entryCount": 0
+        },
+        "restore": {
+          "state": "ready",
+          "failure": null,
+          "candidate": {
+            "archiveId": "c428732e-59f2-40e0-8611-29aa8f9fa2fc",
+            "schemaVersion": 13,
+            "canonicalRecords": 2300000,
+            "syncOperations": 1200000,
+            "blobCount": 0,
+            "blobBytes": 0,
+            "streamingGenerations": 0,
+            "defaultWorkspaceId": "fb4083fc-6b02-47f3-be88-c3e64191bcdc",
+            "manifestSha256": "4fa4aa2991d6a1741c3feb2335f0a0901a08032e5b0ac511b40b68783bf3bc52"
+          },
+          "advances": 71596,
+          "phases": [
+            "schema_validation",
+            "record_validation",
+            "record_validation/records",
+            "record_validation/topology",
+            "record_validation/semantics",
+            "record_validation/operations",
+            "record_validation/coverage",
+            "record_validation/receipts",
+            "blob_validation",
+            "ready"
+          ],
+          "sentMs": 322676,
+          "validatedMs": 5842084,
+          "maxChunkBytes": 65536
+        }
+      }
+    }
+  ],
+  "sourceSha256": {
+    "packages/storage/src/worker/archives/export.ts": "1dee81e1af1d59dee3cc636dc760a09f1ffb2e32bfa41b433fc91111c1559a88",
+    "packages/storage/src/worker/archives/index.ts": "d89f6823fbd97f4fc05b181f205e0da2ebc4bda2db67100a560be8fe62e07a15",
+    "packages/storage/src/worker/archive-database.ts": "768bb31b1d42aac9f6bcb73596772c256807dbc6bf2b908dcdd886c4c309a06d",
+    "packages/app/tests/browser/index.ts": "a29a50b3adb198a8bca568f43e0ef33f672ecfafc6b95026905cca7ff194f393",
+    "packages/app/tests/browser/stress.mjs": "c32e78350ec2340bcaf223044bbafd9f9702bd56b353ca1ae88201414e7f99c3"
+  },
+  "environment": {
+    "platform": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "cpu": "Apple M5 Max",
+    "osVersion": "26.6.2",
+    "node": "v22.23.1"
+  },
+  "qualification": "Synthetic short messages seeded through the production worker; no embedding model, no provider, no Cloud account; timings are single runs under development load on one machine.",
+  "finishedAt": "2026-09-14T11:45:52.575Z"
+}

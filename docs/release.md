@@ -26,7 +26,7 @@ Single runs on one macOS machine under development load unless noted.
 | --- | --- | --- |
 | Archive size | 100,000 conversations / 1,000,000 messages seeded through the worker (4.7 GB database) | [storage-stress.md](validation/storage-stress.md) |
 | Startup at that size | landing 0.3–0.5 s after a cold reopen; first library page 9–42 ms; integrity check on request 56–67 s | same |
-| Portable export and restore at that size | single end-to-end run: export 3,980 MB in 9,832 s over 62,678 bounded steps, streamed to disk in 247 s; restore received in 311 s and validated in 5,714 s over 71,596 bounded steps (both before the per-step transaction fixes) | same |
+| Portable export and restore at that size | single end-to-end run with the per-step transaction fixes: export 3,980 MB in 4,846 s over 62,679 bounded steps, streamed to disk in 246 s; restore received in 323 s and validated in 5,842 s over 71,596 bounded steps | same |
 | Export and restore at 30,000 messages | export 106 MB in 22–38 s and restore validation 30–60 s across both engines (after the per-step transaction fixes) | [archive-scale.md](validation/archive-scale.md) |
 | Lexical and semantic search | 101k chunks indexed; semantic query median about 0.45–0.49 s at 30,000 vectors | [search-scale.md](validation/search-scale.md), [semantic-search.md](validation/semantic-search.md) |
 | PDF extraction | 1,000 pages in 30.7–54.9 s end to end; 1,001+ pages and files above 32 MiB refused by declared limits | [pdf-scale.md](validation/pdf-scale.md) |

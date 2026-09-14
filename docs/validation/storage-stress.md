@@ -219,8 +219,25 @@ fixes.
 | restore validation: steps / time | 71,596 / 5,714 s |
 | candidate | 2,300,000 canonical records at schema 13, validated and released, never activated |
 
-A ninth attempt with both per-step transaction fixes in one bundle is
-running (started 2026-09-14); it is recorded here when it ends.
+**Ninth attempt (2026-09-14), passed end to end with the per-step fixes**
+([stress-browser-webkit-1m-attempt9.json](results/stress-browser-webkit-1m-attempt9.json)):
+the full-size measurement of both per-step transaction fixes in one bundle —
+the clean copy commits once per export step and the validator commits once
+per restore step. The export halves against the eighth attempt (9,832 s to
+4,846 s); the restore is unchanged within run-to-run variance (5,714 s to
+5,842 s), confirming the export's per-row autocommit was the dominant cost.
+| Phase | WebKit, 100,000 conversations / 1,000,000 messages (2,300,000 canonical records, 4,942 MB database) |
+| --- | --- |
+| seed (10,000 bounded commits) | 1,642 s (609 messages/s) |
+| startup read (file-size bound) / explicit integrity_check | 41 ms `unchecked` / ok, 63.6 s scan |
+| library first page / twenty pages of 64 | 5 ms / 27 ms (max 5 ms) |
+| cold reopen: landing / first page | 0.32 s / 42 ms |
+| follower tab: 3 pages | 85 ms |
+| portable export: bytes / steps / produced | 3,980 MB (4,173,838,848 bytes) / 62,679 / 4,846 s |
+| export streamed out (63,688 chunks) | 246 s, digest verified on disk |
+| restore: container received (4 MiB blocks) | 323 s |
+| restore validation: steps / time | 71,596 / 5,842 s |
+| candidate | 2,300,000 canonical records at schema 13, validated and released, never activated |
 
 ## Not covered by this run
 

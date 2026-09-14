@@ -34,24 +34,33 @@ def main():
         before = digest(directory / 'preserved.bin')
         expected = digest(directory / 'input.bin')
         result_file = directory / 'native-result.json'
-        env = {**os.environ, 'QUIXI_HOST_FILE_PROOF_DIR': str(directory), 'QUIXI_HOST_FILE_PROOF_SHA256': expected}
         command = ['python3', 'tests/hosts/run_tauri_native_host_proof.py', '--output', str(result_file)]
         if args.skip_build:
             command.append('--skip-build')
-        samples = []
-        done = threading.Event()
-        def sample():
-            while not done.wait(0.05):
-                result = subprocess.run(['ps', '-axo', 'pid=,rss=,comm='], capture_output=True, text=True, check=True)
-                for line in result.stdout.splitlines():
-                    fields = line.strip().split(None, 2)
-                    if len(fields) == 3 and fields[2] == str(ROOT / 'target/debug/quixi-desktop'):
-                        samples.append({'pid': int(fields[0]), 'rssBytes': int(fields[1]) * 1024})
-        observer = threading.Thread(target=sample, daemon=True); observer.start()
-        try:
-            run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
-        finally:
-            done.set(); observer.join()
+        def measure(extra_env):
+            samples = []
+            done = threading.Event()
+            def sample():
+                while not done.wait(0.05):
+                    result = subprocess.run(['ps', '-axo', 'pid=,rss=,comm='], capture_output=True, text=True, check=True)
+                    for line in result.stdout.splitlines():
+                        fields = line.strip().split(None, 2)
+                        if len(fields) == 3 and fields[2] == str(ROOT / 'target/debug/quixi-desktop'):
+                            samples.append({'pid': int(fields[0]), 'rssBytes': int(fields[1]) * 1024})
+            observer = threading.Thread(target=sample, daemon=True); observer.start()
+            try:
+                run = subprocess.run(command, cwd=ROOT, env={**os.environ, **extra_env}, capture_output=True, text=True, timeout=300)
+            finally:
+                done.set(); observer.join()
+            write_pid = samples[0]['pid'] if samples else None
+            write_samples = [sample['rssBytes'] for sample in samples if sample['pid'] == write_pid]
+            return run, write_samples
+        # The write phase's process RSS includes WebView startup and panels,
+        # which vary with the platform build, so the copy-attributable growth
+        # is measured against a same-run baseline pass without the fixture.
+        _baseline_run, baseline_samples = measure({})
+        run, write_samples = measure({'QUIXI_HOST_FILE_PROOF_DIR': str(directory), 'QUIXI_HOST_FILE_PROOF_SHA256': expected})
+        baseline_peak = max(baseline_samples) if baseline_samples else None
         host = json.loads(result_file.read_text()) if result_file.exists() else {'success':False, 'stderr':run.stderr[-4096:], 'stdout':run.stdout[-4096:]}
         checks = {
             'exportDigestMatches256MiBInput': (directory/'export.bin').exists() and digest(directory/'export.bin') == expected,
@@ -59,12 +68,10 @@ def main():
             'cancelledSelectionCreatedNoFile': not (directory/'cancel.bin').exists(),
             'siblingTemporaryFilesCleaned': not list(directory.glob('.quixi-export-*')),
         }
-        write_pid = samples[0]['pid'] if samples else None
-        write_samples = [sample['rssBytes'] for sample in samples if sample['pid'] == write_pid]
-        memory = {'nativeProcessSamples': len(write_samples), 'nativeInitialRssBytes': write_samples[0] if write_samples else None, 'nativePeakRssBytes': max(write_samples) if write_samples else None, 'scope': 'OS ps RSS of native process only; WebKit GPU/content process heap is not measured'}
-        if write_samples:
-            memory['nativeRssGrowthBytes'] = max(write_samples)-write_samples[0]
-            checks['nativeRssGrowthBelow256MiBFileSize'] = memory['nativeRssGrowthBytes'] < 268435456
+        memory = {'nativeProcessSamples': len(write_samples), 'nativeInitialRssBytes': write_samples[0] if write_samples else None, 'nativePeakRssBytes': max(write_samples) if write_samples else None, 'nativeBaselinePeakRssBytes': baseline_peak, 'scope': 'OS ps RSS of native process only; WebKit GPU/content process heap is not measured. The baseline pass runs the same write phase without the fixture, so growth is attributable to the copy, not WebView startup.'}
+        if write_samples and baseline_peak is not None:
+            memory['nativeCopyGrowthRssBytes'] = max(write_samples) - baseline_peak
+            checks['nativeCopyGrowthBelow256MiBFileSize'] = memory['nativeCopyGrowthRssBytes'] < 268435456
         result = {'timestamp':datetime.now(timezone.utc).isoformat(),'host':host,'fixtureBytes':268435456,'fixtureSha256':expected,'selection':'feature-only programmatic native dialog result, no user selection automation claimed','filesystemChecks':checks,'memory':memory,'success':run.returncode==0 and host.get('success') and all(checks.values())}
         args.output.parent.mkdir(parents=True,exist_ok=True)
         args.output.write_text(json.dumps(result,indent=2)+'\n')

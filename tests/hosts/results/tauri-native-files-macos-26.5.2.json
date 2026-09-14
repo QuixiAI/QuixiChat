@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-09-08T10:25:01.563060+00:00",
+  "timestamp": "2026-09-14T12:07:44.967976+00:00",
   "host": {
     "host": "bundled-tauri-native-host",
-    "timestamp": "2026-09-08T10:23:38.165426+00:00",
-    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
-    "namespace": "4995d136-3ec6-4741-b7f5-923f6463241b",
-    "binarySha256": "a5efc384e647d73bd8ee0a303520352a889606685a04b9ce001045d2175d935c",
+    "timestamp": "2026-09-14T12:05:56.492397+00:00",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "namespace": "8e1c5039-beac-4566-b154-72b1bb0850e6",
+    "binarySha256": "9f577a2c1a974b8de326491910e45b35049d9f893a47ab57c2f1d4deea9781aa",
     "phases": [
       {
         "phase": "write",
@@ -17,9 +17,13 @@
           "checks": [
             "actual macOS keychain backend initialized",
             "native registry reports local transport",
-            "native files available while OAuth and notifications remain unavailable",
+            "native files and notifications available while OAuth remains unavailable",
             "untracked or OS-keychain cancellation never claims prevention of an external commit",
             "bridge rejects oversized credentials before IPC allocation",
+            "keychain binding reopens the newly stored opaque handle",
+            "native duplicate allocation requires the current replacement handle",
+            "keychain association rotates to the replacement handle",
+            "deleting an old handle cannot remove its replacement",
             "native keychain replacement produces a new opaque handle",
             "old keychain credential deleted by replacement",
             "native HTTP injects the bound OS keychain credential",
@@ -62,7 +66,7 @@
               "providerId": "synthetic",
               "transportId": "native-proof"
             },
-            "id": "5495658f-54b4-41c2-ab6e-6dbab5c1aa32",
+            "id": "5a536400-8ec5-4e8e-82d1-205547d077ea",
             "persistence": "native"
           },
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
@@ -76,14 +80,14 @@
               "reason": null
             },
             "notifications": {
-              "available": false,
+              "available": true,
               "permission": "not_required",
-              "reason": "Native notifications are not implemented."
+              "reason": null
             },
             "oauth": {
               "available": false,
               "permission": "not_required",
-              "reason": "Native OAuth callbacks and provider registrations are not implemented."
+              "reason": "Native OAuth requires a registered provider configuration and an available macOS keychain."
             },
             "providerTransports": [
               {
@@ -92,14 +96,29 @@
                   "permission": "not_required",
                   "reason": null
                 },
-                "endpointOrigin": "http://127.0.0.1:60576",
+                "endpointOrigin": "http://127.0.0.1:61990",
                 "id": "native-proof",
                 "kind": "native_direct",
                 "privacy": "local",
                 "relayIdentity": null
               }
             ],
-            "secretPersistence": "native"
+            "secretPersistence": "native",
+            "persistentStorage": {
+              "available": false,
+              "permission": "not_required",
+              "reason": "Desktop storage lives in the app's data directory and is not subject to browser eviction."
+            },
+            "extensionTransfers": {
+              "available": true,
+              "permission": "not_required",
+              "reason": null
+            },
+            "clipboard": {
+              "available": true,
+              "permission": "prompt",
+              "reason": null
+            }
           },
           "fileEvidence": {
             "before": {
@@ -134,14 +153,15 @@
             },
             "bytes": 268435456,
             "maximumChunk": 65536,
-            "elapsedMs": 79807,
+            "elapsedMs": 104117,
             "cancellation": {
               "externalEffect": "not_dispatched",
               "outcome": "cancelled",
-              "requestId": "2efa9ac0-97c1-44e9-b7b1-9e43d4532473"
+              "requestId": "c82a57e8-c68a-4ff9-a825-4e9c8ee7ab84"
             },
             "selection": "feature-only programmatic fixture paths; no dialog interaction claimed"
-          }
+          },
+          "providerEvidence": null
         }
       },
       {
@@ -154,8 +174,9 @@
           "checks": [
             "actual macOS keychain backend initialized",
             "native registry reports local transport",
-            "native files available while OAuth and notifications remain unavailable",
+            "native files and notifications available while OAuth remains unavailable",
             "untracked or OS-keychain cancellation never claims prevention of an external commit",
+            "opaque reopen rejects a retargeted credential authority",
             "native keychain prevents retargeting an existing binding to another origin"
           ],
           "credential": {
@@ -165,7 +186,7 @@
               "providerId": "synthetic",
               "transportId": "native-proof"
             },
-            "id": "5495658f-54b4-41c2-ab6e-6dbab5c1aa32",
+            "id": "5a536400-8ec5-4e8e-82d1-205547d077ea",
             "persistence": "native"
           },
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
@@ -179,14 +200,14 @@
               "reason": null
             },
             "notifications": {
-              "available": false,
+              "available": true,
               "permission": "not_required",
-              "reason": "Native notifications are not implemented."
+              "reason": null
             },
             "oauth": {
               "available": false,
               "permission": "not_required",
-              "reason": "Native OAuth callbacks and provider registrations are not implemented."
+              "reason": "Native OAuth requires a registered provider configuration and an available macOS keychain."
             },
             "providerTransports": [
               {
@@ -195,16 +216,32 @@
                   "permission": "not_required",
                   "reason": null
                 },
-                "endpointOrigin": "http://127.0.0.1:60586",
+                "endpointOrigin": "http://127.0.0.1:61991",
                 "id": "native-proof",
                 "kind": "native_direct",
                 "privacy": "local",
                 "relayIdentity": null
               }
             ],
-            "secretPersistence": "native"
+            "secretPersistence": "native",
+            "persistentStorage": {
+              "available": false,
+              "permission": "not_required",
+              "reason": "Desktop storage lives in the app's data directory and is not subject to browser eviction."
+            },
+            "extensionTransfers": {
+              "available": true,
+              "permission": "not_required",
+              "reason": null
+            },
+            "clipboard": {
+              "available": true,
+              "permission": "prompt",
+              "reason": null
+            }
           },
-          "fileEvidence": null
+          "fileEvidence": null,
+          "providerEvidence": null
         }
       },
       {
@@ -217,9 +254,11 @@
           "checks": [
             "actual macOS keychain backend initialized",
             "native registry reports local transport",
-            "native files available while OAuth and notifications remain unavailable",
+            "native files and notifications available while OAuth remains unavailable",
             "untracked or OS-keychain cancellation never claims prevention of an external commit",
+            "binding-only opaque handle reopen survives complete native process restart",
             "OS keychain credential survives complete native process restart",
+            "binding-only reopen observes confirmed credential deletion",
             "persistent synthetic credential removed from OS keychain"
           ],
           "credential": null,
@@ -234,14 +273,14 @@
               "reason": null
             },
             "notifications": {
-              "available": false,
+              "available": true,
               "permission": "not_required",
-              "reason": "Native notifications are not implemented."
+              "reason": null
             },
             "oauth": {
               "available": false,
               "permission": "not_required",
-              "reason": "Native OAuth callbacks and provider registrations are not implemented."
+              "reason": "Native OAuth requires a registered provider configuration and an available macOS keychain."
             },
             "providerTransports": [
               {
@@ -250,28 +289,98 @@
                   "permission": "not_required",
                   "reason": null
                 },
-                "endpointOrigin": "http://127.0.0.1:60576",
+                "endpointOrigin": "http://127.0.0.1:61990",
                 "id": "native-proof",
                 "kind": "native_direct",
                 "privacy": "local",
                 "relayIdentity": null
               }
             ],
-            "secretPersistence": "native"
+            "secretPersistence": "native",
+            "persistentStorage": {
+              "available": false,
+              "permission": "not_required",
+              "reason": "Desktop storage lives in the app's data directory and is not subject to browser eviction."
+            },
+            "extensionTransfers": {
+              "available": true,
+              "permission": "not_required",
+              "reason": null
+            },
+            "clipboard": {
+              "available": true,
+              "permission": "prompt",
+              "reason": null
+            }
           },
-          "fileEvidence": null
+          "fileEvidence": null,
+          "providerEvidence": null
         }
       }
     ],
     "success": true,
-    "systemWebKitVersion": "21624.2.5.11.8",
+    "systemWebKitVersion": "21624.5.1.11.3",
     "syntheticKeychainCleanup": {
       "exitCode": 0,
       "stderr": ""
     },
     "fixture": {
       "requests": 13,
-      "observedDisconnects": 7
+      "observedDisconnects": 7,
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/echo"
+        },
+        {
+          "method": "GET",
+          "path": "/redirect"
+        },
+        {
+          "method": "POST",
+          "path": "/echo"
+        },
+        {
+          "method": "GET",
+          "path": "/stream"
+        },
+        {
+          "method": "GET",
+          "path": "/slow"
+        },
+        {
+          "method": "GET",
+          "path": "/idle"
+        },
+        {
+          "method": "GET",
+          "path": "/error"
+        },
+        {
+          "method": "GET",
+          "path": "/stream"
+        },
+        {
+          "method": "GET",
+          "path": "/stream"
+        },
+        {
+          "method": "GET",
+          "path": "/stream"
+        },
+        {
+          "method": "GET",
+          "path": "/stream"
+        },
+        {
+          "method": "GET",
+          "path": "/idle"
+        },
+        {
+          "method": "GET",
+          "path": "/echo"
+        }
+      ]
     }
   },
   "fixtureBytes": 268435456,
@@ -282,14 +391,15 @@
     "cancelledCopyPreservedExistingDestination": true,
     "cancelledSelectionCreatedNoFile": true,
     "siblingTemporaryFilesCleaned": true,
-    "nativeRssGrowthBelow256MiBFileSize": true
+    "nativeCopyGrowthBelow256MiBFileSize": true
   },
   "memory": {
-    "nativeProcessSamples": 942,
+    "nativeProcessSamples": 1260,
     "nativeInitialRssBytes": 32768,
-    "nativePeakRssBytes": 113246208,
-    "scope": "OS ps RSS of native process only; WebKit GPU/content process heap is not measured",
-    "nativeRssGrowthBytes": 113213440
+    "nativePeakRssBytes": 300941312,
+    "nativeBaselinePeakRssBytes": 124616704,
+    "scope": "OS ps RSS of native process only; WebKit GPU/content process heap is not measured. The baseline pass runs the same write phase without the fixture, so growth is attributable to the copy, not WebView startup.",
+    "nativeCopyGrowthRssBytes": 176324608
   },
   "success": true
 }
