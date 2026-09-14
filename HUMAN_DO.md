@@ -286,6 +286,7 @@ These need a decision, not work:
 ## What is not on you
 
 Everything else open is engineering the loop keeps doing on its own: the
-export's remaining per-step cost, desktop pairing for the extension, plan
-07's relevance study on the synthetic corpus, and the eighth 1M-message run
-that is producing the final scale record.
+ninth 1M-message WebKit stress run producing the full-size scale record with
+every fix in one bundle, and the remaining loop-qualified gates named in each
+plan (plan 13's screen-reader session and plan 21's hardware-adapter run are
+items 8 and 7 above).

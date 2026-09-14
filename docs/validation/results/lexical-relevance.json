@@ -1,0 +1,1668 @@
+{
+  "status": "passed",
+  "measuredAt": "2026-09-14T08:21:40.157Z",
+  "scope": "User relevance study of the production lexical ranking (FTS5 BM25 through the shipped SearchRepository) over an authored synthetic conversational corpus with constructed judgments; no semantic runtime is enrolled, so Best is best_lexical.",
+  "environment": {
+    "platform": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "osVersion": "26.6.2",
+    "node": "v22.23.1",
+    "sqliteWasmSha256": "dd7c22431a3b8ad51ab5e6ed91065593574c34c5959d2efdef2f17484eedcb2c"
+  },
+  "corpus": {
+    "threads": 30,
+    "userMessages": 30,
+    "assistantMessages": 30,
+    "indexedChunks": 65,
+    "sha256": "0dce2be324399826b151a3f6332e20b59aab768d5fab812c08b511d56e218288",
+    "queriesSha256": "f816e51109681ae4e67128c3e2aea6331c5e35e5bd8cb15446e076f5f7eb6dcf",
+    "judgments": {
+      "messageLevel": 28,
+      "threadLevel": 20
+    },
+    "page": 50,
+    "top": 10
+  },
+  "modes": {
+    "exact": {
+      "modeUsed": "exact",
+      "overall": {
+        "recallAt1": 0.7174,
+        "recallAt5": 0.7174,
+        "recallAt10": 0.7174,
+        "mrr": 0.7174
+      },
+      "categories": {
+        "phrase": {
+          "queries": 11,
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1
+        },
+        "keywords": {
+          "queries": 12,
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1
+        },
+        "question": {
+          "queries": 11,
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": 0
+        },
+        "title": {
+          "queries": 8,
+          "recallAt1": 0.875,
+          "recallAt5": 0.875,
+          "recallAt10": 0.875,
+          "mrr": 0.875
+        },
+        "code": {
+          "queries": 4,
+          "recallAt1": 0.75,
+          "recallAt5": 0.75,
+          "recallAt10": 0.75,
+          "mrr": 0.75
+        }
+      },
+      "rows": [
+        {
+          "key": "p01",
+          "category": "phrase",
+          "query": "\"office locker combination\"",
+          "note": "tail fact of the long imported answer",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p02",
+          "category": "phrase",
+          "query": "\"bookshelf behind the desk\"",
+          "note": "near-duplicate cluster, fact only in the Claude import",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p03",
+          "category": "phrase",
+          "query": "\"quixi-anthropic-key\"",
+          "note": "keychain item name",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p04",
+          "category": "phrase",
+          "query": "\"starting at 06:15\"",
+          "note": "timer setting in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p05",
+          "category": "phrase",
+          "query": "\"the zone for our postcode is 2b\"",
+          "note": "fact buried under 40 diary-note paragraphs",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p06",
+          "category": "phrase",
+          "query": "\"platform 7 is the one that always has the lift working\"",
+          "note": "fact buried under 30 research notes",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p07",
+          "category": "phrase",
+          "query": "\"HOM-88231\"",
+          "note": "reference number in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p08",
+          "category": "phrase",
+          "query": "\"the yellow one\"",
+          "note": "probe colour, tail fact",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p09",
+          "category": "phrase",
+          "query": "\"wal_autocheckpoint=0\"",
+          "note": "pragma inside a fenced SQL block",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p10",
+          "category": "phrase",
+          "query": "\"relays the owned state\"",
+          "note": "negative control: these words appear nowhere in the corpus",
+          "judgedRelevant": 0,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "p11",
+          "category": "phrase",
+          "query": "\"second-hand shop on the corner of the market square\"",
+          "note": "everyday short thread",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p12",
+          "category": "phrase",
+          "query": "\"sync access handle in a dedicated worker\"",
+          "note": "decision sentence in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k01",
+          "category": "keywords",
+          "query": "grandfather father son rotation",
+          "note": "scheme name words; cluster siblings lack them",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k02",
+          "category": "keywords",
+          "query": "capillary matting reservoir greenhouse",
+          "note": "holiday watering cluster sibling",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k03",
+          "category": "keywords",
+          "query": "snow-load zone resubmission",
+          "note": "permit delay detail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k04",
+          "category": "keywords",
+          "query": "couchette Innsbruck change",
+          "note": "night train connection",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k05",
+          "category": "keywords",
+          "query": "expansion vessel repressurising bleeding",
+          "note": "everyday boiler advice",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k06",
+          "category": "keywords",
+          "query": "branded string decode cursor",
+          "note": "cursor typing discussion",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k07",
+          "category": "keywords",
+          "query": "busy timeout passive checkpoints",
+          "note": "WAL tuning",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k08",
+          "category": "keywords",
+          "query": "scanned pages text layer refuses",
+          "note": "PDF extraction guard",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k09",
+          "category": "keywords",
+          "query": "excess mutual alarm station",
+          "note": "insurance comparison",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k10",
+          "category": "keywords",
+          "query": "hydration core temperature probe",
+          "note": "sourdough fix",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k11",
+          "category": "keywords",
+          "query": "bicycle couchette reservation",
+          "note": "bike rules paragraph",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k12",
+          "category": "keywords",
+          "query": "dotfile plaintext rotate keychain",
+          "note": "key hygiene answer",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "q01",
+          "category": "question",
+          "query": "how long should I run the drip irrigation?",
+          "note": "words mostly present (run, drip, irrigation)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q02",
+          "category": "question",
+          "query": "where do I keep the spare backup drive?",
+          "note": "'spare' and 'keep' absent from target",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q03",
+          "category": "question",
+          "query": "what is the keychain item called?",
+          "note": "'called' present, matches",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q04",
+          "category": "question",
+          "query": "when is the final kitchen inspection?",
+          "note": "'kitchen' absent from target message (title has it)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q05",
+          "category": "question",
+          "query": "which train has bike spaces?",
+          "note": "'spaces' absent (target says takes two bikes)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q06",
+          "category": "question",
+          "query": "what baking temperature for the sourdough loaves?",
+          "note": "'loaves' absent; temperatures present",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q07",
+          "category": "question",
+          "query": "how do I stop the boiler knocking?",
+          "note": "'knocking' vs 'knock' — stem matters",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q08",
+          "category": "question",
+          "query": "what did the second shop quote for brakes?",
+          "note": "'brakes' vs 'brake pads'",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q09",
+          "category": "question",
+          "query": "can the couchette carry a bicycle?",
+          "note": "'carry' absent (target says takes none)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q10",
+          "category": "question",
+          "query": "who is the inspector for the visit?",
+          "note": "'who'/'visit' partially present; name is in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q11",
+          "category": "question",
+          "query": "which probe reads the true core temperature?",
+          "note": "all content words present",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q12",
+          "category": "question",
+          "query": "how do I watermark my exported photos?",
+          "note": "negative control: nothing in the corpus answers this",
+          "judgedRelevant": 0,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "t01",
+          "category": "title",
+          "query": "backup rotation policy",
+          "note": "title of the cluster member with the facts",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t02",
+          "category": "title",
+          "query": "storing API keys safely",
+          "note": "keychain thread title",
+          "judgedRelevant": 1,
+          "retrieved": 2,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t03",
+          "category": "title",
+          "query": "night train booking research",
+          "note": "long thread title",
+          "judgedRelevant": 1,
+          "retrieved": 3,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t04",
+          "category": "title",
+          "query": "sourdough troubleshooting log",
+          "note": "long thread title",
+          "judgedRelevant": 1,
+          "retrieved": 3,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t05",
+          "category": "title",
+          "query": "wal checkpoint tuning",
+          "note": "code thread title",
+          "judgedRelevant": 1,
+          "retrieved": 2,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t06",
+          "category": "title",
+          "query": "permit diary kitchen extension",
+          "note": "words inverted from the title",
+          "judgedRelevant": 1,
+          "retrieved": 4,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t07",
+          "category": "title",
+          "query": "router admin password",
+          "note": "everyday thread title",
+          "judgedRelevant": 1,
+          "retrieved": 2,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t08",
+          "category": "title",
+          "query": "opfs versus indexeddb",
+          "note": "storage thread title, versus spelled out",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "c01",
+          "category": "code",
+          "query": "wal_checkpoint_PASSIVE",
+          "note": "SQL pragma call",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "exact",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "c02",
+          "category": "code",
+          "query": "decodeCursor",
+          "note": "TypeScript function name",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "c03",
+          "category": "code",
+          "query": "EMBED_BATCH",
+          "note": "Python constant",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "c04",
+          "category": "code",
+          "query": "verify_bundle_sha256",
+          "note": "bash helper function",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "exact",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        }
+      ]
+    },
+    "best": {
+      "modeUsed": "best_lexical",
+      "overall": {
+        "recallAt1": 0.7174,
+        "recallAt5": 0.7174,
+        "recallAt10": 0.7174,
+        "mrr": 0.7174
+      },
+      "categories": {
+        "phrase": {
+          "queries": 11,
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1
+        },
+        "keywords": {
+          "queries": 12,
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1
+        },
+        "question": {
+          "queries": 11,
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": 0
+        },
+        "title": {
+          "queries": 8,
+          "recallAt1": 0.875,
+          "recallAt5": 0.875,
+          "recallAt10": 0.875,
+          "mrr": 0.875
+        },
+        "code": {
+          "queries": 4,
+          "recallAt1": 0.75,
+          "recallAt5": 0.75,
+          "recallAt10": 0.75,
+          "mrr": 0.75
+        }
+      },
+      "rows": [
+        {
+          "key": "p01",
+          "category": "phrase",
+          "query": "\"office locker combination\"",
+          "note": "tail fact of the long imported answer",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p02",
+          "category": "phrase",
+          "query": "\"bookshelf behind the desk\"",
+          "note": "near-duplicate cluster, fact only in the Claude import",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p03",
+          "category": "phrase",
+          "query": "\"quixi-anthropic-key\"",
+          "note": "keychain item name",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p04",
+          "category": "phrase",
+          "query": "\"starting at 06:15\"",
+          "note": "timer setting in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p05",
+          "category": "phrase",
+          "query": "\"the zone for our postcode is 2b\"",
+          "note": "fact buried under 40 diary-note paragraphs",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p06",
+          "category": "phrase",
+          "query": "\"platform 7 is the one that always has the lift working\"",
+          "note": "fact buried under 30 research notes",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p07",
+          "category": "phrase",
+          "query": "\"HOM-88231\"",
+          "note": "reference number in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p08",
+          "category": "phrase",
+          "query": "\"the yellow one\"",
+          "note": "probe colour, tail fact",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p09",
+          "category": "phrase",
+          "query": "\"wal_autocheckpoint=0\"",
+          "note": "pragma inside a fenced SQL block",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p10",
+          "category": "phrase",
+          "query": "\"relays the owned state\"",
+          "note": "negative control: these words appear nowhere in the corpus",
+          "judgedRelevant": 0,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "p11",
+          "category": "phrase",
+          "query": "\"second-hand shop on the corner of the market square\"",
+          "note": "everyday short thread",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "p12",
+          "category": "phrase",
+          "query": "\"sync access handle in a dedicated worker\"",
+          "note": "decision sentence in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k01",
+          "category": "keywords",
+          "query": "grandfather father son rotation",
+          "note": "scheme name words; cluster siblings lack them",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k02",
+          "category": "keywords",
+          "query": "capillary matting reservoir greenhouse",
+          "note": "holiday watering cluster sibling",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k03",
+          "category": "keywords",
+          "query": "snow-load zone resubmission",
+          "note": "permit delay detail",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k04",
+          "category": "keywords",
+          "query": "couchette Innsbruck change",
+          "note": "night train connection",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k05",
+          "category": "keywords",
+          "query": "expansion vessel repressurising bleeding",
+          "note": "everyday boiler advice",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k06",
+          "category": "keywords",
+          "query": "branded string decode cursor",
+          "note": "cursor typing discussion",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k07",
+          "category": "keywords",
+          "query": "busy timeout passive checkpoints",
+          "note": "WAL tuning",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k08",
+          "category": "keywords",
+          "query": "scanned pages text layer refuses",
+          "note": "PDF extraction guard",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k09",
+          "category": "keywords",
+          "query": "excess mutual alarm station",
+          "note": "insurance comparison",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k10",
+          "category": "keywords",
+          "query": "hydration core temperature probe",
+          "note": "sourdough fix",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k11",
+          "category": "keywords",
+          "query": "bicycle couchette reservation",
+          "note": "bike rules paragraph",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "k12",
+          "category": "keywords",
+          "query": "dotfile plaintext rotate keychain",
+          "note": "key hygiene answer",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "q01",
+          "category": "question",
+          "query": "how long should I run the drip irrigation?",
+          "note": "words mostly present (run, drip, irrigation)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q02",
+          "category": "question",
+          "query": "where do I keep the spare backup drive?",
+          "note": "'spare' and 'keep' absent from target",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q03",
+          "category": "question",
+          "query": "what is the keychain item called?",
+          "note": "'called' present, matches",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q04",
+          "category": "question",
+          "query": "when is the final kitchen inspection?",
+          "note": "'kitchen' absent from target message (title has it)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q05",
+          "category": "question",
+          "query": "which train has bike spaces?",
+          "note": "'spaces' absent (target says takes two bikes)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q06",
+          "category": "question",
+          "query": "what baking temperature for the sourdough loaves?",
+          "note": "'loaves' absent; temperatures present",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q07",
+          "category": "question",
+          "query": "how do I stop the boiler knocking?",
+          "note": "'knocking' vs 'knock' — stem matters",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q08",
+          "category": "question",
+          "query": "what did the second shop quote for brakes?",
+          "note": "'brakes' vs 'brake pads'",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q09",
+          "category": "question",
+          "query": "can the couchette carry a bicycle?",
+          "note": "'carry' absent (target says takes none)",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q10",
+          "category": "question",
+          "query": "who is the inspector for the visit?",
+          "note": "'who'/'visit' partially present; name is in the tail",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q11",
+          "category": "question",
+          "query": "which probe reads the true core temperature?",
+          "note": "all content words present",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "q12",
+          "category": "question",
+          "query": "how do I watermark my exported photos?",
+          "note": "negative control: nothing in the corpus answers this",
+          "judgedRelevant": 0,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "t01",
+          "category": "title",
+          "query": "backup rotation policy",
+          "note": "title of the cluster member with the facts",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t02",
+          "category": "title",
+          "query": "storing API keys safely",
+          "note": "keychain thread title",
+          "judgedRelevant": 1,
+          "retrieved": 2,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t03",
+          "category": "title",
+          "query": "night train booking research",
+          "note": "long thread title",
+          "judgedRelevant": 1,
+          "retrieved": 3,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t04",
+          "category": "title",
+          "query": "sourdough troubleshooting log",
+          "note": "long thread title",
+          "judgedRelevant": 1,
+          "retrieved": 3,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t05",
+          "category": "title",
+          "query": "wal checkpoint tuning",
+          "note": "code thread title",
+          "judgedRelevant": 1,
+          "retrieved": 2,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t06",
+          "category": "title",
+          "query": "permit diary kitchen extension",
+          "note": "words inverted from the title",
+          "judgedRelevant": 1,
+          "retrieved": 4,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t07",
+          "category": "title",
+          "query": "router admin password",
+          "note": "everyday thread title",
+          "judgedRelevant": 1,
+          "retrieved": 2,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "t08",
+          "category": "title",
+          "query": "opfs versus indexeddb",
+          "note": "storage thread title, versus spelled out",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "c01",
+          "category": "code",
+          "query": "wal_checkpoint_PASSIVE",
+          "note": "SQL pragma call",
+          "judgedRelevant": 1,
+          "retrieved": 0,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": null,
+          "recall": {
+            "1": 0,
+            "5": 0,
+            "10": 0
+          },
+          "mrr": 0
+        },
+        {
+          "key": "c02",
+          "category": "code",
+          "query": "decodeCursor",
+          "note": "TypeScript function name",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "c03",
+          "category": "code",
+          "query": "EMBED_BATCH",
+          "note": "Python constant",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        },
+        {
+          "key": "c04",
+          "category": "code",
+          "query": "verify_bundle_sha256",
+          "note": "bash helper function",
+          "judgedRelevant": 1,
+          "retrieved": 1,
+          "modeUsed": "best_lexical",
+          "firstRelevantRank": 1,
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1
+          },
+          "mrr": 1
+        }
+      ]
+    }
+  },
+  "checks": [
+    "the indexer reaches ready with zero pending sources over the whole corpus",
+    "every positive quoted-phrase query retrieves its judged target within the top five in Exact (11 of 11)",
+    "every keyword query retrieves its judged target within the top five in Exact (12 of 12)",
+    "both negative-control queries retrieve nothing in Exact and Best",
+    "Best without a semantic runtime reports modeUsed \"best_lexical\""
+  ]
+}
