@@ -4,7 +4,7 @@ Plan [24](../plans/24_validate_scale_and_release_hosts.md) task 6 ("run PDF
 cases from 1 to 1000+ pages, including malformed, encrypted, multi-column,
 scanned, and image-heavy inputs; report memory, extraction speed, time to
 FTS, cancellation, and resume"). This page maps each requested case to the
-retained evidence produced under plan [14](../plans/14_build_document_extraction.md)
+retained evidence produced under plan [14](../plans/14_extract_and_search_documents.md)
 and the [production PDF performance harness](../../perf/documents/README.md);
 it adds no new measurement. All runs: macOS 26.6.2 (arm64), Playwright
 Chromium and WebKit, PDF.js 6.3.289, synthetic redistributable fixtures
