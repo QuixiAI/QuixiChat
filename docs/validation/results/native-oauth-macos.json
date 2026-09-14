@@ -1,9 +1,9 @@
 {
   "status": "passed",
-  "startedAt": "2026-09-10T21:55:44.192316+00:00",
-  "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
-  "scheme": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
-  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "startedAt": "2026-09-14T11:31:20.109225+00:00",
+  "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
+  "scheme": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
   "macos": "26.6.2",
   "systemWebKitVersion": "21624.5.1.11.3",
   "scope": "Actual installed unique macOS app and LaunchServices cold/warm callback delivery into production native OAuth, TLS token exchange, and Keychain-backed native HTTP. The proof-only opener exports a synthetic authorization URL (state and PKCE challenge) to private temporary control files; it does not launch or qualify an external authorization browser. No live provider account, default browser/profile, production app registration, refresh/ID-token login, or expiry enforcement claim.",
@@ -15,8 +15,8 @@
         "-p",
         "tests/hosts/oauth-proof/tsconfig.json"
       ],
-      "startedAt": "2026-09-10T21:55:44.215344+00:00",
-      "completedAt": "2026-09-10T21:55:44.332221+00:00",
+      "startedAt": "2026-09-14T11:31:20.121983+00:00",
+      "completedAt": "2026-09-14T11:31:20.254548+00:00",
       "exitCode": 0,
       "stdout": "",
       "stderr": ""
@@ -26,8 +26,8 @@
         "node",
         "tests/hosts/oauth-proof/build.mjs"
       ],
-      "startedAt": "2026-09-10T21:55:44.333550+00:00",
-      "completedAt": "2026-09-10T21:55:44.537557+00:00",
+      "startedAt": "2026-09-14T11:31:20.255163+00:00",
+      "completedAt": "2026-09-14T11:31:20.406630+00:00",
       "exitCode": 0,
       "stdout": "",
       "stderr": ""
@@ -44,11 +44,11 @@
         "--features",
         "oauth-proof"
       ],
-      "startedAt": "2026-09-10T21:55:44.537905+00:00",
-      "completedAt": "2026-09-10T21:55:49.321781+00:00",
+      "startedAt": "2026-09-14T11:31:20.407491+00:00",
+      "completedAt": "2026-09-14T11:31:22.230880+00:00",
       "exitCode": 0,
       "stdout": "",
-      "stderr": "   Compiling quixi-desktop v0.0.1 (/Users/eric/QuixiChat/apps/desktop/src-tauri)\nwarning: unused import: `Manager`\n  --> apps/desktop/src-tauri/../../../tests/hosts/oauth-proof/native.rs:12:13\n   |\n12 | use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};\n   |             ^^^^^^^\n   |\n   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: methods `put` and `delete` are never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/oauth-proof/../../../apps/desktop/src-tauri/src/host/secrets.rs:168:12\n    |\n 26 | impl Secrets {\n    | ------------ methods in this implementation\n...\n168 |     pub fn put(\n    |            ^^^\n...\n275 |     pub fn delete(&self, handle: &SecretHandle, request: &str) -> Result<()> {\n    |            ^^^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `quixi-desktop` (bin \"quixi-oauth-proof\") generated 2 warnings\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.72s\n"
+      "stderr": "   Compiling quixi-desktop v0.0.1 (/Users/eric/QuixiChat/apps/desktop/src-tauri)\nwarning: unused import: `Manager`\n  --> apps/desktop/src-tauri/../../../tests/hosts/oauth-proof/native.rs:12:13\n   |\n12 | use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};\n   |             ^^^^^^^\n   |\n   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: methods `put` and `delete` are never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/oauth-proof/../../../apps/desktop/src-tauri/src/host/secrets.rs:168:12\n    |\n 26 | impl Secrets {\n    | ------------ methods in this implementation\n...\n168 |     pub fn put(\n    |            ^^^\n...\n275 |     pub fn delete(&self, handle: &SecretHandle, request: &str) -> Result<()> {\n    |            ^^^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `quixi-desktop` (bin \"quixi-oauth-proof\") generated 2 warnings\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.79s\n"
     },
     {
       "argv": [
@@ -57,22 +57,22 @@
         "--deep",
         "--sign",
         "-",
-        "/Users/eric/Applications/Quixi OAuth Proof 170f78bb-f170-43aa-90bc-487fc0f1aff4.app"
+        "/Users/eric/Applications/Quixi OAuth Proof c7b94b2e-25bf-423e-82d2-ed0b3027f719.app"
       ],
-      "startedAt": "2026-09-10T21:55:49.423551+00:00",
-      "completedAt": "2026-09-10T21:55:49.467269+00:00",
+      "startedAt": "2026-09-14T11:31:22.344031+00:00",
+      "completedAt": "2026-09-14T11:31:22.384486+00:00",
       "exitCode": 0,
       "stdout": "",
-      "stderr": "/Users/eric/Applications/Quixi OAuth Proof 170f78bb-f170-43aa-90bc-487fc0f1aff4.app: replacing existing signature\n"
+      "stderr": "/Users/eric/Applications/Quixi OAuth Proof c7b94b2e-25bf-423e-82d2-ed0b3027f719.app: replacing existing signature\n"
     },
     {
       "argv": [
         "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
         "-f",
-        "/Users/eric/Applications/Quixi OAuth Proof 170f78bb-f170-43aa-90bc-487fc0f1aff4.app"
+        "/Users/eric/Applications/Quixi OAuth Proof c7b94b2e-25bf-423e-82d2-ed0b3027f719.app"
       ],
-      "startedAt": "2026-09-10T21:55:49.467637+00:00",
-      "completedAt": "2026-09-10T21:55:49.486788+00:00",
+      "startedAt": "2026-09-14T11:31:22.385045+00:00",
+      "completedAt": "2026-09-14T11:31:22.403074+00:00",
       "exitCode": 0,
       "stdout": "",
       "stderr": ""
@@ -81,7 +81,7 @@
   "phases": [
     {
       "phase": "cold",
-      "startedAt": "2026-09-10T21:55:49.508504+00:00",
+      "startedAt": "2026-09-14T11:31:22.426284+00:00",
       "callbacks": [
         {
           "variant": "cold-no-pending",
@@ -97,7 +97,7 @@
       "native": {
         "authorizations": 0,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 0,
           "openedEvents": 1,
@@ -105,20 +105,20 @@
           "tokenExchanges": 0
         },
         "phase": "cold",
-        "pid": 79289,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71301,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='",
+            "csp": "style-src 'self' 'unsafe-inline'; default-src 'self'; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -142,7 +142,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79289,
+            "pid": 71301,
             "tokenRequests": 0
           },
           "success": true
@@ -154,18 +154,18 @@
       "nativeExit": {
         "code": 0,
         "phase": "cold",
-        "pid": 79289,
+        "pid": 71301,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:51.388219+00:00"
+      "completedAt": "2026-09-14T11:31:23.713282+00:00"
     },
     {
       "phase": "success",
-      "startedAt": "2026-09-10T21:55:51.389065+00:00",
+      "startedAt": "2026-09-14T11:31:23.714526+00:00",
       "callbacks": [
         {
           "variant": "success",
@@ -183,7 +183,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -191,20 +191,20 @@
           "tokenExchanges": 1
         },
         "phase": "success",
-        "pid": 79299,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71333,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'",
+            "csp": "style-src 'self' 'unsafe-inline'; default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -240,10 +240,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "7b703943-ef98-426b-8bba-5b184d31af11",
+              "id": "8cb3768b-b07d-4964-967c-fb4674d9ba7b",
               "persistence": "native"
             },
-            "requestId": "ca4c994f-586c-40d6-85fe-21107fe69f20"
+            "requestId": "6abc49c3-3a88-4edc-b378-aac99613a2e0"
           },
           "rendererCallbackEvents": 0,
           "scope": "Production desktop HostClient, OAuth state machine, macOS callback plugin and OS Keychain. Native-only opener capture replaces launching an external authorization browser; callbacks are delivered to the installed unique app by LaunchServices. Synthetic endpoints and credentials only.",
@@ -256,7 +256,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79299,
+            "pid": 71333,
             "tokenRequests": 1
           },
           "success": true
@@ -268,7 +268,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "success",
-        "pid": 79299,
+        "pid": 71333,
         "runReturned": true
       },
       "success": true,
@@ -309,11 +309,11 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:55:51.823738+00:00"
+      "completedAt": "2026-09-14T11:31:24.158100+00:00"
     },
     {
       "phase": "bad-state",
-      "startedAt": "2026-09-10T21:55:51.832545+00:00",
+      "startedAt": "2026-09-14T11:31:24.159510+00:00",
       "callbacks": [
         {
           "variant": "bad-state",
@@ -342,7 +342,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 2,
@@ -350,20 +350,20 @@
           "tokenExchanges": 1
         },
         "phase": "bad-state",
-        "pid": 79307,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71351,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'",
+            "csp": "default-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -396,10 +396,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "642cb2bf-0236-4e85-bd56-bcc04a83eead",
+              "id": "997220a6-3ea7-40cc-9873-56cdb4b8341c",
               "persistence": "native"
             },
-            "requestId": "d5e0a22e-b685-4ee6-a056-76f88534bcb5"
+            "requestId": "7e76df2e-5fc9-443b-b9be-15790b3b8cb2"
           },
           "refusedCallbackSnapshot": {
             "authorizations": 1,
@@ -410,7 +410,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79307,
+            "pid": 71351,
             "tokenRequests": 0
           },
           "rendererCallbackEvents": 0,
@@ -424,7 +424,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 1
             },
-            "pid": 79307,
+            "pid": 71351,
             "tokenRequests": 1
           },
           "success": true
@@ -436,7 +436,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "bad-state",
-        "pid": 79307,
+        "pid": 71351,
         "runReturned": true
       },
       "success": true,
@@ -477,11 +477,11 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:55:52.316750+00:00"
+      "completedAt": "2026-09-14T11:31:24.678083+00:00"
     },
     {
       "phase": "bad-issuer",
-      "startedAt": "2026-09-10T21:55:52.318328+00:00",
+      "startedAt": "2026-09-14T11:31:24.679584+00:00",
       "callbacks": [
         {
           "variant": "bad-issuer",
@@ -510,7 +510,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 2,
@@ -518,20 +518,20 @@
           "tokenExchanges": 1
         },
         "phase": "bad-issuer",
-        "pid": 79316,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71383,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:",
+            "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -564,10 +564,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "d2166f5c-61d6-4409-855c-2bb9285f6699",
+              "id": "aa7b0f03-34d6-4d38-b683-726d8821eeab",
               "persistence": "native"
             },
-            "requestId": "3794ad30-b5e6-49f1-a4a9-64e8e25200b0"
+            "requestId": "be809344-ebb5-479c-bfe1-3dc371402886"
           },
           "refusedCallbackSnapshot": {
             "authorizations": 1,
@@ -578,7 +578,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79316,
+            "pid": 71383,
             "tokenRequests": 0
           },
           "rendererCallbackEvents": 0,
@@ -592,7 +592,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 1
             },
-            "pid": 79316,
+            "pid": 71383,
             "tokenRequests": 1
           },
           "success": true
@@ -604,7 +604,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "bad-issuer",
-        "pid": 79316,
+        "pid": 71383,
         "runReturned": true
       },
       "success": true,
@@ -645,11 +645,11 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:55:52.806005+00:00"
+      "completedAt": "2026-09-14T11:31:25.196969+00:00"
     },
     {
       "phase": "bad-path",
-      "startedAt": "2026-09-10T21:55:52.807178+00:00",
+      "startedAt": "2026-09-14T11:31:25.198582+00:00",
       "callbacks": [
         {
           "variant": "bad-path",
@@ -678,7 +678,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 2,
@@ -686,20 +686,20 @@
           "tokenExchanges": 1
         },
         "phase": "bad-path",
-        "pid": 79325,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71406,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:",
+            "csp": "img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; default-src 'self'; worker-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -732,10 +732,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "b83149ac-3e63-4e4e-81df-2bb73e270532",
+              "id": "2c25dd99-a6bc-4c03-bf1c-3448cffbc64d",
               "persistence": "native"
             },
-            "requestId": "0dd36f5c-afdc-47c0-8ac1-bbde3ce173be"
+            "requestId": "a39f6838-75b3-48e1-b2d0-ab0a9a8ec3d1"
           },
           "refusedCallbackSnapshot": {
             "authorizations": 1,
@@ -746,7 +746,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79325,
+            "pid": 71406,
             "tokenRequests": 0
           },
           "rendererCallbackEvents": 0,
@@ -760,7 +760,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 1
             },
-            "pid": 79325,
+            "pid": 71406,
             "tokenRequests": 1
           },
           "success": true
@@ -772,7 +772,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "bad-path",
-        "pid": 79325,
+        "pid": 71406,
         "runReturned": true
       },
       "success": true,
@@ -813,11 +813,11 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:55:53.275273+00:00"
+      "completedAt": "2026-09-14T11:31:25.727982+00:00"
     },
     {
       "phase": "duplicate-query",
-      "startedAt": "2026-09-10T21:55:53.276698+00:00",
+      "startedAt": "2026-09-14T11:31:25.730747+00:00",
       "callbacks": [
         {
           "variant": "duplicate-query",
@@ -847,7 +847,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 2,
@@ -855,20 +855,20 @@
           "tokenExchanges": 1
         },
         "phase": "duplicate-query",
-        "pid": 79338,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71442,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; worker-src 'self'; default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:",
+            "csp": "worker-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; default-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -901,10 +901,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "2138d784-4ee4-436f-b7dc-c213fff5872c",
+              "id": "ac405f52-a340-4926-a3ef-261328796f37",
               "persistence": "native"
             },
-            "requestId": "57bfc780-80a1-4cf9-98a1-54642cc16f4f"
+            "requestId": "b5d2af98-c7a5-4116-9ceb-00beb180a671"
           },
           "refusedCallbackSnapshot": {
             "authorizations": 1,
@@ -915,7 +915,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79338,
+            "pid": 71442,
             "tokenRequests": 0
           },
           "rendererCallbackEvents": 0,
@@ -929,7 +929,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 1
             },
-            "pid": 79338,
+            "pid": 71442,
             "tokenRequests": 1
           },
           "success": true
@@ -941,7 +941,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "duplicate-query",
-        "pid": 79338,
+        "pid": 71442,
         "runReturned": true
       },
       "success": true,
@@ -982,11 +982,11 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:55:53.769547+00:00"
+      "completedAt": "2026-09-14T11:31:26.224620+00:00"
     },
     {
       "phase": "denied",
-      "startedAt": "2026-09-10T21:55:53.773702+00:00",
+      "startedAt": "2026-09-14T11:31:26.227015+00:00",
       "callbacks": [
         {
           "variant": "denied",
@@ -1004,7 +1004,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -1012,20 +1012,20 @@
           "tokenExchanges": 0
         },
         "phase": "denied",
-        "pid": 79347,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71464,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; worker-src 'self'",
+            "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1052,7 +1052,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 0
             },
-            "pid": 79347,
+            "pid": 71464,
             "tokenRequests": 0
           },
           "success": true
@@ -1064,18 +1064,18 @@
       "nativeExit": {
         "code": 0,
         "phase": "denied",
-        "pid": 79347,
+        "pid": 71464,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:54.168833+00:00"
+      "completedAt": "2026-09-14T11:31:26.630122+00:00"
     },
     {
       "phase": "expired",
-      "startedAt": "2026-09-10T21:55:54.171584+00:00",
+      "startedAt": "2026-09-14T11:31:26.632744+00:00",
       "callbacks": [
         {
           "variant": "expired",
@@ -1093,7 +1093,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 0,
           "openedEvents": 1,
@@ -1101,20 +1101,20 @@
           "tokenExchanges": 0
         },
         "phase": "expired",
-        "pid": 79357,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71493,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='",
+            "csp": "img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1140,7 +1140,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79357,
+            "pid": 71493,
             "tokenRequests": 0
           },
           "success": true
@@ -1152,18 +1152,18 @@
       "nativeExit": {
         "code": 0,
         "phase": "expired",
-        "pid": 79357,
+        "pid": 71493,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:55.302478+00:00"
+      "completedAt": "2026-09-14T11:31:27.736930+00:00"
     },
     {
       "phase": "duplicate-callback",
-      "startedAt": "2026-09-10T21:55:55.304292+00:00",
+      "startedAt": "2026-09-14T11:31:27.739708+00:00",
       "callbacks": [
         {
           "variant": "duplicate-callback",
@@ -1192,7 +1192,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 2,
@@ -1200,20 +1200,20 @@
           "tokenExchanges": 1
         },
         "phase": "duplicate-callback",
-        "pid": 79365,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71541,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; img-src 'self' asset: http://asset.localhost data:; worker-src 'self'; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'; style-src 'self' 'unsafe-inline'",
+            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; worker-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; default-src 'self'; style-src 'self' 'unsafe-inline'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1246,10 +1246,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "6bf4d7b0-753f-4353-83b2-a31604973209",
+              "id": "041ac640-478a-4255-b3c1-4d58b1915d0b",
               "persistence": "native"
             },
-            "requestId": "08f00b95-3590-4b91-b9dc-4c576d5f7c42"
+            "requestId": "f4bb1382-5cc1-4705-89fb-15cff62471c7"
           },
           "rendererCallbackEvents": 0,
           "scope": "Production desktop HostClient, OAuth state machine, macOS callback plugin and OS Keychain. Native-only opener capture replaces launching an external authorization browser; callbacks are delivered to the installed unique app by LaunchServices. Synthetic endpoints and credentials only.",
@@ -1262,7 +1262,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 1
             },
-            "pid": 79365,
+            "pid": 71541,
             "tokenRequests": 1
           },
           "success": true
@@ -1274,7 +1274,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "duplicate-callback",
-        "pid": 79365,
+        "pid": 71541,
         "runReturned": true
       },
       "success": true,
@@ -1315,11 +1315,11 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:55:55.772640+00:00"
+      "completedAt": "2026-09-14T11:31:28.221253+00:00"
     },
     {
       "phase": "cancel",
-      "startedAt": "2026-09-10T21:55:55.774976+00:00",
+      "startedAt": "2026-09-14T11:31:28.224040+00:00",
       "callbacks": [
         {
           "variant": "cancel",
@@ -1337,7 +1337,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 0,
           "openedEvents": 1,
@@ -1345,20 +1345,20 @@
           "tokenExchanges": 0
         },
         "phase": "cancel",
-        "pid": 79374,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71558,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "default-src 'self'; worker-src 'self'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='",
+            "csp": "style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; img-src 'self' asset: http://asset.localhost data:; default-src 'self'; worker-src 'self'; connect-src 'self' ipc: http://ipc.localhost",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1385,7 +1385,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79374,
+            "pid": 71558,
             "tokenRequests": 0
           },
           "success": true
@@ -1397,18 +1397,18 @@
       "nativeExit": {
         "code": 0,
         "phase": "cancel",
-        "pid": 79374,
+        "pid": 71558,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:56.176811+00:00"
+      "completedAt": "2026-09-14T11:31:28.639832+00:00"
     },
     {
       "phase": "dispose",
-      "startedAt": "2026-09-10T21:55:56.178974+00:00",
+      "startedAt": "2026-09-14T11:31:28.643641+00:00",
       "callbacks": [
         {
           "variant": "dispose",
@@ -1426,7 +1426,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 0,
           "openedEvents": 1,
@@ -1434,20 +1434,20 @@
           "tokenExchanges": 0
         },
         "phase": "dispose",
-        "pid": 79382,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71589,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='",
+            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'; worker-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1473,7 +1473,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79382,
+            "pid": 71589,
             "tokenRequests": 0
           },
           "success": true
@@ -1485,18 +1485,18 @@
       "nativeExit": {
         "code": 0,
         "phase": "dispose",
-        "pid": 79382,
+        "pid": 71589,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:56.586705+00:00"
+      "completedAt": "2026-09-14T11:31:29.069540+00:00"
     },
     {
       "phase": "reload",
-      "startedAt": "2026-09-10T21:55:56.589219+00:00",
+      "startedAt": "2026-09-14T11:31:29.073406+00:00",
       "callbacks": [
         {
           "variant": "reload",
@@ -1514,7 +1514,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 0,
           "openedEvents": 1,
@@ -1522,32 +1522,32 @@
           "tokenExchanges": 0
         },
         "phase": "reload",
-        "pid": 79390,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71609,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='",
+            "csp": "connect-src 'self' ipc: http://ipc.localhost; default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; worker-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           },
           {
             "bytes": 351,
-            "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; worker-src 'self'; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost",
+            "csp": "img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; style-src 'self' 'unsafe-inline'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1572,7 +1572,7 @@
               "rejectedCallbacks": 1,
               "tokenExchanges": 0
             },
-            "pid": 79390,
+            "pid": 71609,
             "tokenRequests": 0
           },
           "success": true
@@ -1584,18 +1584,18 @@
       "nativeExit": {
         "code": 0,
         "phase": "reload",
-        "pid": 79390,
+        "pid": 71609,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:57.133741+00:00"
+      "completedAt": "2026-09-14T11:31:29.587941+00:00"
     },
     {
       "phase": "cancel-token",
-      "startedAt": "2026-09-10T21:55:57.136241+00:00",
+      "startedAt": "2026-09-14T11:31:29.591614+00:00",
       "callbacks": [
         {
           "variant": "cancel-token",
@@ -1613,7 +1613,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -1621,20 +1621,20 @@
           "tokenExchanges": 1
         },
         "phase": "cancel-token",
-        "pid": 79398,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71633,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; img-src 'self' asset: http://asset.localhost data:; default-src 'self'",
+            "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; worker-src 'self'; style-src 'self' 'unsafe-inline'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1660,14 +1660,14 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79398,
+            "pid": 71633,
             "tokenRequests": 1
           },
           "success": true,
           "tokenCancellation": {
             "externalEffect": "may_have_occurred",
             "outcome": "cancelled",
-            "requestId": "0a62e892-3ffb-48a8-82f1-3ac71f50e437"
+            "requestId": "a544d2f5-dc12-48fb-b683-f4d4c8eedfb3"
           }
         }
       },
@@ -1677,7 +1677,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "cancel-token",
-        "pid": 79398,
+        "pid": 71633,
         "runReturned": true
       },
       "success": true,
@@ -1706,11 +1706,11 @@
         }
       ],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:57.908269+00:00"
+      "completedAt": "2026-09-14T11:31:30.337418+00:00"
     },
     {
       "phase": "commit-cancel",
-      "startedAt": "2026-09-10T21:55:57.910643+00:00",
+      "startedAt": "2026-09-14T11:31:30.341096+00:00",
       "callbacks": [
         {
           "variant": "commit-cancel",
@@ -1728,7 +1728,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -1736,20 +1736,20 @@
           "tokenExchanges": 1
         },
         "phase": "commit-cancel",
-        "pid": 79406,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71661,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; worker-src 'self'",
+            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; default-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1771,7 +1771,7 @@
           "commitCancellation": {
             "externalEffect": "may_have_occurred",
             "outcome": "unknown_outcome",
-            "requestId": "65396693-6cc4-487e-aeb4-7d8f7d9d75d9"
+            "requestId": "d2758581-aa6b-403c-9de8-48d50cb1d220"
           },
           "oauthResult": {
             "binding": {
@@ -1787,10 +1787,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "0ed8508c-c2e3-44b3-8370-c5af497fc297",
+              "id": "c2fdf44c-85d7-479b-b259-b6184ab273f2",
               "persistence": "native"
             },
-            "requestId": "65396693-6cc4-487e-aeb4-7d8f7d9d75d9"
+            "requestId": "d2758581-aa6b-403c-9de8-48d50cb1d220"
           },
           "rendererCallbackEvents": 0,
           "scope": "Production desktop HostClient, OAuth state machine, macOS callback plugin and OS Keychain. Native-only opener capture replaces launching an external authorization browser; callbacks are delivered to the installed unique app by LaunchServices. Synthetic endpoints and credentials only.",
@@ -1803,7 +1803,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79406,
+            "pid": 71661,
             "tokenRequests": 1
           },
           "success": true
@@ -1815,7 +1815,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "commit-cancel",
-        "pid": 79406,
+        "pid": 71661,
         "runReturned": true
       },
       "success": true,
@@ -1856,17 +1856,17 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:55:58.375998+00:00"
+      "completedAt": "2026-09-14T11:31:30.771000+00:00"
     },
     {
       "phase": "overload",
-      "startedAt": "2026-09-10T21:55:58.378818+00:00",
+      "startedAt": "2026-09-14T11:31:30.775581+00:00",
       "callbacks": [],
       "launchMode": "direct installed executable with verified child exit code; callbacks delivered by LaunchServices",
       "native": {
         "authorizations": 4,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 0,
           "openedEvents": 0,
@@ -1874,20 +1874,20 @@
           "tokenExchanges": 0
         },
         "phase": "overload",
-        "pid": 79414,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71691,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; worker-src 'self'; style-src 'self' 'unsafe-inline'; default-src 'self'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
+            "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; img-src 'self' asset: http://asset.localhost data:",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -1913,7 +1913,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 0
             },
-            "pid": 79414,
+            "pid": 71691,
             "tokenRequests": 0
           },
           "success": true
@@ -1925,18 +1925,18 @@
       "nativeExit": {
         "code": 0,
         "phase": "overload",
-        "pid": 79414,
+        "pid": 71691,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:58.725034+00:00"
+      "completedAt": "2026-09-14T11:31:31.100324+00:00"
     },
     {
       "phase": "oversize-token",
-      "startedAt": "2026-09-10T21:55:58.728920+00:00",
+      "startedAt": "2026-09-14T11:31:31.104428+00:00",
       "callbacks": [
         {
           "variant": "oversize-token",
@@ -1954,7 +1954,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -1962,20 +1962,20 @@
           "tokenExchanges": 1
         },
         "phase": "oversize-token",
-        "pid": 79421,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71708,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; worker-src 'self'; default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'",
+            "csp": "worker-src 'self'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; style-src 'self' 'unsafe-inline'; default-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -2001,7 +2001,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79421,
+            "pid": 71708,
             "tokenRequests": 1
           },
           "success": true
@@ -2013,7 +2013,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "oversize-token",
-        "pid": 79421,
+        "pid": 71708,
         "runReturned": true
       },
       "success": true,
@@ -2037,15 +2037,15 @@
           "redirectMatches": true,
           "clientMatches": true,
           "grantMatches": true,
-          "responseDelivered": true
+          "responseDelivered": false
         }
       ],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:59.161094+00:00"
+      "completedAt": "2026-09-14T11:31:31.502403+00:00"
     },
     {
       "phase": "invalid-token",
-      "startedAt": "2026-09-10T21:55:59.163956+00:00",
+      "startedAt": "2026-09-14T11:31:31.506829+00:00",
       "callbacks": [
         {
           "variant": "invalid-token",
@@ -2063,7 +2063,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -2071,20 +2071,20 @@
           "tokenExchanges": 1
         },
         "phase": "invalid-token",
-        "pid": 79431,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71728,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; worker-src 'self'; default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost",
+            "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; img-src 'self' asset: http://asset.localhost data:; worker-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -2110,7 +2110,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79431,
+            "pid": 71728,
             "tokenRequests": 1
           },
           "success": true
@@ -2122,7 +2122,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "invalid-token",
-        "pid": 79431,
+        "pid": 71728,
         "runReturned": true
       },
       "success": true,
@@ -2150,11 +2150,11 @@
         }
       ],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:55:59.578874+00:00"
+      "completedAt": "2026-09-14T11:31:31.880388+00:00"
     },
     {
       "phase": "malformed-token",
-      "startedAt": "2026-09-10T21:55:59.582637+00:00",
+      "startedAt": "2026-09-14T11:31:31.886530+00:00",
       "callbacks": [
         {
           "variant": "malformed-token",
@@ -2172,7 +2172,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -2180,20 +2180,20 @@
           "tokenExchanges": 1
         },
         "phase": "malformed-token",
-        "pid": 79439,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71752,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; worker-src 'self'",
+            "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -2219,7 +2219,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79439,
+            "pid": 71752,
             "tokenRequests": 1
           },
           "success": true
@@ -2231,7 +2231,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "malformed-token",
-        "pid": 79439,
+        "pid": 71752,
         "runReturned": true
       },
       "success": true,
@@ -2259,11 +2259,11 @@
         }
       ],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:56:00.004362+00:00"
+      "completedAt": "2026-09-14T11:31:32.246247+00:00"
     },
     {
       "phase": "redirect-token",
-      "startedAt": "2026-09-10T21:56:00.008178+00:00",
+      "startedAt": "2026-09-14T11:31:32.252331+00:00",
       "callbacks": [
         {
           "variant": "redirect-token",
@@ -2281,7 +2281,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -2289,20 +2289,20 @@
           "tokenExchanges": 1
         },
         "phase": "redirect-token",
-        "pid": 79447,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71771,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; default-src 'self'; img-src 'self' asset: http://asset.localhost data:; worker-src 'self'",
+            "csp": "img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; worker-src 'self'; style-src 'self' 'unsafe-inline'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -2328,7 +2328,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79447,
+            "pid": 71771,
             "tokenRequests": 1
           },
           "success": true
@@ -2340,7 +2340,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "redirect-token",
-        "pid": 79447,
+        "pid": 71771,
         "runReturned": true
       },
       "success": true,
@@ -2368,11 +2368,11 @@
         }
       ],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:56:00.426371+00:00"
+      "completedAt": "2026-09-14T11:31:32.621107+00:00"
     },
     {
       "phase": "auxiliary-tokens",
-      "startedAt": "2026-09-10T21:56:00.430239+00:00",
+      "startedAt": "2026-09-14T11:31:32.627503+00:00",
       "callbacks": [
         {
           "variant": "auxiliary-tokens",
@@ -2390,7 +2390,7 @@
       "native": {
         "authorizations": 1,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 1,
           "openedEvents": 1,
@@ -2398,20 +2398,20 @@
           "tokenExchanges": 1
         },
         "phase": "auxiliary-tokens",
-        "pid": 79455,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71796,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'",
+            "csp": "connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; style-src 'self' 'unsafe-inline'; default-src 'self'; worker-src 'self'",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -2443,10 +2443,10 @@
                 "providerId": "oauth-fixture",
                 "transportId": "oauth-fixture-native"
               },
-              "id": "d3cb1f3a-75fa-42cf-9d81-b842cd84b55e",
+              "id": "4d95a610-51ed-48b9-953d-94b6cb1a5440",
               "persistence": "native"
             },
-            "requestId": "b4f4313a-38ef-4eca-89f2-94155b2ba088"
+            "requestId": "1bee6eeb-58c4-44f9-88d0-ef44b814a912"
           },
           "rendererCallbackEvents": 0,
           "scope": "Production desktop HostClient, OAuth state machine, macOS callback plugin and OS Keychain. Native-only opener capture replaces launching an external authorization browser; callbacks are delivered to the installed unique app by LaunchServices. Synthetic endpoints and credentials only.",
@@ -2459,7 +2459,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 1
             },
-            "pid": 79455,
+            "pid": 71796,
             "tokenRequests": 1
           },
           "success": true
@@ -2471,7 +2471,7 @@
       "nativeExit": {
         "code": 0,
         "phase": "auxiliary-tokens",
-        "pid": 79455,
+        "pid": 71796,
         "runReturned": true
       },
       "success": true,
@@ -2512,17 +2512,173 @@
           ]
         }
       ],
-      "completedAt": "2026-09-10T21:56:00.898781+00:00"
+      "completedAt": "2026-09-14T11:31:33.022779+00:00"
+    },
+    {
+      "phase": "loopback",
+      "startedAt": "2026-09-14T11:31:33.030234+00:00",
+      "callbacks": [
+        {
+          "variant": "wrong-path",
+          "delivery": "http",
+          "status": 404,
+          "body": "Unknown path."
+        },
+        {
+          "variant": "wrong-state",
+          "delivery": "http",
+          "status": 400,
+          "body": "Callback refused."
+        },
+        {
+          "variant": "legitimate-callback",
+          "delivery": "http",
+          "status": 200,
+          "body": "Authorization received. You can return to QuixiChat."
+        },
+        {
+          "variant": "after-completion",
+          "delivery": "http",
+          "refused": true
+        }
+      ],
+      "launchMode": "direct installed executable with verified child exit code; callbacks delivered by LaunchServices",
+      "native": {
+        "authorizations": 1,
+        "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
+        "oauth": {
+          "acceptedCallbacks": 1,
+          "openedEvents": 0,
+          "rejectedCallbacks": 0,
+          "tokenExchanges": 1
+        },
+        "phase": "loopback",
+        "pid": 71815,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
+        "resources": [
+          {
+            "bytes": 351,
+            "csp": "worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; default-src 'self'",
+            "status": 200,
+            "url": "tauri://localhost/"
+          },
+          {
+            "bytes": 29345,
+            "csp": null,
+            "status": 200,
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
+          }
+        ],
+        "webview": {
+          "checks": [
+            "Explicit isolated proof profile is present",
+            "The isolated macOS Keychain service is available",
+            "Native OAuth is available for the configured proof registration",
+            "No synthetic credential was persisted for the refused/cancelled flow",
+            "Actual installed warm callback completes native authorization-code flow",
+            "OAuth result is bound to the exact registered synthetic destination",
+            "Renderer receives only an opaque native Keychain handle",
+            "The native HTTP boundary used the returned Keychain credential successfully",
+            "Synthetic authenticated response is bounded",
+            "No synthetic credential was persisted for the refused/cancelled flow",
+            "Raw OS callback URLs were not emitted to the renderer",
+            "OAuth leaves renderer localStorage and sessionStorage unchanged"
+          ],
+          "oauthResult": {
+            "binding": {
+              "accountId": "primary",
+              "destinationId": "oauth-fixture-api",
+              "providerId": "oauth-fixture",
+              "transportId": "oauth-fixture-native"
+            },
+            "credential": {
+              "binding": {
+                "accountId": "primary",
+                "destinationId": "oauth-fixture-api",
+                "providerId": "oauth-fixture",
+                "transportId": "oauth-fixture-native"
+              },
+              "id": "e3bd07c6-44f6-4974-8795-0e51234e798e",
+              "persistence": "native"
+            },
+            "requestId": "033dc7ec-c354-42be-a228-719dc9d89373"
+          },
+          "rendererCallbackEvents": 0,
+          "scope": "Production desktop HostClient, OAuth state machine, macOS callback plugin and OS Keychain. Native-only opener capture replaces launching an external authorization browser; callbacks are delivered to the installed unique app by LaunchServices. Synthetic endpoints and credentials only.",
+          "snapshot": {
+            "authorizations": 1,
+            "committing": false,
+            "oauth": {
+              "acceptedCallbacks": 1,
+              "openedEvents": 0,
+              "rejectedCallbacks": 0,
+              "tokenExchanges": 1
+            },
+            "pid": 71815,
+            "tokenRequests": 1
+          },
+          "success": true
+        }
+      },
+      "processExitCode": 0,
+      "stdout": "QUIXI_OAUTH_PROOF_RESULT=passed\n",
+      "stderr": "",
+      "nativeExit": {
+        "code": 0,
+        "phase": "loopback",
+        "pid": 71815,
+        "runReturned": true
+      },
+      "success": true,
+      "ownedProcessesTerminated": true,
+      "tokenRequests": [
+        {
+          "phase": "loopback",
+          "path": "/token",
+          "method": "POST",
+          "bodyBytes": 251,
+          "headerNames": [
+            "accept",
+            "content-length",
+            "content-type",
+            "host"
+          ],
+          "sni": "oauth.synthetic.invalid",
+          "host": "oauth.synthetic.invalid",
+          "codeKnown": true,
+          "pkceMatches": true,
+          "redirectMatches": true,
+          "clientMatches": true,
+          "grantMatches": true,
+          "responseDelivered": true
+        }
+      ],
+      "providerRequests": [
+        {
+          "phase": "loopback",
+          "method": "GET",
+          "path": "/v1/models",
+          "credentialMatchesIssuedAccessToken": true,
+          "authorizationPresent": true,
+          "headerNames": [
+            "accept",
+            "authorization",
+            "host"
+          ]
+        }
+      ],
+      "completedAt": "2026-09-14T11:31:33.394263+00:00"
     },
     {
       "phase": "cleanup",
-      "startedAt": "2026-09-10T21:56:00.902837+00:00",
+      "startedAt": "2026-09-14T11:31:33.400479+00:00",
       "callbacks": [],
       "launchMode": "direct installed executable with verified child exit code; callbacks delivered by LaunchServices",
       "native": {
         "authorizations": 0,
         "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-        "keychainService": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "keychainService": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "oauth": {
           "acceptedCallbacks": 0,
           "openedEvents": 0,
@@ -2530,20 +2686,20 @@
           "tokenExchanges": 0
         },
         "phase": "cleanup",
-        "pid": 79463,
-        "profile": "170f78bb-f170-43aa-90bc-487fc0f1aff4",
+        "pid": 71833,
+        "profile": "c7b94b2e-25bf-423e-82d2-ed0b3027f719",
         "resources": [
           {
             "bytes": 351,
-            "csp": "default-src 'self'; worker-src 'self'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' 'sha256-S0xrpj6jELMznS6PQspVma+3mVDUcu65Te62HW/uvJQ='; style-src 'self' 'unsafe-inline'",
+            "csp": "img-src 'self' asset: http://asset.localhost data:; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TqCtTZ5DIJJLK4ueg1q5AlDsLXBZtc5DY0yqU8whI+w='; default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost",
             "status": 200,
             "url": "tauri://localhost/"
           },
           {
-            "bytes": 17949,
+            "bytes": 29345,
             "csp": null,
             "status": 200,
-            "url": "tauri://localhost/assets/index-DpW2cLKZ.js"
+            "url": "tauri://localhost/assets/index-D6LhwNT_.js"
           }
         ],
         "webview": {
@@ -2572,7 +2728,7 @@
               "rejectedCallbacks": 0,
               "tokenExchanges": 0
             },
-            "pid": 79463,
+            "pid": 71833,
             "tokenRequests": 0
           },
           "success": true
@@ -2584,55 +2740,62 @@
       "nativeExit": {
         "code": 0,
         "phase": "cleanup",
-        "pid": 79463,
+        "pid": 71833,
         "runReturned": true
       },
       "success": true,
       "ownedProcessesTerminated": true,
       "tokenRequests": [],
       "providerRequests": [],
-      "completedAt": "2026-09-10T21:56:01.220775+00:00"
+      "completedAt": "2026-09-14T11:31:33.720506+00:00"
     }
   ],
   "sourceSha256": {
-    "Cargo.lock": "40cbf40648d9eb5358842d9047c4d251744fe8f3b91d83d3457f994818fc9e9d",
-    "package.json": "4a966ce5f2460058926d1f90c6e47b177529796ddf1f7a70bf79bab3f749ec81",
+    "Cargo.lock": "a49efdd73a2f4f76118e4a3543157f227da070d11582263e5da11804cf863ad4",
+    "package.json": "215e97634fb5d1dc78eab4d5acc79aeaa6a5f37215632e77cee3800fa828680c",
     "package-lock.json": "aadb456e2a567a2b91cbb81a502650ebac93541f0a59d54035bdde2cacd97672",
-    ".github/workflows/check.yml": "98d864e3c11ece8838ba1b4c6b8519b34ba7fcbdc9d79a70d519d9c65adc4d0c",
-    "apps/desktop/src-tauri/Cargo.toml": "7ece182f473d9df26d1949080a59f754280be8742636c327f37e6d8c4fe191db",
-    "apps/desktop/src-tauri/tauri.conf.json": "9f37f19b5318efd5c21213eee07fa901d7836cb4caa104d4aff5ba790c6f2a86",
+    ".github/workflows/check.yml": "ced1dd2ae91de8f801ffa611d6f10169115acfdb72272a27ca9459a90d343039",
+    "apps/desktop/src-tauri/Cargo.toml": "d8e6a6499ad55efd85365be72c66cb3c4dfb56ac1151641c1ef82191d1328df9",
+    "apps/desktop/src-tauri/tauri.conf.json": "aad6f6145493d6f4de3b35df1b56f4dd2d11a410f03da06b7395e14ef9acce24",
     "apps/desktop/src-tauri/Info.plist": "3a6c70108706ca7f7cb401ff8fa88f3c049db0629d51e5f7c4dbd0b85d208ab7",
     "apps/desktop/src-tauri/capabilities/default.json": "55d9a988acd0a705c559d9675e6b39ea53b126550ac772bb0d179a60465a22bc",
-    "apps/desktop/src/host/index.ts": "6a7d0dcb1093296a830aa8044a220d4998fde75679daadb71a589cfe17e78160",
-    "packages/core/src/contracts/archives.ts": "db664351740b6fa07eb08a285c9be6b123f7c6d8dde344d8b966d4a9f0ff442f",
-    "packages/core/src/contracts/blob-inventory.ts": "ca8fde78ea5dcc13d36264f806e22f5437cf2545dd5ca51f1273e1aefac3a886",
+    "apps/desktop/src/host/index.ts": "c28d924029b7665a285c31f706b3cd265d48a7416433e350f5dca1eb4d19ea44",
+    "packages/core/src/contracts/archives.ts": "91278bd3d26a6f57053effef8ddbc58aa2b575e8354191ba2e271de0075e4722",
+    "packages/core/src/contracts/blob-hash-audit.ts": "9b8d5209c0ee574fe8194ef8b22ffd95f42c2fcb32b9dfd9ea715807337a9407",
+    "packages/core/src/contracts/blob-inventory.ts": "887df36aae60d23335fed05beaba6f1671035f3f03da8f0912664d7df2281bec",
+    "packages/core/src/contracts/diagnostics.ts": "174dd016f05daf06399a12d307d26d4960f08e6bc3f956ca5ee39014fe83652f",
+    "packages/core/src/contracts/doctor-audit.ts": "71d8fc15a5f85b78d9679a354e70b7928c14233cd3ed01f7f90e325011e8b7d8",
+    "packages/core/src/contracts/extension-bridge.ts": "3cffaa90c9caaa9cb15674400534deda44ce9dba8fa9977d47d501d5ddceef7e",
+    "packages/core/src/contracts/extension-import.ts": "419f1b79be9f3510178ea2aad29e5b0fbce78a64d5bfcd7ae3b36700f066a524",
     "packages/core/src/contracts/extraction.ts": "b05bcd2ef02bd60694bff7cc5d83fccbd10e2584f1ba9edf17505241c209b483",
-    "packages/core/src/contracts/host.ts": "0bc21aef853666a0a41deca4ee2c572d0d4482d6ab04608286fd38263d5b08f2",
+    "packages/core/src/contracts/host.ts": "aa0337c8e8e211fe5af3d3f5560542bc77bc4c943b67b69ef3ce3ce3b83d8872",
     "packages/core/src/contracts/import-work.ts": "8631531d5c3e7c6acd966e902600f418e4fc605307d93ad0de758abb7421c7b5",
     "packages/core/src/contracts/imports.ts": "d3ef73cdad9b92faa0352e341c896647f4c6db759648b19178cf76342934e5f3",
-    "packages/core/src/contracts/index.ts": "bbf27e97948407c9b39b848e74ec48842b27f887066c32b3b21b9dc7f8ef4124",
+    "packages/core/src/contracts/index.ts": "0725f93438a934fa6b2b9a6e46a999f031b475bb15da192021a025a56f14063e",
     "packages/core/src/contracts/mutations.ts": "ba3ea4178452b1f0f3288c07d8667fa225204a2ed7adc055a0be1267621cd3a2",
-    "packages/core/src/contracts/preferences.ts": "e14de69f126d77f78c13d64e8912a56a290fdf2b11ac74d017679ca4a2ad5ac5",
+    "packages/core/src/contracts/portability.ts": "cd23c567c2da39bdc09218bba73b37d55fd1e5305bc05ee22bca2b34411878d9",
+    "packages/core/src/contracts/preferences.ts": "b69d74a6b35c5b4218706dc3381f0528eee4c802828338b3ea5b1a4951feeef2",
     "packages/core/src/contracts/producers.ts": "aaf026f6a774a1669190717aab6a5c2004e54d35adeea40a4e4ec8efb3485697",
     "packages/core/src/contracts/routing-aliases.ts": "f43cd67e4e00cff69cbfdd51306b24a2dd234a729ca287b775f81bad74f47d42",
-    "packages/core/src/contracts/search.ts": "6c059ba15eef98f1b2ac2fb175aa809cfeecc60480b4ce533caab389dd5cc872",
+    "packages/core/src/contracts/search.ts": "2fd0379ba81e5655cae4da50b39a32af3907a7c0f7652d2a678194a11a18c8ee",
     "packages/core/src/contracts/selection.ts": "5e87c6b21f0aea9cd139c2ca09d66d31614fc725d3163fb00c982d0ec3c7584b",
     "packages/core/src/contracts/serialization.ts": "a1d6cc8792dc6aeac4310f8b3f2545c0414b9425d7983fb4a80b7e7b0808116e",
-    "packages/core/src/contracts/storage.ts": "6f407bf21cb03f1fbe306b56bf87f990e93d029286cf0d2acec7984d313b4416",
+    "packages/core/src/contracts/storage.ts": "783f8e5f77dc8662aecae8c9e649345050d904916e8bc17602524f46b3d59186",
     "packages/core/src/contracts/transfer.ts": "73563a59e5d0964657a88c025a1b0935a1ae7eb77161e96404a4d37b375d6a6f",
     "packages/core/src/contracts/views.ts": "54d95cc0d90d01a0ece75628ac78f5f99795fc2b69968c6e0d355530e3ef454c",
     "packages/core/src/model/branches.ts": "57a43bb03bf3f41d270e3d8e9d11ed2df87430d2fba98724c2c2dd741bbaf08a",
     "packages/core/src/model/compaction.ts": "33e724d0610024ebe5b9247196beea0971d72afe77e53f8ccebacfada2c54d28",
     "packages/core/src/model/index.ts": "62324a44028e68698c1bc09039726f6f286aa1a2a75986a96384ebfd61f3ad87",
-    "packages/core/src/model/provenance.ts": "191f723124ffe3b0f5957a90a1a60449406a1ba0cfbe258f9d401db0c62e8d26",
+    "packages/core/src/model/provenance.ts": "190d7c5a1d55cbf3a3393c69b528cdad14cb1e2923b4f6555a2a3346256f4ecc",
     "packages/core/src/model/summaries.ts": "ebb396a3f6ec22c26d244845dbfef77a0de04dc9ddbc106263d81f3d8e4d7d86",
-    "packages/core/src/model/types.ts": "e9fa9d9292d8b93c04c3eb0828798dd0414264bd047e904b013c5084eeec6b1c",
-    "packages/core/src/model/validation.ts": "fccb9eb2d56a44697ac8b89fa97bb3418b9f4ee45a199f53fc5d68cf622a5756",
-    "apps/desktop/src-tauri/src/host/files.rs": "a9ee9a5e18846f795d3d54f4d9819e498d9b43c96d5d48ce436e51753dda59c9",
-    "apps/desktop/src-tauri/src/host/mod.rs": "324690f687b0a72070fb29dbd0613472a0538b7e43347c514bd2a1594fc0ef9d",
+    "packages/core/src/model/types.ts": "225f59bfb23bf8e8a1b8a906dad55fd5b01c5b14ef808af928bd2c74152806b4",
+    "packages/core/src/model/validation.ts": "b855e484440b43cb4b99c270b3bff0737f0109a97bfb21ab406409d247aa776e",
+    "apps/desktop/src-tauri/src/host/extension_server.rs": "dd9bf591ea9ea5396720bc4a3aad2e51e147e5f04c42e4629c0e1dacc39f34cd",
+    "apps/desktop/src-tauri/src/host/files.rs": "eba9e90a32387d98459ccc75c6843de4b8893c4894f3584099deadb86dea177b",
+    "apps/desktop/src-tauri/src/host/mod.rs": "bff8a3fc8f0c6c8ebf8fd3ec8dbef1185746877d1cccaf9d55d008242e846e22",
     "apps/desktop/src-tauri/src/host/models.rs": "031cb4bd8d4b1470ca81ab904a6514d679d90e944e030f58a5956cf6915f9708",
-    "apps/desktop/src-tauri/src/host/oauth/tests.rs": "3ca9963a2d8d98d969e4126b73e747ca8cfe9fa9e3e48d2858b7ea9f827bb17e",
-    "apps/desktop/src-tauri/src/host/oauth.rs": "bcd3140af63c1d1556da48009c5d2c8c0b09f309cca770336f03599ff69da448",
+    "apps/desktop/src-tauri/src/host/oauth/tests.rs": "c25c067cfa56eefb4c9c4dff640de04bc5b0824b1227bb6147929924b2d3b4cd",
+    "apps/desktop/src-tauri/src/host/oauth.rs": "bf4be6ca1280e35f36b458a5610ca7d6b7a5b45b4a9f87cb2c8dfae77225c150",
     "apps/desktop/src-tauri/src/host/secrets.rs": "df0fb5a6713c2c53b6be9f0f2c3b245faa936426221814bbddb9d36312df0b16",
     "apps/desktop/src-tauri/src/host_proof.rs": "f44ea9482f6842268da08a3e2e05b1507908f1396018ac842a46e214634455a7",
     "apps/desktop/src-tauri/src/main.rs": "b17f69c3cc6a80bf86a21dc56da35de031bd528e2e4e09bdfbe5e9b6894ebaa4",
@@ -2640,9 +2803,9 @@
     "apps/desktop/src-tauri/src/storage_proof.rs": "2739d68b1b390f5e15e6f1433249b4fe5863f485045d6434e5bf56caa234d154",
     "tests/hosts/oauth-proof/build.mjs": "2e4f9d32a8ce86aa4b4b22a44734cefbd1e2821483c19ce2947027933fd67062",
     "tests/hosts/oauth-proof/index.html": "c182bf778afad608df8f909f50c80a0a13cdd281c6ef4e8173712382e1b8b3c2",
-    "tests/hosts/oauth-proof/index.ts": "53d8de969d2c11035402bb421300ba81410a72742db2bbfb132fed4c9fac87e5",
-    "tests/hosts/oauth-proof/native.rs": "b8e4f2da8c5932ffc27d12f63f59a111732d973fabc6b0570cf92f6ffb0ed8a0",
-    "tests/hosts/oauth-proof/run.py": "7ec17aff77667c6fae9691dfab5787f1a4dc3c750b460b82b9870a43051935cd",
+    "tests/hosts/oauth-proof/index.ts": "d12d1ffd87ad38e3a427728ef04b210bfb35a4180e7b7c62e08087a916b9207b",
+    "tests/hosts/oauth-proof/native.rs": "109d9147d8f0680f9b1f6dca93dd9bd2c4e95cb9430ebdb77766f03ca2c1a28a",
+    "tests/hosts/oauth-proof/run.py": "8f3e85d8aebf0e509befede9cfce1f89837c34043e70d66a120e3a3e527cec21",
     "tests/hosts/oauth-proof/tsconfig.json": "ab000e020690c7cf83c8dcd87e5acc78fcaa7a5af9af7d0c2024c30c4b4db59d"
   },
   "cleanup": {
@@ -2650,35 +2813,35 @@
     "launchServicesUnregisterExitCode": 0,
     "installedBundleRemoved": true,
     "ownedProcessesTerminated": true,
-    "isolatedWebKitDirectory": "/Users/eric/Library/WebKit/ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+    "isolatedWebKitDirectory": "/Users/eric/Library/WebKit/ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
     "isolatedWebKitDirectoryRemoved": true,
     "dataStoreRemovalMethod": "Remove only the unique proof application directory after its processes exit; no default profile inspection and no platform deletion API claim",
     "temporaryControlAndTlsFilesRemoved": true,
     "errors": []
   },
   "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-  "buildBinarySha256": "37cfe479cfeef5d2affe693df91a93759e5f9ceee442f78d566e017d6a7d6229",
+  "buildBinarySha256": "2cec200eccf4817b914b4c8e3e97a51734600c9b15efbf80174a99a3af017bc6",
   "bundledSha256": {
-    "assets/index-DpW2cLKZ.js": "4b4c6ba63ea310b3339d2e8f42ca5599afb79950d472eeb94deeb61d6feebc94",
-    "index.html": "fbc332d5bf1ae959b9c1a0a168dc9500dbc144917d5ffa16b36255eddbb02ced"
+    "assets/index-D6LhwNT_.js": "4ea0ad4d9e4320924b2b8b9e835ab90250ec2d7059b5ce43634caa53cc2123ec",
+    "index.html": "0fe1f138ca28f35d81501ead1dfe759b43850213439ad8726531d9d9c7bcdbe2"
   },
   "fixture": {
     "tlsHostname": "oauth.synthetic.invalid",
-    "tlsPort": 59929,
-    "certificateSha256": "31770c0b14dff06e9be17a3dd8a89d1afe2facec07838e36c53e0ebe5faf2ff0",
-    "providerOrigin": "http://127.0.0.1:59930",
+    "tlsPort": 61554,
+    "certificateSha256": "8bac414c67d5a5938c6472294129e418039be8fdbcd1a5957148c3e526485827",
+    "providerOrigin": "http://127.0.0.1:61555",
     "authorizationOpener": "native-only private temporary URL capture",
     "externalBrowserQualified": false
   },
   "installedBundle": {
-    "path": "/Users/eric/Applications/Quixi OAuth Proof 170f78bb-f170-43aa-90bc-487fc0f1aff4.app",
-    "identifier": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
-    "scheme": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
-    "binarySha256": "f88bb76e84d9f41acff050a241c9f59890d0b199f1eeb57383a1e051e8b405a7",
-    "infoPlistSha256": "5586a3a09f03a4f016672b5504fca76141ec28db7faf0d48732e7f7b478e56a1",
-    "defaultHandler": "ai.quixi.chat.oauth-proof.170f78bb-f170-43aa-90bc-487fc0f1aff4",
+    "path": "/Users/eric/Applications/Quixi OAuth Proof c7b94b2e-25bf-423e-82d2-ed0b3027f719.app",
+    "identifier": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
+    "scheme": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
+    "binarySha256": "b1954d0f664fe3d29853dede7aa264f6441b8d70e2624920f17712a4b57e4754",
+    "infoPlistSha256": "830cb8f261757f1c78e450e0cb10adef110c3713f662b3042761d35a7d8eeb88",
+    "defaultHandler": "ai.quixi.chat.oauth-proof.c7b94b2e-25bf-423e-82d2-ed0b3027f719",
     "productionSchemeInherited": false
   },
   "changedSources": [],
-  "completedAt": "2026-09-10T21:56:01.375750+00:00"
+  "completedAt": "2026-09-14T11:31:33.870959+00:00"
 }

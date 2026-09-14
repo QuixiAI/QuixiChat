@@ -88,7 +88,7 @@ async function main() {
         check(rejected && (await snapshot()).authorizations === 0, 'Unknown OAuth configuration/provider/scope is refused before opening authorization');
       }
     }
-    const flow = start(config.phase === 'expired' ? 'expiry' : 'synthetic');
+    const flow = start(config.phase === 'expired' ? 'expiry' : config.phase === 'loopback' ? 'synthetic-loopback' : 'synthetic');
     await poll('native opener capture', async () => (await snapshot()).authorizations === 1);
     if (config.phase === 'reload') {
       localStorage.setItem(reloadKey, 'pending'); await stage('reload-started'); location.reload(); await new Promise(() => {});
@@ -134,7 +134,7 @@ async function main() {
       await consume(result.result);
     } else {
       const result = await flow.promise;
-      if (['success', 'duplicate-callback', 'auxiliary-tokens'].includes(config.phase)) {
+      if (['success', 'duplicate-callback', 'auxiliary-tokens', 'loopback'].includes(config.phase)) {
         check(result.ok, 'Actual installed warm callback completes native authorization-code flow');
         if (!result.ok) throw new Error(`OAuth unexpectedly failed: ${result.code}`);
         await consume(result.result);

@@ -63,9 +63,17 @@ authorization control files.
 
 ## Evidence
 
-The [installed native report](./results/native-oauth-macos.json) passes **21
-phases (20 behavior phases and cleanup), 219 assertions**, with 24 actual OS
-callback deliveries, 13 TLS token requests and 8 authenticated native HTTP probes.
+The [installed native report](./results/native-oauth-macos.json) passes **22
+phases (21 behavior phases and cleanup)**, with 24 actual OS
+callback deliveries, 14 TLS token requests and 8 authenticated native HTTP probes.
+The twenty-second phase (2026-09-14, [ADR 0025 amendment](../decisions/0025-native-oauth-callbacks.md#amendment--loopback-redirect-listeners-2026-09-14))
+plays the full authorization against a loopback-redirect registration: the
+native host binds an ephemeral 127.0.0.1 port per transaction, the runner
+drives the bounded local HTTP endpoint (wrong path 404, wrong state 400,
+exact callback 200 with fixed response text), the token exchange echoes the
+exact loopback redirect (RFC 6749 §4.1.3), the credential commits and is
+used, and a fetch after completion finds the listener closed (connection
+refused).
 The environment is macOS 26.6.2 arm64, system WebKit 21624.5.1.11.3. All 49
 recorded source hashes match the reviewed sources. Cold launch uses LaunchServices;
 warm callbacks reach an already running installed application. Each phase records
@@ -82,7 +90,8 @@ before deleting it. A shared request ID exercises cancellation of both OAuth and
 file staging. Unknown registrations/scopes and occupied bindings are refused.
 
 The [aggregate checks](./results/native-oauth-checks-macos.json) retain command
-outputs, source and artifact hashes: **21 Rust tests** (18 OAuth and 3 existing),
+outputs, source and artifact hashes: **34 Rust tests** (19 OAuth, including the
+real-socket loopback listener test, plus extension-relay and existing tests),
 **61 core tests**, `npm run check` and the local debug application bundle pass.
 `target/debug/bundle/macos/Quixi.app` contains the production `ai.quixi.chat`
 scheme in its generated Info.plist; it was built locally, not installed or published.

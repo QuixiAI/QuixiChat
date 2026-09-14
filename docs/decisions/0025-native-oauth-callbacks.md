@@ -119,6 +119,41 @@ Windows/Linux single-instance argument forwarding and its untrusted argument
 admission need their own implementation and installed-host evidence. The macOS
 event hook does not prove those platforms.
 
+## Amendment — loopback redirect listeners (2026-09-14)
+
+The remaining loopback redirect form from this ADR's follow-up list is now
+implemented and qualified.
+
+- A registration may declare `loopback_path` instead of a static redirect URI
+  (RFC 8252 §7.3: loopback redirect URIs may use any port at request time).
+  Each transaction binds an ephemeral 127.0.0.1 port, assembles
+  `http://127.0.0.1:<port><path>` and admits exactly the same callback field
+  policy as the private-scheme path (exact redirect base, state, issuer,
+  lifetime, field syntax and bounds) through one bounded local HTTP endpoint:
+  GET only, the exact registered path (404 otherwise), head/header/size
+  bounds, one request per connection, `Connection: close`, and fixed response
+  text that never echoes request content. The listener stops with the flow on
+  completion, cancellation or deadline — a separate listener-stop token, so
+  an admitted callback cannot cancel the token exchange it enables.
+- RFC 8252 §8.3: http on the loopback interface is an accepted redirect
+  scheme for this form only; the same path discipline applies as for the
+  private scheme.
+- The token exchange now echoes the effective redirect (`expected_redirect`)
+  rather than the static registration value (RFC 6749 §4.1.3: the
+  `redirect_uri` parameter must be identical to the authorization request's).
+  For private-scheme registrations this is the same string as before.
+- Admission still consumes one callback per transaction; a duplicate after
+  completion finds the listener closed (connection refused), not a second
+  exchange.
+
+Qualification: 34 Rust tests (including a listener test driving wrong path,
+wrong state, exact admission and stop-on-completion over a real socket) and
+the installed macOS proof's twenty-second phase, which plays the full
+authorization against the production native host and asserts the 404/400/200
+transport admissions, the exact-redirect token exchange, the credential
+commit and use, and the refused connection after completion
+([native-oauth.md](../validation/native-oauth.md)).
+
 ## Sources and review
 
 Official sources checked 2026-09-10:

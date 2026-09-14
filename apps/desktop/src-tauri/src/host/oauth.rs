@@ -37,6 +37,12 @@ pub struct OAuthConfiguration {
     pub client_id: String,
     pub allowed_scopes: Vec<String>,
     pub timeout_ms: u64,
+    /// RFC 8252 §7.3 loopback redirect form: when set, the host binds an
+    /// ephemeral 127.0.0.1 port per transaction, assembles
+    /// `http://127.0.0.1:<port><path>` as the redirect URI and admits the
+    /// callback over a bounded local HTTP endpoint. `redirect_uri` must then
+    /// be empty; the private-scheme form keeps `loopback_path` empty.
+    pub loopback_path: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -51,12 +57,20 @@ struct Flow {
     owner: String,
     session: std::sync::Weak<Session>,
     configuration: OAuthConfiguration,
+    /// The redirect callback admission compares against: the static private
+    /// scheme URI, or the loopback URI assembled with this transaction's
+    /// ephemeral port.
+    expected_redirect: String,
     state: Zeroizing<String>,
     deadline: Instant,
     phase: AtomicU8,
     abandoned: AtomicBool,
     dispatched: AtomicBool,
     cancellation: CancellationToken,
+    /// Listener lifetime, separate from the flow's own cancellation: an
+    /// admitted loopback callback cancels this so the server stops without
+    /// touching the token exchange the flow then performs.
+    listener_stop: CancellationToken,
     callback: Mutex<Option<oneshot::Sender<Result<Zeroizing<String>>>>>,
 }
 impl Flow {
@@ -189,6 +203,25 @@ fn redirect(value: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(value) else {
         return false;
     };
+    // RFC 8252 §8.3: a loopback redirect is http on the loopback interface
+    // with the transaction's port; the same path discipline applies.
+    if url.scheme() == "http" && url.host_str() == Some("127.0.0.1") {
+        return value.len() <= 256
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.port().is_some()
+            && url.query().is_none()
+            && url.fragment().is_none()
+            && url.as_str() == value
+            && url.path().starts_with('/')
+            && !url.path().contains(['%', '\\'])
+            && url.path().split('/').skip(1).all(|part| {
+                !part.is_empty()
+                    && part
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            });
+    }
     let scheme = url.scheme() == "ai.quixi.chat";
     #[cfg(feature = "oauth-proof")]
     let scheme = scheme
@@ -308,12 +341,20 @@ impl OAuthManager {
         }
         let mut ids = std::collections::HashSet::new();
         for config in &configurations {
+            let loopback_form = config.loopback_path.as_deref().is_some_and(|path| {
+                path.starts_with('/')
+                    && path.len() <= 128
+                    && config.redirect_uri.is_empty()
+                    && path
+                        .chars()
+                        .all(|c| !c.is_control() && !c.is_whitespace() && c != '?' && c != '#')
+            });
             if !safe_text(&config.id, 128)
                 || !ids.insert(config.id.clone())
                 || !endpoint(&config.authorization_endpoint)
                 || !endpoint(&config.token_endpoint)
                 || !issuer(&config.issuer)
-                || !redirect(&config.redirect_uri)
+                || !(loopback_form || (config.loopback_path.is_none() && redirect(&config.redirect_uri)))
                 || !safe_text(&config.client_id, 256)
                 || !(1..=300_000).contains(&config.timeout_ms)
                 || config.allowed_scopes.len() > 32
@@ -425,7 +466,7 @@ impl OAuthManager {
             {
                 continue;
             }
-            let Some(mut fields) = callback(raw, &flow.configuration.redirect_uri) else {
+            let Some(mut fields) = callback(raw, &flow.expected_redirect) else {
                 continue;
             };
             if !equal_secret(&fields["state"], &flow.state)
@@ -511,6 +552,10 @@ impl OAuthManager {
         }
     }
     fn finish(&self, flow: &Flow, mut result: Result<Value>) -> Result<Value> {
+        // Stops the loopback listener with the flow; cancellation flags are
+        // separate from the phase atomics the cancellation result reports.
+        flow.cancellation.cancel();
+        flow.listener_stop.cancel();
         let mut inner = self.inner.lock().expect("OAuth manager poisoned");
         if inner.live.remove(&flow.request).is_none() {
             return result;
@@ -617,11 +662,30 @@ impl OAuthManager {
                 &args.request_id,
             ));
         }
+        // RFC 8252 §8.3 loopback form: bind one bounded listener per
+        // transaction before the flow exists; the assembled port becomes the
+        // exact redirect callback admission compares against. A failed
+        // admission below drops the listener with no task ever spawned.
+        let mut loopback_listener = None;
+        let mut expected_redirect = config.redirect_uri.clone();
+        if let Some(path) = config.loopback_path.clone() {
+            let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+                .await
+                .map_err(|_| error("IO_ERROR", "The OAuth loopback listener could not bind.", &args.request_id))?;
+            let port = listener
+                .local_addr()
+                .map_err(|_| error("IO_ERROR", "The OAuth loopback listener has no local address.", &args.request_id))?
+                .port();
+            let origin = format!("http://127.0.0.1:{port}");
+            expected_redirect = format!("{origin}{path}");
+            loopback_listener = Some((listener, origin));
+        }
         let (sender, receiver) = oneshot::channel();
         let flow = Arc::new(Flow {
             request: args.request_id.clone(),
             owner: session.id.clone(),
             session: Arc::downgrade(&session),
+            expected_redirect: expected_redirect.clone(),
             configuration: config,
             state: random_secret(&args.request_id)?,
             deadline: Instant::now()
@@ -636,6 +700,7 @@ impl OAuthManager {
             abandoned: AtomicBool::new(false),
             dispatched: AtomicBool::new(false),
             cancellation: CancellationToken::new(),
+            listener_stop: CancellationToken::new(),
             callback: Mutex::new(Some(sender)),
         });
         {
@@ -680,6 +745,13 @@ impl OAuthManager {
             }
             inner.live.insert(flow.request.clone(), flow.clone());
         }
+        if let Some((listener, origin)) = loopback_listener {
+            let manager = self.clone();
+            let serving = flow.clone();
+            tokio::spawn(async move {
+                serve_loopback(manager, serving, listener, origin).await;
+            });
+        }
         let result = self
             .run(host, session, flow.clone(), args.scopes, receiver)
             .await;
@@ -714,7 +786,7 @@ impl OAuthManager {
             let verifier = random_secret(&flow.request)?;
             let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
             let mut authorization = reqwest::Url::parse(&flow.configuration.authorization_endpoint).map_err(|_|error("INTERNAL","OAuth registration is unavailable.",&flow.request))?;
-            authorization.query_pairs_mut().append_pair("response_type","code").append_pair("client_id",&flow.configuration.client_id).append_pair("redirect_uri",&flow.configuration.redirect_uri).append_pair("scope",&scopes.join(" ")).append_pair("state",&flow.state).append_pair("code_challenge",&challenge).append_pair("code_challenge_method","S256");
+            authorization.query_pairs_mut().append_pair("response_type","code").append_pair("client_id",&flow.configuration.client_id).append_pair("redirect_uri",&flow.expected_redirect).append_pair("scope",&scopes.join(" ")).append_pair("state",&flow.state).append_pair("code_challenge",&challenge).append_pair("code_challenge_method","S256");
             if authorization.as_str().len()>8192 { return Err(error("INVALID_REQUEST","OAuth authorization URL exceeds its bound.",&flow.request)); }
             // Opening is an external effect even if the OS subsequently reports failure.
             flow.dispatched.store(true, Ordering::SeqCst);
@@ -829,6 +901,138 @@ impl OAuthManager {
             }
         }
     }
+}
+
+/// RFC 8252 §7.3 loopback redirect listener (ADR 0025 amendment): a bounded
+/// local HTTP endpoint per transaction. Admission of the callback content
+/// stays in `deliver` with the scheme path's exact state/issuer policy; this
+/// server owns transport admission only — head/header/size bounds, the exact
+/// registered path, GET only, one request per connection, `Connection:
+/// close` — and never echoes request content into a response.
+const LOOPBACK_MAX_HEAD: usize = 8 * 1024;
+const LOOPBACK_MAX_HEADERS: usize = 32;
+const LOOPBACK_MAX_LINE: usize = 8 * 1024;
+const LOOPBACK_MAX_CONNECTIONS: usize = 4;
+const LOOPBACK_HEAD_TIMEOUT: Duration = Duration::from_secs(10);
+
+async fn serve_loopback(
+    manager: Arc<OAuthManager>,
+    flow: Arc<Flow>,
+    listener: tokio::net::TcpListener,
+    origin: String,
+) {
+    let connections = Arc::new(AtomicUsize::new(0));
+    loop {
+        tokio::select! {
+            _ = flow.listener_stop.cancelled() => break,
+            accepted = listener.accept() => {
+                let Ok((stream, _)) = accepted else { break };
+                if flow.phase.load(Ordering::SeqCst) != WAITING { break; }
+                if connections.load(Ordering::SeqCst) >= LOOPBACK_MAX_CONNECTIONS { drop(stream); continue; }
+                connections.fetch_add(1, Ordering::SeqCst);
+                let counter = connections.clone();
+                let manager = manager.clone();
+                let flow = flow.clone();
+                let origin = origin.clone();
+                tokio::spawn(async move {
+                    handle_loopback_connection(manager, flow, origin, stream).await;
+                    counter.fetch_sub(1, Ordering::SeqCst);
+                });
+            }
+        }
+    }
+}
+
+async fn loopback_answer(
+    stream: &mut tokio::net::TcpStream,
+    status: u16,
+    reason: &'static str,
+    body: &'static str,
+) {
+    use tokio::io::AsyncWriteExt;
+    let response = format!(
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len(),
+    );
+    let _ = stream.write_all(response.as_bytes()).await;
+    let _ = stream.shutdown().await;
+}
+
+async fn handle_loopback_connection(
+    manager: Arc<OAuthManager>,
+    flow: Arc<Flow>,
+    origin: String,
+    mut stream: tokio::net::TcpStream,
+) {
+    use tokio::io::AsyncReadExt;
+    let mut head = Vec::with_capacity(512);
+    let mut chunk = [0u8; 1024];
+    let request_line_end = loop {
+        if head.len() > LOOPBACK_MAX_HEAD {
+            loopback_answer(&mut stream, 431, "Request Header Fields Too Large", "Request refused.").await;
+            return;
+        }
+        let read = match tokio::time::timeout(LOOPBACK_HEAD_TIMEOUT, stream.read(&mut chunk)).await {
+            Ok(Ok(0)) => return,
+            Ok(Ok(value)) => value,
+            Ok(Err(_)) | Err(_) => return,
+        };
+        head.extend_from_slice(&chunk[..read]);
+        if let Some(position) = head.windows(4).position(|window| window == b"\r\n\r\n") {
+            break position;
+        }
+    };
+    let text = match std::str::from_utf8(&head[..request_line_end]) {
+        Ok(value) => value,
+        Err(_) => {
+            loopback_answer(&mut stream, 400, "Bad Request", "Request refused.").await;
+            return;
+        }
+    };
+    let mut lines = text.split("\r\n");
+    let request_line = lines.next().unwrap_or_default();
+    let mut parts = request_line.split(' ');
+    let (method, target, version) = (
+        parts.next().unwrap_or_default(),
+        parts.next().unwrap_or_default(),
+        parts.next().unwrap_or_default(),
+    );
+    if method.is_empty() || target.is_empty() || version != "HTTP/1.1" || parts.next().is_some() || request_line.len() > LOOPBACK_MAX_LINE {
+        loopback_answer(&mut stream, 400, "Bad Request", "Request refused.").await;
+        return;
+    }
+    let mut header_count = 0usize;
+    for line in lines {
+        if line.is_empty() { continue; }
+        header_count += 1;
+        if line.len() > 512 || header_count > LOOPBACK_MAX_HEADERS || !line.contains(':') {
+            loopback_answer(&mut stream, 400, "Bad Request", "Request refused.").await;
+            return;
+        }
+    }
+    if method != "GET" {
+        loopback_answer(&mut stream, 405, "Method Not Allowed", "Method refused.").await;
+        return;
+    }
+    let expected_path = flow.configuration.loopback_path.as_deref().unwrap_or("/");
+    let path = target.split(['?', '#']).next().unwrap_or_default();
+    if path != expected_path {
+        loopback_answer(&mut stream, 404, "Not Found", "Unknown path.").await;
+        return;
+    }
+    // The raw request target is the callback URL; deliver() applies the exact
+    // registered-redirect, state, issuer, lifetime and field policy.
+    let raw = format!("{origin}{target}");
+    if manager.deliver(&raw) {
+        loopback_answer(&mut stream, 200, "OK", "Authorization received. You can return to QuixiChat.").await;
+        // The flow continues into its token exchange; the server has done its job.
+        flow.listener_stop.cancel();
+    } else {
+        loopback_answer(&mut stream, 400, "Bad Request", "Callback refused.").await;
+    }
+}
+
+impl OAuthManager {
     fn open_authorization(&self, url: &str, request: &str) -> Result<()> {
         #[cfg(feature = "oauth-proof")]
         if let Some(proof) = &self.proof {
@@ -881,7 +1085,7 @@ impl OAuthManager {
         let body = form_body(&[
             ("grant_type", "authorization_code"),
             ("code", code),
-            ("redirect_uri", &flow.configuration.redirect_uri),
+            ("redirect_uri", &flow.expected_redirect),
             ("client_id", &flow.configuration.client_id),
             ("code_verifier", verifier),
         ]);

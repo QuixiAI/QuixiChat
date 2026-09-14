@@ -18,6 +18,7 @@ fn configuration() -> OAuthConfiguration {
         client_id: "synthetic-public-client".into(),
         allowed_scopes: vec!["chat.read".into()],
         timeout_ms: 30_000,
+        loopback_path: None,
     }
 }
 fn destination() -> Destination {
@@ -58,6 +59,7 @@ fn pending(
         request: uuid::Uuid::new_v4().to_string(),
         owner: owner.id.clone(),
         session: Arc::downgrade(owner),
+        expected_redirect: "ai.quixi.chat://oauth/callback".into(),
         configuration: configuration(),
         state: Zeroizing::new("synthetic-state".into()),
         deadline: Instant::now() + Duration::from_secs(30),
@@ -65,6 +67,7 @@ fn pending(
         abandoned: AtomicBool::new(false),
         dispatched: AtomicBool::new(false),
         cancellation: CancellationToken::new(),
+        listener_stop: CancellationToken::new(),
         callback: Mutex::new(Some(sender)),
     });
     manager
@@ -221,6 +224,64 @@ fn callback_wrong_state_issuer_endpoint_and_expiry_do_not_consume_flow() {
         .live
         .insert(expired.request.clone(), expired);
     assert!(!manager.deliver(&callback_url("synthetic-state", &configuration().issuer)));
+}
+
+#[tokio::test]
+async fn loopback_listener_admits_only_the_exact_callback_and_stops_with_the_flow() {
+    let mut config = configuration();
+    config.loopback_path = Some("/oauth/callback-loopback".into());
+    config.redirect_uri = String::new();
+    let manager = Arc::new(OAuthManager::new(vec![config.clone()], &[destination()]).unwrap());
+    let owner = session();
+    let (sender, mut receiver) = oneshot::channel();
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let origin = format!("http://127.0.0.1:{port}");
+    let flow = Arc::new(Flow {
+        request: uuid::Uuid::new_v4().to_string(),
+        owner: owner.id.clone(),
+        session: Arc::downgrade(&owner),
+        expected_redirect: format!("{origin}/oauth/callback-loopback"),
+        configuration: config,
+        state: Zeroizing::new("synthetic-state".into()),
+        deadline: Instant::now() + Duration::from_secs(30),
+        phase: AtomicU8::new(WAITING),
+        abandoned: AtomicBool::new(false),
+        dispatched: AtomicBool::new(false),
+        cancellation: CancellationToken::new(),
+        listener_stop: CancellationToken::new(),
+        callback: Mutex::new(Some(sender)),
+    });
+    manager
+        .inner
+        .lock()
+        .unwrap()
+        .live
+        .insert(flow.request.clone(), flow.clone());
+    let serving = tokio::spawn(serve_loopback(
+        manager.clone(),
+        flow.clone(),
+        listener,
+        origin.clone(),
+    ));
+    let get = async |target: &str| -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        stream
+            .write_all(format!("GET {target} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n").as_bytes())
+            .await
+            .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).await.unwrap();
+        response.split("\r\n").next().unwrap_or_default().to_string()
+    };
+    let query = "state=synthetic-state&iss=https%3A%2F%2Foauth.synthetic.invalid&code=synthetic-code";
+    assert!(get(&format!("/wrong-path?{query}")).await.starts_with("HTTP/1.1 404"), "wrong path is not the registered callback");
+    assert!(get("/oauth/callback-loopback?state=wrong-synthetic-state&iss=https%3A%2F%2Foauth.synthetic.invalid&code=synthetic-code").await.starts_with("HTTP/1.1 400"), "wrong state is refused without consuming the flow");
+    assert!(get(&format!("/oauth/callback-loopback?{query}")).await.starts_with("HTTP/1.1 200"), "the exact callback is admitted");
+    assert_eq!(&*receiver.try_recv().unwrap().unwrap(), "synthetic-code");
+    serving.await.unwrap();
+    assert!(tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_err(), "the listener stops with the flow");
 }
 
 #[test]

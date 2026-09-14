@@ -11,7 +11,9 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import secrets
+import http.client
 import shutil
 import ssl
 import subprocess
@@ -26,8 +28,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 BINARY = ROOT / 'target/debug/quixi-oauth-proof'
 LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
-PHASES = ['cold', 'success', 'bad-state', 'bad-issuer', 'bad-path', 'duplicate-query', 'denied', 'expired', 'duplicate-callback', 'cancel', 'dispose', 'reload', 'cancel-token', 'commit-cancel', 'overload', 'oversize-token', 'invalid-token', 'malformed-token', 'redirect-token', 'auxiliary-tokens']
-SUCCESS_PHASES = {'success', 'bad-state', 'bad-issuer', 'bad-path', 'duplicate-query', 'duplicate-callback', 'commit-cancel', 'auxiliary-tokens'}
+PHASES = ['cold', 'success', 'bad-state', 'bad-issuer', 'bad-path', 'duplicate-query', 'denied', 'expired', 'duplicate-callback', 'cancel', 'dispose', 'reload', 'cancel-token', 'commit-cancel', 'overload', 'oversize-token', 'invalid-token', 'malformed-token', 'redirect-token', 'auxiliary-tokens', 'loopback']
+SUCCESS_PHASES = {'success', 'bad-state', 'bad-issuer', 'bad-path', 'duplicate-query', 'duplicate-callback', 'commit-cancel', 'auxiliary-tokens', 'loopback'}
 TOKEN_PHASES = SUCCESS_PHASES | {'cancel-token', 'oversize-token', 'invalid-token', 'malformed-token', 'redirect-token'}
 
 
@@ -78,6 +80,18 @@ def default_handler(scheme):
         return buffer.value.decode()
     finally:
         cf.CFRelease(result)
+
+
+def loopback_get(url):
+    parsed = urlsplit(url)
+    connection = http.client.HTTPConnection('127.0.0.1', parsed.port, timeout=10)
+    try:
+        connection.request('GET', parsed.path + (('?' + parsed.query) if parsed.query else ''))
+        response = connection.getresponse()
+        body = response.read()
+        return response.status, body
+    finally:
+        connection.close()
 
 
 class Endpoints:
@@ -131,7 +145,7 @@ class Endpoints:
                 owner.secret_values.append(('verifier', verifier))
                 challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
                 expected = owner.codes.pop(code, None)
-                entry = {'phase': owner.phase, 'path': self.path, 'method': self.command, 'bodyBytes': length, 'headerNames': sorted(self.headers), 'sni': getattr(self.connection, 'proof_sni', None), 'host': self.headers.get('Host'), 'codeKnown': expected is not None, 'pkceMatches': expected is not None and secrets.compare_digest(challenge, expected), 'redirectMatches': one('redirect_uri') == owner.scheme + '://oauth/callback', 'clientMatches': one('client_id') == 'quixi-native-oauth-proof', 'grantMatches': one('grant_type') == 'authorization_code', 'responseDelivered': False}
+                entry = {'phase': owner.phase, 'path': self.path, 'method': self.command, 'bodyBytes': length, 'headerNames': sorted(self.headers), 'sni': getattr(self.connection, 'proof_sni', None), 'host': self.headers.get('Host'), 'codeKnown': expected is not None, 'pkceMatches': expected is not None and secrets.compare_digest(challenge, expected), 'redirectMatches': (one('redirect_uri') == owner.scheme + '://oauth/callback') if owner.phase != 'loopback' else (re.fullmatch(r'http://127\.0\.0\.1:\d+/oauth/callback-loopback', one('redirect_uri') or '') is not None), 'clientMatches': one('client_id') == 'quixi-native-oauth-proof', 'grantMatches': one('grant_type') == 'authorization_code', 'responseDelivered': False}
                 with owner.lock:
                     owner.tokens.append(entry)
                     private_json(owner.control / 'token-observed.json', {'tokenRequests': len([item for item in owner.tokens if item['phase'] == owner.phase])})
@@ -196,7 +210,12 @@ class Endpoints:
         required = ['response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method']
         if parsed.scheme != 'https' or parsed.hostname != 'oauth.synthetic.invalid' or parsed.path != '/authorize' or set(values) != set(required) or any(len(values[key]) != 1 for key in required):
             raise RuntimeError('Native authorization request escaped the fixed fixture configuration')
-        if values['response_type'] != ['code'] or values['code_challenge_method'] != ['S256'] or values['client_id'] != ['quixi-native-oauth-proof'] or values['redirect_uri'] != [self.scheme + '://oauth/callback'] or values['scope'] != ['profile']:
+        if self.phase == 'loopback':
+            redirect = urlsplit(values['redirect_uri'][0])
+            redirect_matches = redirect.scheme == 'http' and redirect.hostname == '127.0.0.1' and redirect.path == '/oauth/callback-loopback' and redirect.port is not None
+        else:
+            redirect_matches = values['redirect_uri'] == [self.scheme + '://oauth/callback']
+        if values['response_type'] != ['code'] or values['code_challenge_method'] != ['S256'] or values['client_id'] != ['quixi-native-oauth-proof'] or not redirect_matches or values['scope'] != ['profile']:
             raise RuntimeError('Native authorization request lacks exact code/PKCE/redirect/scope binding')
         state = values['state'][0]
         self.secret_values.append(('state', state))
@@ -208,6 +227,11 @@ class Endpoints:
         if variant == 'duplicate-query':
             query.append(('state', state))
         path = '/wrong-path' if variant == 'bad-path' else '/callback'
+        if self.phase == 'loopback':
+            if variant != 'bad-path':
+                path = '/oauth/callback-loopback'
+            port = urlsplit(values['redirect_uri'][0]).port
+            return 'http://127.0.0.1:' + str(port) + path + '?' + urlencode(query)
         return self.scheme + '://oauth' + path + '?' + urlencode(query)
 
     def close(self):
@@ -312,11 +336,20 @@ def main():
                 if authorization and not initial_sent and phase not in {'overload', 'cleanup'}:
                     permitted = (phase not in {'cancel', 'dispose', 'reload', 'expired'} or phase in {'cancel', 'dispose'} and observed_stage == 'request-cancelled' or phase == 'reload' and observed_stage == 'renderer-reloaded' or phase == 'expired' and time.monotonic() - auth_seen_at > .7)
                     if permitted:
-                        url = fixture.callback(authorization, phase)
-                        deliver(url, phase)
-                        initial_sent = True
-                        if phase == 'duplicate-callback':
-                            deliver(url, 'duplicate-of-consumed-callback')
+                        if phase == 'loopback':
+                            probes = [('wrong-path', fixture.callback(authorization, 'bad-path'), 404), ('wrong-state', fixture.callback(authorization, 'bad-state'), 400), ('legitimate-callback', fixture.callback(authorization, 'loopback'), 200)]
+                            for variant, probe_url, expected_status in probes:
+                                status, body = loopback_get(probe_url)
+                                entry['callbacks'].append({'variant': variant, 'delivery': 'http', 'status': status, 'body': body[:80].decode('utf-8', 'replace')})
+                                if status != expected_status:
+                                    raise RuntimeError('Loopback ' + variant + ' answered ' + str(status) + ', expected ' + str(expected_status))
+                            initial_sent = True
+                        else:
+                            url = fixture.callback(authorization, phase)
+                            deliver(url, phase)
+                            initial_sent = True
+                            if phase == 'duplicate-callback':
+                                deliver(url, 'duplicate-of-consumed-callback')
                 if authorization and initial_sent and not followup_sent and phase in {'bad-state', 'bad-issuer', 'bad-path', 'duplicate-query'} and observed_stage == 'bad-callback-rejected':
                     deliver(fixture.callback(authorization), 'legitimate-pending-flow-after-rejection')
                     followup_sent = True
@@ -329,6 +362,12 @@ def main():
                 time.sleep(.02)
             else:
                 raise RuntimeError('Installed OAuth phase exceeded its bounded deadline')
+            if phase == 'loopback':
+                try:
+                    status, _body = loopback_get(fixture.callback(authorization, 'loopback'))
+                    raise RuntimeError('Loopback listener still answered ' + str(status) + ' after the completed flow')
+                except (ConnectionRefusedError, OSError):
+                    entry['callbacks'].append({'variant': 'after-completion', 'delivery': 'http', 'refused': True})
             stdout, stderr = process.communicate(timeout=10)
             entry.update({'processExitCode': process.returncode, 'stdout': safe(stdout[-2048:]), 'stderr': safe(stderr[-8192:]), 'nativeExit': read_json(control / 'exit.json')})
             native = entry['native']
