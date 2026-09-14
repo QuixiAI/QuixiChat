@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "startedAt": "2026-09-12T06:36:17.112Z",
+  "startedAt": "2026-09-14T10:30:51.147Z",
   "selectedEngines": [
     "chromium",
     "webkit"
@@ -14,9 +14,9 @@
   "sourceSha256": {
     "package-lock.json": "aadb456e2a567a2b91cbb81a502650ebac93541f0a59d54035bdde2cacd97672",
     "apps/web/src/main.ts": "156aa02138dbf9ca41fb973134fe352f0feb598f9048e34eccb85bcad91bbfa3",
-    "apps/web/src/host/index.ts": "2cc66dc5cf3507cf57f64da6f744d533a529204f63b2a89926475bffddbea96e",
+    "apps/web/src/host/index.ts": "6f67af4e8bcb0154d1cd81d58e7ccca52525d851059a1788994c73afe4d52910",
     "apps/web/src/host/transfers.ts": "5718b2743caeffb00f4e736393ddff691b94fd896453aafbd696ac50d2e618f1",
-    "packages/app/src/AppRoot.tsx": "98794adf08ecf61a379ca40b3f3c7bfd8e21b345e0bcae0942f636d68d08797d",
+    "packages/app/src/AppRoot.tsx": "69e8c7edb9f96a999c12625b25552e0af7321c64ee94bb8e4598cb8bf49741b1",
     "packages/app/src/features/documents/DocumentPanel.tsx": "f1965fa97331d89ac7e00246a96ae011c8d0684c03055ab200f962f70f8f327a",
     "packages/app/src/features/documents/controller.ts": "cff8884653d50d393591ef03b0269b19c5f08ebd6dd4d73e94f6506182d87e00",
     "packages/app/src/features/documents/import-pdf.ts": "651d2d52b8ff770d05a7e01b918ca4311e8df5cbd588782acee76e0f5e9d26bc",
@@ -47,11 +47,11 @@
     "packages/storage/src/client/reconcile-extraction.ts": "fd79b561b86cfba75b4665ec32670c3e1626865cf0ade383818cfe6401285b73",
     "packages/storage/src/worker/retained-archive.ts": "79e87d48a4e5559bfb28c8504ac9bc2d854471d59e8988b8eea170cebe290ebd",
     "packages/documents/src/storage-source.ts": "e689652883932e8a7b710c4ab78c8b780b364fdd020e11446c47104721f4b9ef",
-    "packages/storage/src/worker/archive-database.ts": "e4909a52d30e8c57743be137845fa7af12286fd9ef5450238fbd65aecd9f25f1",
-    "packages/storage/src/worker/search/index.ts": "ae5d113561d6373d7ad8070388c2afdf532579eaede4ddeae6388efed78e3334",
+    "packages/storage/src/worker/archive-database.ts": "768bb31b1d42aac9f6bcb73596772c256807dbc6bf2b908dcdd886c4c309a06d",
+    "packages/storage/src/worker/search/index.ts": "59aaa7b471e147e149b19393093aac7c5468ecd7c1f5c704991e289f38a7d10d",
     "packages/storage/src/worker/search/navigation.ts": "3dcd3f3e2061af65d03339a77e65ac6711eb8ee868c52dbc988db6600ac21494",
-    "packages/core/src/contracts/search.ts": "8b496fb4fffcae02425f5c0fd7ca83a1f96468fb30a6e4b2461b285cd095b832",
-    "packages/core/src/contracts/storage.ts": "b35cf8b1b7f0f53967e642bb4f9b3443cc798ca2bfcea67e77312baf08eead70",
+    "packages/core/src/contracts/search.ts": "2fd0379ba81e5655cae4da50b39a32af3907a7c0f7652d2a678194a11a18c8ee",
+    "packages/core/src/contracts/storage.ts": "783f8e5f77dc8662aecae8c9e649345050d904916e8bc17602524f46b3d59186",
     "packages/app/src/features/documents/tests/browser/index.ts": "c7acb64c0e277cb601cf2786c6e6a519f8f5a9be8ad6c16d8b39bf4a1033ec31",
     "packages/app/src/features/documents/tests/browser/run.mjs": "1122226f6b2694e7c8e0cebfe6d42603463f17974371c3fc19bff46a7002baa5"
   },
@@ -108,8 +108,8 @@
     }
   ],
   "qualification": "Production web main, shared app, actual host file picker, PDF.js, managed StorageClient and OPFS. One real page-index reply is deliberately held/released to make cancellation and early navigation deterministic. No provider calls.",
-  "origin": "http://127.0.0.1:59350",
+  "origin": "http://127.0.0.1:60403",
   "changedSources": [],
   "sourceStable": true,
-  "finishedAt": "2026-09-12T06:37:05.450Z"
+  "finishedAt": "2026-09-14T10:31:45.919Z"
 }
