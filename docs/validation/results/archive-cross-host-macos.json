@@ -1,23 +1,23 @@
 {
   "status": "passed",
-  "startedAt": "2026-09-12T23:47:25.972Z",
+  "startedAt": "2026-09-14T12:29:38.867Z",
   "sizes": {
     "threads": 6,
     "perThread": 5,
     "planted": 0
   },
   "sourceSha256": {
-    "packages/storage/tests/archives/cross-host.ts": "bc1e77e776d47193ea959b7bc793f96bf35a3af71a79af164ee207c405d22c90",
-    "packages/storage/src/worker/archives/index.ts": "f86be726dcbb298934b564f44d32a201b98ea71e58cb18d8b296e775409a9698",
-    "packages/storage/src/worker/archives/export.ts": "8b7ce6aba6b9045b17354464b720e07459672baf06accd7d5834c0e3bb07bcb7",
+    "packages/storage/tests/archives/cross-host.ts": "133238c29741e34f09788ebf6fdaafe86ba90a8a05d5bf1208f730a41b8a0d10",
+    "packages/storage/src/worker/archives/index.ts": "d89f6823fbd97f4fc05b181f205e0da2ebc4bda2db67100a560be8fe62e07a15",
+    "packages/storage/src/worker/archives/export.ts": "1dee81e1af1d59dee3cc636dc760a09f1ffb2e32bfa41b433fc91111c1559a88",
     "packages/storage/src/client/retained-archive.ts": "8a2cb708dab495caa9a09585f1611f26856cba4d0ebeb83769ffd5a0f5fc26b2",
     "packages/storage/src/worker/retained-archive.ts": "79e87d48a4e5559bfb28c8504ac9bc2d854471d59e8988b8eea170cebe290ebd",
-    "packages/app/tests/browser/index.ts": "d45dc0d971c103ea35042571aaab663acca278bd11190f491e00dba60edfe4c6",
-    "tests/hosts/archive-cross-host/index.ts": "9ae818329abb62d97d5a0743c16992b0754119fd9e710222a1db22217e249cd0",
-    "tests/hosts/archive-cross-host/native.rs": "6dcfb12512d6e2f3b017eaa8b1e0af77b50d41af727b789cf21fcfec72050f41",
+    "packages/app/tests/browser/index.ts": "f1284eeaec2f3460c4becc230666455c2d9be41442c76b5e6ab69c164d44361d",
+    "tests/hosts/archive-cross-host/index.ts": "61bbcab1b004d03d8ab121bc49f54c77e62b809c1fad85dd36fa8661420688eb",
+    "tests/hosts/archive-cross-host/native.rs": "1c5106ea51afca6d6f1ce4f05a982e579bc77565881e7c5256233a4aaa463768",
     "tests/hosts/archive-cross-host/build.mjs": "2b0df3a04681c4290c76af924498dc61130a95f06b1446758d29daaaaed76ae2",
-    "tests/hosts/archive-cross-host/run.mjs": "725e38cd19081596c4424b97a06388c76093dfb2205937745441455432cf2061",
-    "apps/desktop/src-tauri/tauri.conf.json": "9f37f19b5318efd5c21213eee07fa901d7836cb4caa104d4aff5ba790c6f2a86"
+    "tests/hosts/archive-cross-host/run.mjs": "9eb77613ee03d8e6b868b0166fa333cf65dd2e5e05fe5f46e66760827baf8c1f",
+    "apps/desktop/src-tauri/tauri.conf.json": "aad6f6145493d6f4de3b35df1b56f4dd2d11a410f03da06b7395e14ef9acce24"
   },
   "commands": [
     {
@@ -27,8 +27,8 @@
         "-p",
         "tests/hosts/archive-cross-host/tsconfig.json"
       ],
-      "startedAt": "2026-09-12T23:47:27.965Z",
-      "completedAt": "2026-09-12T23:47:28.081Z",
+      "startedAt": "2026-09-14T12:29:40.280Z",
+      "completedAt": "2026-09-14T12:29:40.406Z",
       "exitCode": 0,
       "stderr": ""
     },
@@ -37,8 +37,8 @@
         "node",
         "tests/hosts/archive-cross-host/build.mjs"
       ],
-      "startedAt": "2026-09-12T23:47:28.081Z",
-      "completedAt": "2026-09-12T23:47:28.460Z",
+      "startedAt": "2026-09-14T12:29:40.406Z",
+      "completedAt": "2026-09-14T12:29:40.809Z",
       "exitCode": 0,
       "stderr": ""
     },
@@ -54,17 +54,26 @@
         "--features",
         "archive-cross-host-proof"
       ],
-      "startedAt": "2026-09-12T23:47:28.460Z",
-      "completedAt": "2026-09-12T23:47:29.757Z",
+      "startedAt": "2026-09-14T12:29:40.809Z",
+      "completedAt": "2026-09-14T12:29:42.362Z",
       "exitCode": 0,
-      "stderr": "   Compiling quixi-desktop v0.0.1 (/Users/eric/QuixiChat/apps/desktop/src-tauri)\nwarning: method `with_oauth_configurations` is never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/archive-cross-host/../../../apps/desktop/src-tauri/src/host/mod.rs:213:12\n    |\n139 | impl NativeHost {\n    | --------------- method in this implementation\n...\n213 |     pub fn with_oauth_configurations(mut self, configurations: Vec<OAuthConfiguration>) -> std::result::Result<Self, String> {\n    |            ^^^^^^^^^^^^^^^^^^^^^^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: methods `put` and `delete` are never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/archive-cross-host/../../../apps/desktop/src-tauri/src/host/secrets.rs:168:12\n    |\n 26 | impl Secrets {\n    | ------------ methods in this implementation\n...\n168 |     pub fn put(\n    |            ^^^\n...\n275 |     pub fn delete(&self, handle: &SecretHandle, request: &str) -> Result<()> {\n    |            ^^^^^^\n\nwarning: `quixi-desktop` (bin \"quixi-archive-cross-host-proof\") generated 2 warnings\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.27s\n"
+      "stderr": "   Compiling quixi-desktop v0.0.1 (/Users/eric/QuixiChat/apps/desktop/src-tauri)\nwarning: method `with_oauth_configurations` is never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/archive-cross-host/../../../apps/desktop/src-tauri/src/host/mod.rs:216:12\n    |\n141 | impl NativeHost {\n    | --------------- method in this implementation\n...\n216 |     pub fn with_oauth_configurations(mut self, configurations: Vec<OAuthConfiguration>) -> std::result::Result<Self, String> {\n    |            ^^^^^^^^^^^^^^^^^^^^^^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: methods `put` and `delete` are never used\n   --> apps/desktop/src-tauri/../../../tests/hosts/archive-cross-host/../../../apps/desktop/src-tauri/src/host/secrets.rs:168:12\n    |\n 26 | impl Secrets {\n    | ------------ methods in this implementation\n...\n168 |     pub fn put(\n    |            ^^^\n...\n275 |     pub fn delete(&self, handle: &SecretHandle, request: &str) -> Result<()> {\n    |            ^^^^^^\n\nwarning: `quixi-desktop` (bin \"quixi-archive-cross-host-proof\") generated 2 warnings\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.52s\n"
     },
     {
       "argv": [
         "./target/debug/quixi-archive-cross-host-proof"
       ],
-      "startedAt": "2026-09-12T23:47:29.784Z",
-      "completedAt": "2026-09-12T23:47:32.084Z",
+      "startedAt": "2026-09-14T12:29:42.391Z",
+      "completedAt": "2026-09-14T12:29:45.494Z",
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "./target/debug/quixi-archive-cross-host-proof"
+      ],
+      "startedAt": "2026-09-14T12:29:45.494Z",
+      "completedAt": "2026-09-14T12:29:46.115Z",
       "exitCode": 0,
       "stderr": ""
     }
@@ -76,22 +85,22 @@
     "osVersion": "26.6.2",
     "node": "v22.23.1"
   },
-  "scope": "Web host export (Playwright Chromium, production Storage Worker) restored in the native Tauri WebView (macOS WebKit, production Storage Worker); the candidate is validated and read back through the retained-archive reader, never activated.",
+  "scope": "Both directions of the cross-host matrix: web host export (Playwright Chromium, production Storage Worker) restored in the native Tauri WebView (macOS WebKit, production Storage Worker), and native export (seeded and exported through the same production worker in the WebView) restored by the web host; candidates are validated and read back through the retained-archive reader, never activated.",
   "web": {
     "engine": "chromium",
-    "seedMs": 50,
+    "seedMs": 58,
     "imageThread": {
-      "threadId": "0a0d2999-14ca-43bd-8003-bb01d991fe98",
-      "messageId": "70ba8864-fc8f-4d37-9029-1e78ab518423",
-      "attachmentId": "8e214c7a-5649-4e1f-8e1a-5956eb7de362",
+      "threadId": "e700e023-1c52-4da0-bbba-9d8e802c7314",
+      "messageId": "32593a6f-e82f-4b4d-a507-58f3672b411d",
+      "attachmentId": "58bff200-91c4-4e73-a299-2aa3b971f433",
       "sha256": "9e48f631b565170c2adc990778959fa149fce6ed9358e9899446e87f95d78966",
       "byteLength": 84
     },
     "indexedChunks": 33,
     "export": {
-      "byteLength": 818688,
-      "sha256": "b590d017ab5c557320370b66799d962f32227b1b562958a77aa3cc3bb06e6e67",
-      "advances": 4,
+      "byteLength": 851456,
+      "sha256": "61a6119fcbc6345aae3e203e5137bc2bf4e46352fd8c05c68b6e2be327c0834b",
+      "advances": 5,
       "phases": [
         "snapshot",
         "ready"
@@ -101,19 +110,19 @@
       "collections": {
         "threads": {
           "count": 7,
-          "sha256": "159bb0a4753234154599ca15b72a75afc1c1d5ed89b894f2615d26f3c1eb65cb"
+          "sha256": "d955fac14d7999618f3459acbead1573ff71bd03e22cbab138e2db9a464fbfed"
         },
         "threadStates": {
           "count": 7,
-          "sha256": "73d85da805d099768ab36977dd696e004f8800ab936dc00ef8cdc55ebf6a6002"
+          "sha256": "c637bf015b8761e2fc29e10d5b9728bf0bd6fc9a0761a9848efec58adcc1c3c9"
         },
         "contexts": {
           "count": 7,
-          "sha256": "38547b631c3edfbd76f1a7c222ba8686111047959589dce94dcd7937b0d38668"
+          "sha256": "a8fb899dab034596b6bba014227d2816e52ca621b81576082363ebf9b17d3b4d"
         },
         "messages": {
           "count": 31,
-          "sha256": "467af67a07a3aba02c6fbc2d619642678613ad2452986a29381b533e0e115834"
+          "sha256": "b6bb4fc84c05d0bc3bb21664c495386e03e90253c6ce26afce3a44d5d749d0f5"
         },
         "generations": {
           "count": 0,
@@ -121,7 +130,7 @@
         },
         "parts": {
           "count": 32,
-          "sha256": "d65f42ce878157a4992195968da80df7d9d974da3dfe12215bb6cb9a9ab54bcc"
+          "sha256": "6c85017e88b9c969a1beda553f92b0591c8b1a5d19cd471253df073d3c96d075"
         },
         "events": {
           "count": 0,
@@ -129,7 +138,7 @@
         },
         "attachments": {
           "count": 1,
-          "sha256": "c02ae3b0bebf0f605f7213ca87bdad71886c27daa90d30694ba70bb738fdde16"
+          "sha256": "46624868c8fa5086a1837c5822d0cc8687e7cda90f79c1728adc668e10f66919"
         },
         "documents": {
           "count": 0,
@@ -173,7 +182,7 @@
     }
   },
   "native": {
-    "profile": "7a0ed233-c430-4d31-af6a-a59122efbc01",
+    "profile": "84e6c317-6298-4f14-ad05-1ee7d95df757",
     "exitCode": 0,
     "checkpoints": [
       "\"archive-loaded\"",
@@ -183,7 +192,7 @@
     ],
     "result": {
       "configuredCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost",
-      "profile": "7a0ed233-c430-4d31-af6a-a59122efbc01",
+      "profile": "84e6c317-6298-4f14-ad05-1ee7d95df757",
       "webview": {
         "candidateDump": {
           "blobs": [
@@ -197,11 +206,11 @@
           "collections": {
             "attachments": {
               "count": 1,
-              "sha256": "c02ae3b0bebf0f605f7213ca87bdad71886c27daa90d30694ba70bb738fdde16"
+              "sha256": "46624868c8fa5086a1837c5822d0cc8687e7cda90f79c1728adc668e10f66919"
             },
             "contexts": {
               "count": 7,
-              "sha256": "38547b631c3edfbd76f1a7c222ba8686111047959589dce94dcd7937b0d38668"
+              "sha256": "a8fb899dab034596b6bba014227d2816e52ca621b81576082363ebf9b17d3b4d"
             },
             "documents": {
               "count": 0,
@@ -221,11 +230,11 @@
             },
             "messages": {
               "count": 31,
-              "sha256": "467af67a07a3aba02c6fbc2d619642678613ad2452986a29381b533e0e115834"
+              "sha256": "b6bb4fc84c05d0bc3bb21664c495386e03e90253c6ce26afce3a44d5d749d0f5"
             },
             "parts": {
               "count": 32,
-              "sha256": "d65f42ce878157a4992195968da80df7d9d974da3dfe12215bb6cb9a9ab54bcc"
+              "sha256": "6c85017e88b9c969a1beda553f92b0591c8b1a5d19cd471253df073d3c96d075"
             },
             "provenance": {
               "count": 0,
@@ -245,11 +254,11 @@
             },
             "threadStates": {
               "count": 7,
-              "sha256": "73d85da805d099768ab36977dd696e004f8800ab936dc00ef8cdc55ebf6a6002"
+              "sha256": "c637bf015b8761e2fc29e10d5b9728bf0bd6fc9a0761a9848efec58adcc1c3c9"
             },
             "threads": {
               "count": 7,
-              "sha256": "159bb0a4753234154599ca15b72a75afc1c1d5ed89b894f2615d26f3c1eb65cb"
+              "sha256": "d955fac14d7999618f3459acbead1573ff71bd03e22cbab138e2db9a464fbfed"
             },
             "tombstones": {
               "count": 0,
@@ -260,40 +269,41 @@
           "syncOperations": 46
         },
         "checks": [
-          "the web host's portable archive restores into an isolated candidate at schema 12 after 7 bounded validation steps (schema_validation → record_validation → blob_validation → ready)",
+          "the web host's portable archive restores into an isolated candidate at schema 13 after 33 bounded validation steps (schema_validation → record_validation → blob_validation → ready)",
           "the candidate's 85 canonical records across 15 collections were read back through the retained reader and its 1 blob files hashed from OPFS"
         ],
         "diagnostics": {
           "backend": "sqlite-wasm-opfs-sahpool",
           "canonicalRecords": 0,
+          "databaseBytes": 1499136,
           "integrity": "ok",
-          "ownerId": "a464890b-d2ce-4e7f-9158-c7024e7ab5d5",
+          "ownerId": "e436e570-9001-42b0-9ebc-7ebda8ab890e",
           "persisted": false,
           "quota": 20615843021,
-          "schemaVersion": 12,
+          "schemaVersion": 13,
           "syncOperations": 0,
           "usage": 11534336
         },
         "input": {
-          "byteLength": 818688,
-          "sha256": "b590d017ab5c557320370b66799d962f32227b1b562958a77aa3cc3bb06e6e67"
+          "byteLength": 851456,
+          "sha256": "61a6119fcbc6345aae3e203e5137bc2bf4e46352fd8c05c68b6e2be327c0834b"
         },
-        "profile": "7a0ed233-c430-4d31-af6a-a59122efbc01",
+        "profile": "84e6c317-6298-4f14-ad05-1ee7d95df757",
         "restore": {
-          "advances": 7,
+          "advances": 33,
           "candidate": {
-            "archiveId": "4f07ee69-8e35-4946-b00c-ddd2a096f53a",
+            "archiveId": "a107989d-c4d2-4a1d-b514-faa277c9e4ae",
             "blobBytes": 84,
             "blobCount": 1,
             "canonicalRecords": 85,
-            "defaultWorkspaceId": "54af28d0-93c1-45f2-a4c6-2baa0830c695",
-            "manifestSha256": "758dd5ba013e00bbd3465df8b158b994a7253882b4ab2afe4416b1de26a3250c",
-            "schemaVersion": 12,
+            "defaultWorkspaceId": "302f8565-bc0b-4cff-9b54-77e2ca0dffb0",
+            "manifestSha256": "bd474e71cae8cd8aa6f8225572bab665a5d038f6b745f23db0dc1d6df663f39d",
+            "schemaVersion": 13,
             "streamingGenerations": 0,
             "syncOperations": 46
           },
           "failure": null,
-          "ms": 117,
+          "ms": 153,
           "phases": [
             "schema_validation",
             "record_validation",
@@ -318,44 +328,44 @@
       "threads": {
         "web": {
           "count": 7,
-          "sha256": "159bb0a4753234154599ca15b72a75afc1c1d5ed89b894f2615d26f3c1eb65cb"
+          "sha256": "d955fac14d7999618f3459acbead1573ff71bd03e22cbab138e2db9a464fbfed"
         },
         "native": {
           "count": 7,
-          "sha256": "159bb0a4753234154599ca15b72a75afc1c1d5ed89b894f2615d26f3c1eb65cb"
+          "sha256": "d955fac14d7999618f3459acbead1573ff71bd03e22cbab138e2db9a464fbfed"
         },
         "equal": true
       },
       "threadStates": {
         "web": {
           "count": 7,
-          "sha256": "73d85da805d099768ab36977dd696e004f8800ab936dc00ef8cdc55ebf6a6002"
+          "sha256": "c637bf015b8761e2fc29e10d5b9728bf0bd6fc9a0761a9848efec58adcc1c3c9"
         },
         "native": {
           "count": 7,
-          "sha256": "73d85da805d099768ab36977dd696e004f8800ab936dc00ef8cdc55ebf6a6002"
+          "sha256": "c637bf015b8761e2fc29e10d5b9728bf0bd6fc9a0761a9848efec58adcc1c3c9"
         },
         "equal": true
       },
       "contexts": {
         "web": {
           "count": 7,
-          "sha256": "38547b631c3edfbd76f1a7c222ba8686111047959589dce94dcd7937b0d38668"
+          "sha256": "a8fb899dab034596b6bba014227d2816e52ca621b81576082363ebf9b17d3b4d"
         },
         "native": {
           "count": 7,
-          "sha256": "38547b631c3edfbd76f1a7c222ba8686111047959589dce94dcd7937b0d38668"
+          "sha256": "a8fb899dab034596b6bba014227d2816e52ca621b81576082363ebf9b17d3b4d"
         },
         "equal": true
       },
       "messages": {
         "web": {
           "count": 31,
-          "sha256": "467af67a07a3aba02c6fbc2d619642678613ad2452986a29381b533e0e115834"
+          "sha256": "b6bb4fc84c05d0bc3bb21664c495386e03e90253c6ce26afce3a44d5d749d0f5"
         },
         "native": {
           "count": 31,
-          "sha256": "467af67a07a3aba02c6fbc2d619642678613ad2452986a29381b533e0e115834"
+          "sha256": "b6bb4fc84c05d0bc3bb21664c495386e03e90253c6ce26afce3a44d5d749d0f5"
         },
         "equal": true
       },
@@ -373,11 +383,11 @@
       "parts": {
         "web": {
           "count": 32,
-          "sha256": "d65f42ce878157a4992195968da80df7d9d974da3dfe12215bb6cb9a9ab54bcc"
+          "sha256": "6c85017e88b9c969a1beda553f92b0591c8b1a5d19cd471253df073d3c96d075"
         },
         "native": {
           "count": 32,
-          "sha256": "d65f42ce878157a4992195968da80df7d9d974da3dfe12215bb6cb9a9ab54bcc"
+          "sha256": "6c85017e88b9c969a1beda553f92b0591c8b1a5d19cd471253df073d3c96d075"
         },
         "equal": true
       },
@@ -395,11 +405,11 @@
       "attachments": {
         "web": {
           "count": 1,
-          "sha256": "c02ae3b0bebf0f605f7213ca87bdad71886c27daa90d30694ba70bb738fdde16"
+          "sha256": "46624868c8fa5086a1837c5822d0cc8687e7cda90f79c1728adc668e10f66919"
         },
         "native": {
           "count": 1,
-          "sha256": "c02ae3b0bebf0f605f7213ca87bdad71886c27daa90d30694ba70bb738fdde16"
+          "sha256": "46624868c8fa5086a1837c5822d0cc8687e7cda90f79c1728adc668e10f66919"
         },
         "equal": true
       },
@@ -497,12 +507,407 @@
     }
   },
   "checks": [
-    "the web host exports a portable archive of 85 canonical records (1 blob files) in 4 bounded steps",
-    "native: the web host's portable archive restores into an isolated candidate at schema 12 after 7 bounded validation steps (schema_validation → record_validation → blob_validation → ready)",
+    "the web host exports a portable archive of 85 canonical records (1 blob files) in 5 bounded steps",
+    "native: the web host's portable archive restores into an isolated candidate at schema 13 after 33 bounded validation steps (schema_validation → record_validation → blob_validation → ready)",
     "native: the candidate's 85 canonical records across 15 collections were read back through the retained reader and its 1 blob files hashed from OPFS",
-    "every collection's record digest, the 85 canonical records, the 46 sync operations and all 1 blob file hashes match between the web export and the native restore candidate"
+    "every collection's record digest, the 85 canonical records, the 46 sync operations and all 1 blob file hashes match between the web export and the native restore candidate",
+    "native-export: the native host seeds 6 threads and one verified PNG attachment through the production worker (1 bounded commits)",
+    "native-export: the native host exports a portable archive of 851456 bytes in 5 bounded steps (snapshot → ready)",
+    "native-export: the native archive's 85 canonical records across 15 collections and its 1 blob files are digested for the web restore comparison",
+    "the native export's 851456 bytes cross to the runner in 7 slices with the page's digest intact",
+    "the native export restores in the web host into an isolated candidate at schema 13 after 33 bounded validation steps (schema_validation → record_validation → blob_validation → ready)",
+    "every collection's record digest, the 85 canonical records, the 46 sync operations and all 1 blob file hashes match between the native export and the web restore candidate (reverse direction)"
   ],
-  "binarySha256": "983b172e2a18a4e73a6d8ff781ca6140423a132b730fdcec559f033fa26c9a74",
-  "bundledArchiveSha256": "b590d017ab5c557320370b66799d962f32227b1b562958a77aa3cc3bb06e6e67",
-  "finishedAt": "2026-09-12T23:47:32.084Z"
+  "binarySha256": "9a9cbea06155f7c020f5cdd174f07681fc8da75df62340d4c5f83c635f20b592",
+  "bundledArchiveSha256": "61a6119fcbc6345aae3e203e5137bc2bf4e46352fd8c05c68b6e2be327c0834b",
+  "reverseNative": {
+    "profile": "e0fb1fb8-fab2-4a5e-b589-fc7b02572e27",
+    "exitCode": 0,
+    "result": {
+      "checks": [
+        "the native host seeds 6 threads and one verified PNG attachment through the production worker (1 bounded commits)",
+        "the native host exports a portable archive of 851456 bytes in 5 bounded steps (snapshot → ready)",
+        "the native archive's 85 canonical records across 15 collections and its 1 blob files are digested for the web restore comparison"
+      ],
+      "export": {
+        "advances": 5,
+        "byteLength": 851456,
+        "phases": [
+          "snapshot",
+          "ready"
+        ],
+        "sha256": "283ab9dd588dbc7de41479d8fefb2a1485050c66f17a9febaa07e1003b31ba19"
+      },
+      "nativeDump": {
+        "blobs": [
+          {
+            "bytes": 84,
+            "path": "blobs/9e/9e48f631b565170c2adc990778959fa149fce6ed9358e9899446e87f95d78966",
+            "sha256": "9e48f631b565170c2adc990778959fa149fce6ed9358e9899446e87f95d78966"
+          }
+        ],
+        "canonicalRecords": 85,
+        "collections": {
+          "attachments": {
+            "count": 1,
+            "sha256": "39f7014ce0030aa6d913106771be27aa720c18818f1ce1f99ebb092689b67e34"
+          },
+          "contexts": {
+            "count": 7,
+            "sha256": "d0f8b993e52e2c30e5372fde8fe030a7a43613cd576f036f5d0235fa9bd0308f"
+          },
+          "documents": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "events": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "generations": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "importSources": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "messages": {
+            "count": 31,
+            "sha256": "f9735081cf707192d60d4cf23304025c4264175395902ed82240260d81173974"
+          },
+          "parts": {
+            "count": 32,
+            "sha256": "81eab21b7f78ba3fd5ab6be89d01afb608765454ec249954df0ffe15c4c992be"
+          },
+          "provenance": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "rawObjects": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "sourceIdentities": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "summaryProposals": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "threadStates": {
+            "count": 7,
+            "sha256": "98e4ad760027a5eb6af4ac04aa59f64c71a70d744589c7fb83c8e8d9a33d7d2d"
+          },
+          "threads": {
+            "count": 7,
+            "sha256": "bd850674350c8d68f3031ea4b461c938fa2e1cfa4c87de3b47f9fbe2e20603e5"
+          },
+          "tombstones": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        },
+        "records": 85,
+        "syncOperations": 46
+      },
+      "profile": "e0fb1fb8-fab2-4a5e-b589-fc7b02572e27",
+      "scope": "Production Storage Worker, SQLite WASM and OPFS SAH pool inside the Tauri WebView; the portable container is the web host's export, restored through beginArchiveRestore/finishArchiveRestore/advanceArchiveJob and read back through the retained-archive reader.",
+      "secureContext": true,
+      "seed": {
+        "batches": 1,
+        "image": {
+          "byteLength": 84,
+          "sha256": "9e48f631b565170c2adc990778959fa149fce6ed9358e9899446e87f95d78966"
+        },
+        "seedMs": 65
+      },
+      "stage": "export-slices-relayed",
+      "status": "passed",
+      "success": true,
+      "url": "tauri://localhost",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+    }
+  },
+  "reverseWeb": {
+    "engine": "chromium",
+    "restore": {
+      "state": "ready",
+      "phases": [
+        "schema_validation",
+        "record_validation",
+        "blob_validation",
+        "ready"
+      ],
+      "advances": 33,
+      "candidate": {
+        "archiveId": "9e5e2f77-0192-4abe-af83-871a10da7f0c",
+        "schemaVersion": 13,
+        "canonicalRecords": 85,
+        "syncOperations": 46,
+        "blobCount": 1,
+        "blobBytes": 84,
+        "streamingGenerations": 0,
+        "defaultWorkspaceId": "c937fee0-4d7f-4c14-b26c-5013fe1ff5be",
+        "manifestSha256": "e3cdbcf7c0c00260c9de11951b8d17f60f2af49190c80600a83bddd896018786"
+      }
+    },
+    "candidateDump": {
+      "collections": {
+        "threads": {
+          "count": 7,
+          "sha256": "bd850674350c8d68f3031ea4b461c938fa2e1cfa4c87de3b47f9fbe2e20603e5"
+        },
+        "threadStates": {
+          "count": 7,
+          "sha256": "98e4ad760027a5eb6af4ac04aa59f64c71a70d744589c7fb83c8e8d9a33d7d2d"
+        },
+        "contexts": {
+          "count": 7,
+          "sha256": "d0f8b993e52e2c30e5372fde8fe030a7a43613cd576f036f5d0235fa9bd0308f"
+        },
+        "messages": {
+          "count": 31,
+          "sha256": "f9735081cf707192d60d4cf23304025c4264175395902ed82240260d81173974"
+        },
+        "generations": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "parts": {
+          "count": 32,
+          "sha256": "81eab21b7f78ba3fd5ab6be89d01afb608765454ec249954df0ffe15c4c992be"
+        },
+        "events": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "attachments": {
+          "count": 1,
+          "sha256": "39f7014ce0030aa6d913106771be27aa720c18818f1ce1f99ebb092689b67e34"
+        },
+        "documents": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "rawObjects": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "importSources": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "sourceIdentities": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "provenance": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "tombstones": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "summaryProposals": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "records": 85,
+      "blobs": [
+        {
+          "path": "blobs/9e/9e48f631b565170c2adc990778959fa149fce6ed9358e9899446e87f95d78966",
+          "sha256": "9e48f631b565170c2adc990778959fa149fce6ed9358e9899446e87f95d78966",
+          "bytes": 84
+        }
+      ]
+    }
+  },
+  "reverseComparison": {
+    "collections": {
+      "attachments": {
+        "native": {
+          "count": 1,
+          "sha256": "39f7014ce0030aa6d913106771be27aa720c18818f1ce1f99ebb092689b67e34"
+        },
+        "web": {
+          "count": 1,
+          "sha256": "39f7014ce0030aa6d913106771be27aa720c18818f1ce1f99ebb092689b67e34"
+        },
+        "equal": true
+      },
+      "contexts": {
+        "native": {
+          "count": 7,
+          "sha256": "d0f8b993e52e2c30e5372fde8fe030a7a43613cd576f036f5d0235fa9bd0308f"
+        },
+        "web": {
+          "count": 7,
+          "sha256": "d0f8b993e52e2c30e5372fde8fe030a7a43613cd576f036f5d0235fa9bd0308f"
+        },
+        "equal": true
+      },
+      "documents": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "events": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "generations": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "importSources": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "messages": {
+        "native": {
+          "count": 31,
+          "sha256": "f9735081cf707192d60d4cf23304025c4264175395902ed82240260d81173974"
+        },
+        "web": {
+          "count": 31,
+          "sha256": "f9735081cf707192d60d4cf23304025c4264175395902ed82240260d81173974"
+        },
+        "equal": true
+      },
+      "parts": {
+        "native": {
+          "count": 32,
+          "sha256": "81eab21b7f78ba3fd5ab6be89d01afb608765454ec249954df0ffe15c4c992be"
+        },
+        "web": {
+          "count": 32,
+          "sha256": "81eab21b7f78ba3fd5ab6be89d01afb608765454ec249954df0ffe15c4c992be"
+        },
+        "equal": true
+      },
+      "provenance": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "rawObjects": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "sourceIdentities": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "summaryProposals": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      },
+      "threadStates": {
+        "native": {
+          "count": 7,
+          "sha256": "98e4ad760027a5eb6af4ac04aa59f64c71a70d744589c7fb83c8e8d9a33d7d2d"
+        },
+        "web": {
+          "count": 7,
+          "sha256": "98e4ad760027a5eb6af4ac04aa59f64c71a70d744589c7fb83c8e8d9a33d7d2d"
+        },
+        "equal": true
+      },
+      "threads": {
+        "native": {
+          "count": 7,
+          "sha256": "bd850674350c8d68f3031ea4b461c938fa2e1cfa4c87de3b47f9fbe2e20603e5"
+        },
+        "web": {
+          "count": 7,
+          "sha256": "bd850674350c8d68f3031ea4b461c938fa2e1cfa4c87de3b47f9fbe2e20603e5"
+        },
+        "equal": true
+      },
+      "tombstones": {
+        "native": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "web": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "equal": true
+      }
+    },
+    "records": {
+      "native": 85,
+      "web": 85,
+      "candidateSummary": 85
+    },
+    "syncOperations": {
+      "native": 46,
+      "web": 46
+    },
+    "blobs": {
+      "native": 1,
+      "web": 1,
+      "equal": true
+    }
+  },
+  "finishedAt": "2026-09-14T12:29:47.494Z"
 }

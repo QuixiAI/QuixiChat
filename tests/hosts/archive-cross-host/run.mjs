@@ -1,8 +1,9 @@
-/** Plan 09 cross-host restore: export a portable archive from the web host
- * (production Storage Worker in Playwright Chromium), restore it inside the
- * native Tauri WebView (production Storage Worker on macOS WebKit), and
- * compare canonical record digests per collection and every blob file's
- * hash. Nothing is activated on either side.
+/** Plan 09 cross-host restore, both directions: a portable archive exported
+ * by the web host (production Storage Worker in Playwright Chromium) is
+ * restored inside the native Tauri WebView (production Storage Worker on
+ * macOS WebKit), and a portable archive exported by the native host is
+ * restored by the web host. Each side compares canonical record digests per
+ * collection and every blob file's hash. Nothing is activated anywhere.
  *
  *   node tests/hosts/archive-cross-host/run.mjs [--skip-build]
  */
@@ -22,7 +23,7 @@ const SIZES = { threads: 6, perThread: 5, planted: 0 };
 const report = {
   status: "running", startedAt: new Date().toISOString(), sizes: SIZES, sourceSha256: {}, commands: [],
   environment: { platform: platform(), release: release(), arch: arch(), osVersion: platform() === "darwin" ? execFileSync("sw_vers", ["-productVersion"], { encoding: "utf8" }).trim() : release(), node: process.version },
-  scope: "Web host export (Playwright Chromium, production Storage Worker) restored in the native Tauri WebView (macOS WebKit, production Storage Worker); the candidate is validated and read back through the retained-archive reader, never activated.",
+  scope: "Both directions of the cross-host matrix: web host export (Playwright Chromium, production Storage Worker) restored in the native Tauri WebView (macOS WebKit, production Storage Worker), and native export (seeded and exported through the same production worker in the WebView) restored by the web host; candidates are validated and read back through the retained-archive reader, never activated.",
   web: null, native: null, comparison: null, checks: [],
 };
 const output = resolve(root, "test-results/archive-cross-host.json");
@@ -116,6 +117,52 @@ try {
   if (web.syncOperations !== candidate.syncOperations) throw new Error("sync operation counts differ between hosts");
   if (web.blobs.length < 1) throw new Error("the archive carried no blob file to compare");
   report.checks.push(`every collection's record digest, the ${web.records} canonical records, the ${web.syncOperations} sync operations and all ${web.blobs.length} blob file hashes match between the web export and the native restore candidate`);
+  // 4. Reverse direction: the native host exports; the web host restores.
+  const png = pngImage(3, 2, (x, y) => [40 * x, 90 * y, 200, 255]);
+  const reverseProfile = randomUUID();
+  const reverseNative = await run([binary], 300_000, { QUIXI_ARCHIVE_PROOF_PROFILE: reverseProfile, QUIXI_ARCHIVE_PROOF_MODE: "export", QUIXI_ARCHIVE_PROOF_PNG: png.toString("base64") });
+  const reverseLines = reverseNative.stdout.split("\n");
+  const slices = reverseLines.filter((line) => line.startsWith("QUIXI_ARCHIVE_EXPORT_SLICE=")).map((line) => JSON.parse(line.slice("QUIXI_ARCHIVE_EXPORT_SLICE=".length)));
+  const reverseReports = reverseLines.filter((line) => line.startsWith("QUIXI_ARCHIVE_PROOF=")).map((line) => JSON.parse(line.slice("QUIXI_ARCHIVE_PROOF=".length)));
+  if (reverseReports.length !== 1) throw new Error("The native export side did not return exactly one proof report");
+  const exportWebview = reverseReports[0].webview;
+  if (!exportWebview.success) throw new Error(`native export failed: ${exportWebview.error ?? "unknown"}`);
+  report.reverseNative = { profile: reverseProfile, exitCode: reverseNative.code, result: exportWebview };
+  report.checks.push(...exportWebview.checks.map((check) => `native-export: ${check}`));
+  const reversePortable = Buffer.concat(slices.sort((a, b) => a.offset - b.offset).map((slice) => Buffer.from(slice.base64, "base64")));
+  if (digest(reversePortable) !== exportWebview.export.sha256 || reversePortable.length !== exportWebview.export.byteLength) throw new Error("The relayed native export differs from the page's digest");
+  report.checks.push(`the native export's ${reversePortable.length} bytes cross to the runner in ${slices.length} slices with the page's digest intact`);
+  const restoreContext = await chromium.launchPersistentContext(resolve(temporary, "chromium-restore"), { headless: true, viewport: { width: 1280, height: 900 } });
+  const nativeDump = exportWebview.nativeDump;
+  try {
+    const page = await restoreContext.newPage();
+    page.on("pageerror", (error) => errors.push(String(error)));
+    await page.goto(`http://127.0.0.1:4204/?archive=test-cross-host-restore-${randomUUID()}&embedding=missing`);
+    await expect(page.getByRole("heading", { name: "Pick up where you left off." })).toBeVisible();
+    await page.evaluate((total) => { window.appAcceptance.archiveScale.bytes.set("portable", new Uint8Array(total)); }, reversePortable.length);
+    for (let offset = 0; offset < reversePortable.length; offset += 4 * 1024 * 1024)
+      await page.evaluate(([at, base64]) => {
+        const target = window.appAcceptance.archiveScale.bytes.get("portable");
+        target.set(Uint8Array.from(atob(base64), (character) => character.charCodeAt(0)), at);
+      }, [offset, reversePortable.subarray(offset, Math.min(reversePortable.length, offset + 4 * 1024 * 1024)).toString("base64")]);
+    const restored = await page.evaluate(() => window.appAcceptance.archiveScale.restore());
+    if (restored.state !== "ready" || !restored.candidate) throw new Error(`web restore of the native export ended ${restored.state}: ${restored.failure?.reason ?? "no candidate"}`);
+    const candidateDump = await page.evaluate((candidateId) => window.appAcceptance.crossHost.dumpArchive(candidateId), restored.candidate.archiveId);
+    report.reverseWeb = { engine: "chromium", restore: { state: restored.state, phases: restored.phases, advances: restored.advances, candidate: restored.candidate }, candidateDump };
+    report.checks.push(`the native export restores in the web host into an isolated candidate at schema ${restored.candidate.schemaVersion} after ${restored.advances} bounded validation steps (${restored.phases.join(" → ")})`);
+    const reverseCollections = {};
+    for (const name of Object.keys(nativeDump.collections)) reverseCollections[name] = { native: nativeDump.collections[name], web: candidateDump.collections[name], equal: nativeDump.collections[name].count === candidateDump.collections[name].count && nativeDump.collections[name].sha256 === candidateDump.collections[name].sha256 };
+    const reverseUnequal = Object.entries(reverseCollections).filter(([, value]) => !value.equal).map(([name]) => name);
+    if (reverseUnequal.length) throw new Error(`collections differ between hosts (reverse): ${reverseUnequal.join(", ")}`);
+    if (blobKey(nativeDump.blobs) !== blobKey(candidateDump.blobs)) throw new Error("blob hashes differ between hosts (reverse)");
+    if (nativeDump.records !== candidateDump.records || nativeDump.records !== restored.candidate.canonicalRecords) throw new Error("record counts differ between hosts (reverse)");
+    if (nativeDump.syncOperations !== restored.candidate.syncOperations) throw new Error("sync operation counts differ between hosts (reverse)");
+    if (nativeDump.blobs.length < 1) throw new Error("the native archive carried no blob file to compare (reverse)");
+    report.reverseComparison = { collections: reverseCollections, records: { native: nativeDump.records, web: candidateDump.records, candidateSummary: restored.candidate.canonicalRecords }, syncOperations: { native: nativeDump.syncOperations, web: restored.candidate.syncOperations }, blobs: { native: nativeDump.blobs.length, web: candidateDump.blobs.length, equal: true } };
+    report.checks.push(`every collection's record digest, the ${nativeDump.records} canonical records, the ${nativeDump.syncOperations} sync operations and all ${nativeDump.blobs.length} blob file hashes match between the native export and the web restore candidate (reverse direction)`);
+    await page.evaluate(() => window.appAcceptance.close());
+    if (errors.length) throw new Error(`web page errors (reverse) ${JSON.stringify(errors)}`);
+  } finally { await restoreContext.close().catch(() => {}); }
   report.status = "passed";
 } catch (error) {
   report.status = "failed"; report.error = String(error?.stack ?? error);

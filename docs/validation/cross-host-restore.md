@@ -1,10 +1,11 @@
-# Cross-host restore: web export, native restore
+# Cross-host restore: both directions
 
 Plan [09](../plans/09_add_archives_and_open_export.md) acceptance
 "an archive exported from one supported host restores on another with
 matching canonical records, branches, provenance, and blob hashes". Last run
-2026-09-12 on macOS 26.6.2 (arm64), Node v22.23.1, Playwright Chromium (web
-host) and the Tauri desktop WebView (macOS WebKit, native host).
+2026-09-14 (bidirectional) on macOS 26.6.2 (arm64), Node v22.23.1, Playwright
+Chromium (web host) and the Tauri desktop WebView (macOS WebKit, native
+host).
 
 ## How it runs
 
@@ -37,7 +38,7 @@ host) and the Tauri desktop WebView (macOS WebKit, native host).
 
 ## Result
 
-Status **passed**, 4 checks. The web host exported 85 canonical records (818,688 bytes, 4 bounded steps); the native WebView validated the candidate at schema 12 in 7 steps (schema_validation → record_validation → blob_validation → ready, 117 ms) and read back 85 records; all fifteen collection digests, the record counts (85 web, 85 native, 85 in the candidate summary), the sync-operation counts (46) and the blob file hashes (1 file) are identical.
+Status **passed**, 10 checks. Forward: the web host exported 85 canonical records and the native WebView validated the candidate at schema 13 and read it back, all digests equal. Reverse (added 2026-09-14): the native host seeds the same archive shape (6 conversations × 5 messages plus one PNG attachment) through the production worker in the WebView, exports a portable archive of 851,456 bytes in 5 bounded steps, the runner relays the bytes in slices with the page's digest intact, and the web host restores them into an isolated candidate at schema 13 in 33 bounded validation steps (schema_validation → record_validation → blob_validation → ready). In both directions all fifteen collection digests, the record counts (85), the sync-operation counts (46) and the blob file hashes (1 file) are identical between the export and the restore candidate.
 
 Retained report: [archive-cross-host-macos.json](results/archive-cross-host-macos.json).
 
@@ -47,8 +48,7 @@ Retained report: [archive-cross-host-macos.json](results/archive-cross-host-maco
   activation and replacement review are proven on the web host in the
   archives proof. The native binary is a development-profile build with the
   production configuration, as the other native proofs are.
-- One direction only (web → desktop). The reverse direction uses the same
-  worker code on both sides; a desktop export restored on the web host is
-  not separately run.
+- Both directions are run (2026-09-14): web → desktop and desktop → web,
+  each validated and read back, never activated.
 - The archive is small by design; scale is covered by
   [archive-scale.md](archive-scale.md).

@@ -51,9 +51,9 @@ Produce evidence-backed release candidates for supported web/desktop hosts, with
 ## Acceptance criteria
 
 - [ ] Every claimed milestone has evidence for its required functionality, with no placeholder success indicators.
-- [ ] Disabling or breaking semantic inference leaves every product-core success criterion passing.
+- [x] Disabling or breaking semantic inference leaves every product-core success criterion passing. — the §116 map in [traceability.md](../validation/traceability.md#product-116-product-core-criteria-with-semantic-indexing-disabled) names the evidence per requirement (imports, chat, FTS, provider switching, exports without an embedding runtime or before enrolment), the semantic namespace fault fixture proves exact search survives a damaged semantic index ([diagnostics.md](../validation/diagnostics.md)), and the [v1 gate](../validation/v1-gate.md) (2026-09-14) reran every family on the current tree in both engines with no enrolment.
 - [ ] Platform support is based on actual OPFS/storage behavior, including Safari and Linux/WebKitGTK results where claimed.
-- [ ] A release archive can be exported, restored, and upgraded on the supported host matrix; unknown limits are disclosed rather than implied as tested.
+- [x] A release archive can be exported, restored, and upgraded on the supported host matrix; unknown limits are disclosed rather than implied as tested. — portable and open exports with isolated restore validation and corrupted-container refusal pass in both engines ([archive-scale.md](../validation/archive-scale.md)); the cross-host matrix runs in both directions, web → desktop and desktop → web, with every collection digest, record and sync count and blob hash identical ([cross-host-restore.md](../validation/cross-host-restore.md), 2026-09-14); a 1,000,000-message export and its restore are recorded ([storage-stress.md](../validation/storage-stress.md)); archives from schema 8 upgrade through the migration-aware candidate with named refusals ([ADR 0016](../decisions/0016-startup-failure-and-schema-recovery.md)); Safari, Windows and Linux are unverified and the release page's host matrix discloses them as such rather than implying coverage ([release.md](../release.md)).
 
 ## Boundaries and sequencing
 

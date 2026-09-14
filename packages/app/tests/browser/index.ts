@@ -719,6 +719,13 @@ Object.assign(window, {
         const diagnostics = await storage.request(crypto.randomUUID(), "diagnostics", null);
         return { ...collections, blobs: await hashBlobDirectory(`quixi-${archiveId}`), syncOperations: diagnostics.syncOperations, canonicalRecords: diagnostics.canonicalRecords };
       },
+      /** The reverse direction: digest an isolated restore candidate's records through the retained reader and hash its blob files from OPFS. */
+      async dumpArchive(candidateId: string) {
+        const { dumpCollections, hashBlobDirectory } = await import("../../../storage/tests/archives/cross-host.ts");
+        const { readRetainedArchive } = await import("../../../storage/src/client/retained-archive.ts");
+        const collections = await dumpCollections((operation, args) => readRetainedArchive(candidateId, crypto.randomUUID(), operation, args, { timeoutMs: 30_000 }));
+        return { ...collections, blobs: await hashBlobDirectory(`quixi-${candidateId}`) };
+      },
     },
     async prepareUnclaimedExport() {
       let job = await storage.request(

@@ -24,6 +24,15 @@ fn archive_cross_host_checkpoint(state: tauri::State<'_, ProofState>, report: St
     Ok(())
 }
 
+/// Export mode only: one base64 slice of the page's portable export, relayed
+/// to the runner as a stdout line. Bounded by the export's step size.
+#[tauri::command]
+fn archive_cross_host_export_slice(offset: usize, base64: String) -> Result<(), String> {
+    if base64.len() > 262_144 { return Err("Export slice exceeds its bound".into()); }
+    println!("QUIXI_ARCHIVE_EXPORT_SLICE={}", serde_json::json!({ "offset": offset, "base64": base64 }));
+    Ok(())
+}
+
 #[tauri::command]
 fn archive_cross_host_report(app: tauri::AppHandle, state: tauri::State<'_, ProofState>, report: String, success: bool) -> Result<(), String> {
     if report.len() > 262_144 { return Err("Report exceeds its bound".into()); }
@@ -40,6 +49,10 @@ fn main() {
     let profile_id = uuid::Uuid::parse_str(&profile).expect("Synthetic profile must be a UUID");
     assert_eq!(profile_id.get_version_num(), 4, "Synthetic profile must be a random UUID v4");
     let keychain_service = format!("ai.quixi.chat.archive-cross-host-proof.{profile}");
+    let mode = std::env::var("QUIXI_ARCHIVE_PROOF_MODE").unwrap_or_else(|_| "restore".into());
+    assert!(["restore", "export"].contains(&mode.as_str()), "The proof mode must be restore or export");
+    let png = std::env::var("QUIXI_ARCHIVE_PROOF_PNG").unwrap_or_default();
+    assert!(png.len() <= 65_536, "The seeded PNG exceeds its bound");
     let native = host::NativeHost::new(registered_destinations::destinations(), keychain_service).expect("Production destination registry must remain valid");
     let mut context = tauri::generate_context!("../../../tests/hosts/archive-cross-host/build/tauri.conf.json");
     assert_eq!(context.config().identifier, "ai.quixi.chat.archive-cross-host-proof");
@@ -47,12 +60,12 @@ fn main() {
     let csp = context.config().app.security.csp.as_ref().expect("Production CSP required").to_string();
     let state = ProofState { profile: profile.clone(), csp, checkpoint: Arc::new(Mutex::new(serde_json::Value::Null)) };
     let timeout_state = state.clone();
-    let initialization = format!("window.__QUIXI_ARCHIVE_PROOF__={};", serde_json::json!({ "profile": profile }));
+    let initialization = format!("window.__QUIXI_ARCHIVE_PROOF__={};", serde_json::json!({ "profile": profile, "mode": mode, "pngBase64": png }));
     let app = host::builder(native)
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             host::native_host_open, host::native_host_call, host::native_host_write_chunk, host::native_host_read_chunk,
-            archive_cross_host_report, archive_cross_host_checkpoint,
+            archive_cross_host_report, archive_cross_host_checkpoint, archive_cross_host_export_slice,
         ])
         .setup(move |app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
