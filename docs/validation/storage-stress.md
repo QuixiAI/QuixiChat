@@ -160,15 +160,15 @@ validator's later sub-phases (message topology, DFS intervals, a second
 semantic pass and a coverage pass over every record, then 1,200,000
 journal operations and receipts) cost several statements per unit and are
 where the hours go; the job status now exposes the validator's sub-phase
-(`validationPhase`) so the harness names it. The probe's total is recorded
-when it finishes.
+(`validationPhase`) so the harness names it. The probe then passed end to
+end and its totals are in the assembled table below
+([stress-restore-probe-webkit-1m.json](results/stress-restore-probe-webkit-1m.json)).
 
 Assembled from the seventh attempt (seed, integrity, cold reopen, export),
 the sixth (library paging, follower tab, export streaming) and the
 restore-only probe over the seventh attempt's kept archive and container
 after the validator rewrite
-([stress-restore-probe-webkit-1m.json](results/stress-restore-probe-webkit-1m.json));
-an eighth attempt with every fix in one bundle is recorded when it ends.
+([stress-restore-probe-webkit-1m.json](results/stress-restore-probe-webkit-1m.json)):
 
 | Phase | WebKit, 100,000 conversations / 1,000,000 messages (2,300,000 canonical records, 4,712 MB database) |
 | --- | --- |
@@ -189,6 +189,38 @@ an eighth attempt with every fix in one bundle is recorded when it ends.
 | — coverage pass | 1,211 s |
 | — receipts, blob validation | 22 s |
 | candidate | 2,300,000 canonical records at schema 13, validated and released, never activated |
+
+
+**Eighth attempt (2026-09-13), passed end to end**
+([stress-browser-webkit-1m-attempt8.json](results/stress-browser-webkit-1m-attempt8.json)):
+the first single run through every phase — seed, integrity, library paging,
+cold reopen, follower tab, portable export with on-disk digest verification,
+streamed restore and isolated candidate validation — with the validator
+rewrite, stepped candidate import and per-table integrity in one bundle. It
+launched at 18:22 UTC, before the two per-step transaction fixes landed (the
+clean copy's one transaction per export step and the validator's one
+transaction per restore step), so the export and restore timings below
+predate them: the run's recorded `archives/index.ts` hash is the pre-fix
+file, and its export rate (about 157 ms per step, unchanged from the sixth
+attempt) shows the clean-copy fix was not in the frozen bundle either. The
+30,000-message proof in [archive-scale.md](archive-scale.md) measures both
+fixes.
+
+| Phase | WebKit, 100,000 conversations / 1,000,000 messages (2,300,000 canonical records, 4,941 MB database) |
+| --- | --- |
+| seed (10,000 bounded commits) | 1,571 s (636 messages/s) |
+| startup read (file-size bound) / explicit integrity_check | 40 ms `unchecked` / ok, 64.1 s scan |
+| library first page / twenty pages of 64 | 10 ms / 31 ms (max 10 ms) |
+| cold reopen: landing / first page | 0.32 s / 41 ms |
+| follower tab: 3 pages | 91 ms |
+| portable export: bytes / steps / produced | 3,980 MB (4,173,412,864 bytes) / 62,678 / 9,832 s |
+| export streamed out (63,682 chunks) | 247 s, digest verified on disk |
+| restore: container received (4 MiB blocks) | 311 s |
+| restore validation: steps / time | 71,596 / 5,714 s |
+| candidate | 2,300,000 canonical records at schema 13, validated and released, never activated |
+
+A ninth attempt with both per-step transaction fixes in one bundle is
+running (started 2026-09-14); it is recorded here when it ends.
 
 ## Not covered by this run
 

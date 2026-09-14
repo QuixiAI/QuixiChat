@@ -26,8 +26,8 @@ Single runs on one macOS machine under development load unless noted.
 | --- | --- | --- |
 | Archive size | 100,000 conversations / 1,000,000 messages seeded through the worker (4.7 GB database) | [storage-stress.md](validation/storage-stress.md) |
 | Startup at that size | landing 0.3–0.5 s after a cold reopen; first library page 9–42 ms; integrity check on request 56–67 s | same |
-| Portable export and restore at that size | export 3,980 MB in 9,338 s over 62,677 bounded steps (before the clean-copy batching), streamed to disk in 243 s; restore received in 295 s and validated in 5,349 s over 71,596 bounded steps | same |
-| Export and restore at 30,000 messages | export 106 MB in 54 s (Chromium, after one transaction per step) to 85 s (WebKit, earlier bundle); restore validation 78–133 s | [archive-scale.md](validation/archive-scale.md) |
+| Portable export and restore at that size | single end-to-end run: export 3,980 MB in 9,832 s over 62,678 bounded steps, streamed to disk in 247 s; restore received in 311 s and validated in 5,714 s over 71,596 bounded steps (both before the per-step transaction fixes) | same |
+| Export and restore at 30,000 messages | export 106 MB in 22–38 s and restore validation 30–60 s across both engines (after the per-step transaction fixes) | [archive-scale.md](validation/archive-scale.md) |
 | Lexical and semantic search | 101k chunks indexed; semantic query median about 0.45–0.49 s at 30,000 vectors | [search-scale.md](validation/search-scale.md), [semantic-search.md](validation/semantic-search.md) |
 | PDF extraction | 1,000 pages in 30.7–54.9 s end to end; 1,001+ pages and files above 32 MiB refused by declared limits | [pdf-scale.md](validation/pdf-scale.md) |
 | Attachments | quota on this machine about 10 GB (Chromium) and 20 GB (WebKit); 10–50 GB workloads not measurable here | [storage-stress.md](validation/storage-stress.md) |
@@ -35,11 +35,14 @@ Single runs on one macOS machine under development load unless noted.
 
 ## Known issues
 
-- Exporting a million-message archive takes about 2.6 hours and validating
-  its restore about 1.5 hours in WebKit; the per-step budgets (64 records /
-  256 KiB in the app) bound each step, not the total. The clean copy's
-  per-row statement cost was cut after the sixth run; the eighth run measures
-  the export with that change.
+- Exporting a million-message archive takes about 2.7 hours and validating
+  its restore about 1.6 hours in WebKit (the eighth run, a single
+  end-to-end pass); the per-step budgets (64 records / 256 KiB in the app)
+  bound each step, not the total. The clean copy's per-row statement cost
+  was cut after the sixth run and the eighth run measures the export with
+  that change; the later per-step transaction fixes (one commit per export
+  step and per restore step) are measured at 30,000 messages but not yet at
+  this size.
 - The WebKit content process grew to about 5 GB resident during that
   export (observed, not yet attributed).
 - The macOS bundle is ad-hoc signed and has no updater; Gatekeeper on

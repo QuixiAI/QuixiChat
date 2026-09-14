@@ -1,51 +1,52 @@
 {
   "status": "passed",
-  "startedAt": "2026-09-12T18:31:41.703Z",
+  "startedAt": "2026-09-14T05:14:33.901Z",
   "sizes": {
-    "threads": 20,
-    "perThread": 10,
+    "threads": 300,
+    "perThread": 100,
     "planted": 0,
-    "messages": 200
+    "messages": 30000
   },
   "stepBounds": {
     "maxRecords": 128,
     "maxBytes": 1048576
   },
   "selectedEngines": [
-    "chromium"
+    "chromium",
+    "webkit"
   ],
   "hosts": [
     {
       "name": "chromium",
       "status": "passed",
       "checks": [
-        "portable export of 200 messages produced 1.5 MB in 13 bounded steps (≤128 records, ≤1 MiB each) and streamed out in 24 chunks whose digest matches the job's",
-        "the portable bytes restore into an isolated candidate with 460 canonical records at schema 12 after 23 bounded validation steps; the active archive is untouched (the candidate is released, never activated)",
+        "portable export of 30000 messages produced 106.0 MB in 1723 bounded steps (≤128 records, ≤1 MiB each) and streamed out in 1697 chunks whose digest matches the job's",
+        "the portable bytes restore into an isolated candidate with 60900 canonical records at schema 13 after 2004 bounded validation steps; the active archive is untouched (the candidate is released, never activated)",
         "a container with 64 KiB zeroed fails validation with a named cause (IO_ERROR) and the active archive stays intact: integrity ok, an exact search still answers",
-        "the open export is a TAR the system tar lists and extracts (5 entries); its 2 JSONL files parse line by line with JSON.parse into 703 records with no invalid line, and its 1 Markdown files carry all 200 message passages as plain text"
+        "the open export is a TAR the system tar lists and extracts (5 entries); its 2 JSONL files parse line by line with JSON.parse into 91503 records with no invalid line, and its 1 Markdown files carry all 30000 message passages as plain text"
       ],
       "phases": {
         "seed": {
-          "ms": 205,
-          "batches": 2
+          "ms": 36240,
+          "batches": 255
         },
         "lexical": {
-          "ms": 243,
-          "indexedChunks": 200
+          "ms": 56610,
+          "indexedChunks": 30000
         },
         "storageBefore": {
-          "usage": 13634238,
-          "quota": 10751052478,
-          "schemaVersion": 12
+          "usage": 440404674,
+          "quota": 11177822914,
+          "schemaVersion": 13
         },
         "portableExport": {
-          "jobId": "4f6fcbfd-dac9-409b-8cca-87c6705e137b",
-          "byteLength": 1546752,
-          "sha256": "6a001e6b5d1f31b6ab07ae82e0840f08d242d7358dfa01a295d142e487e516db",
-          "producedMs": 3576.300000011921,
-          "readMs": 7.899999976158142,
-          "advances": 13,
-          "chunks": 24,
+          "jobId": "0e881229-b259-40d6-b64b-d6a3857ed3ac",
+          "byteLength": 111155712,
+          "sha256": "521aae3e658c05003376cdde655c755862890258ac308b51074a3bd60bd2f991",
+          "producedMs": 38221.69999998808,
+          "readMs": 168.30000001192093,
+          "advances": 1723,
+          "chunks": 1697,
           "phases": [
             "snapshot",
             "encoding",
@@ -58,20 +59,20 @@
           "state": "ready",
           "failure": null,
           "candidate": {
-            "archiveId": "49e6f74a-8e02-48ac-aa66-f54a2af0ad6a",
-            "schemaVersion": 12,
-            "canonicalRecords": 460,
-            "syncOperations": 240,
+            "archiveId": "8505657c-0de4-465d-ab68-75b63e2243f8",
+            "schemaVersion": 13,
+            "canonicalRecords": 60900,
+            "syncOperations": 30600,
             "blobCount": 0,
             "blobBytes": 0,
             "streamingGenerations": 0,
-            "defaultWorkspaceId": "16ede027-1b2b-4276-9cec-199924b8b347",
-            "manifestSha256": "8afff049644ae6e98e8f482513524f8ae519851d07664268022edb0149fb09e9"
+            "defaultWorkspaceId": "09946259-3ebf-4f10-b550-0356d69f30a7",
+            "manifestSha256": "94e5904a68d853724959c4f51c0faa76c9feddf6d55cd5f6c3bbb22c128a98aa"
           },
           "sourceSchemaVersion": null,
-          "sentMs": 84.59999996423721,
-          "validatedMs": 414.10000002384186,
-          "advances": 23,
+          "sentMs": 30290.700000047684,
+          "validatedMs": 29454,
+          "advances": 2004,
           "phases": [
             "schema_validation",
             "record_validation",
@@ -87,43 +88,161 @@
           },
           "candidate": null,
           "sourceSchemaVersion": null,
-          "sentMs": 116.29999995231628,
-          "validatedMs": 11.400000035762787,
+          "sentMs": 29823.099999964237,
+          "validatedMs": 17.5,
           "advances": 0,
           "phases": []
         },
         "storageAfter": {
-          "usage": 20938760,
-          "quota": 10758357000,
+          "usage": 1073791802,
+          "quota": 11811210042,
           "integrity": "ok"
         },
         "openExport": {
-          "jobId": "4fcc460a-b805-4582-9142-f83a9ba9275e",
-          "byteLength": 520704,
-          "sha256": "89bb03f74c6041aa9f9afa14cd46a580ba630132597f86a4dbf66440a5b5e5b8",
-          "producedMs": 3401,
-          "readMs": 5,
-          "advances": 17,
-          "chunks": 8,
+          "jobId": "9231724d-1315-45b0-a3aa-2fb2ff64421d",
+          "byteLength": 67945472,
+          "sha256": "a6cc313d49e1394b6348a97941ee87604a73bc5657878859602b099ac14c08c7",
+          "producedMs": 45230.39999997616,
+          "readMs": 109.60000002384186,
+          "advances": 2395,
+          "chunks": 1037,
           "phases": [
             "snapshot",
             "encoding",
             "ready"
           ],
           "entryCount": 0,
-          "completedRecords": 700
+          "completedRecords": 91500
         }
       },
       "openFormat": {
         "entries": 5,
         "jsonlFiles": 2,
         "markdownFiles": 1,
-        "jsonlRecords": 703,
+        "jsonlRecords": 91503,
         "jsonlInvalidLines": 0,
-        "jsonlMessageRecords": 200,
-        "jsonlThreadRecords": 20,
-        "markdownBytes": 142329,
-        "markdownMessagePassages": 200,
+        "jsonlMessageRecords": 30000,
+        "jsonlThreadRecords": 300,
+        "markdownBytes": 19219211,
+        "markdownMessagePassages": 30000,
+        "sample": [
+          "checksums.jsonl",
+          "format.json",
+          "history.md",
+          "manifest.json",
+          "records.jsonl"
+        ]
+      }
+    },
+    {
+      "name": "webkit",
+      "status": "passed",
+      "checks": [
+        "portable export of 30000 messages produced 106.0 MB in 1723 bounded steps (≤128 records, ≤1 MiB each) and streamed out in 1697 chunks whose digest matches the job's",
+        "the portable bytes restore into an isolated candidate with 60900 canonical records at schema 13 after 2004 bounded validation steps; the active archive is untouched (the candidate is released, never activated)",
+        "a container with 64 KiB zeroed fails validation with a named cause (IO_ERROR) and the active archive stays intact: integrity ok, an exact search still answers",
+        "the open export is a TAR the system tar lists and extracts (5 entries); its 2 JSONL files parse line by line with JSON.parse into 91503 records with no invalid line, and its 1 Markdown files carry all 30000 message passages as plain text"
+      ],
+      "phases": {
+        "seed": {
+          "ms": 26334,
+          "batches": 255
+        },
+        "lexical": {
+          "ms": 39279,
+          "indexedChunks": 30000
+        },
+        "storageBefore": {
+          "usage": 905228565,
+          "quota": 20615843021,
+          "schemaVersion": 13
+        },
+        "portableExport": {
+          "jobId": "730e0be0-84c2-4d5c-9807-ea2a8871d6fa",
+          "byteLength": 111155712,
+          "sha256": "138a247089acf724a568b4c8025a15d5c7fc5d8d6182959c24c19e0188d44202",
+          "producedMs": 22019,
+          "readMs": 235,
+          "advances": 1723,
+          "chunks": 1697,
+          "phases": [
+            "snapshot",
+            "encoding",
+            "ready"
+          ],
+          "entryCount": 0,
+          "completedRecords": 0
+        },
+        "restore": {
+          "state": "ready",
+          "failure": null,
+          "candidate": {
+            "archiveId": "964796f8-3c15-47e9-ada9-b0f608e3364a",
+            "schemaVersion": 13,
+            "canonicalRecords": 60900,
+            "syncOperations": 30600,
+            "blobCount": 0,
+            "blobBytes": 0,
+            "streamingGenerations": 0,
+            "defaultWorkspaceId": "fe360897-c4ed-4f91-bc3e-c1d2bf5cbfcf",
+            "manifestSha256": "908eb01b296ab6f8c52c3a47eb9848d8732b11bcd390a3384f5a4c4a93abf9c6"
+          },
+          "sourceSchemaVersion": null,
+          "sentMs": 10142,
+          "validatedMs": 20076,
+          "advances": 2004,
+          "phases": [
+            "schema_validation",
+            "record_validation",
+            "blob_validation",
+            "ready"
+          ]
+        },
+        "corruptRestore": {
+          "state": "failed",
+          "failure": {
+            "code": "IO_ERROR",
+            "reason": "Archive checksum claim is duplicate, missing or mismatched."
+          },
+          "candidate": null,
+          "sourceSchemaVersion": null,
+          "sentMs": 10116,
+          "validatedMs": 10,
+          "advances": 0,
+          "phases": []
+        },
+        "storageAfter": {
+          "usage": 1927590165,
+          "quota": 20615843021,
+          "integrity": "ok"
+        },
+        "openExport": {
+          "jobId": "6c5e6c5a-f8a1-42ed-8a3c-7c1c2dac328f",
+          "byteLength": 67945472,
+          "sha256": "e526e522c3bef302038dbf04b0221429f37001e46b18f18786aebaaa3cedc4be",
+          "producedMs": 25220,
+          "readMs": 143,
+          "advances": 2395,
+          "chunks": 1037,
+          "phases": [
+            "snapshot",
+            "encoding",
+            "ready"
+          ],
+          "entryCount": 0,
+          "completedRecords": 91500
+        }
+      },
+      "openFormat": {
+        "entries": 5,
+        "jsonlFiles": 2,
+        "markdownFiles": 1,
+        "jsonlRecords": 91503,
+        "jsonlInvalidLines": 0,
+        "jsonlMessageRecords": 30000,
+        "jsonlThreadRecords": 300,
+        "markdownBytes": 19219211,
+        "markdownMessagePassages": 30000,
         "sample": [
           "checksums.jsonl",
           "format.json",
@@ -135,10 +254,10 @@
     }
   ],
   "sourceSha256": {
-    "packages/storage/src/worker/archives/export.ts": "8b7ce6aba6b9045b17354464b720e07459672baf06accd7d5834c0e3bb07bcb7",
-    "packages/storage/src/worker/archives/index.ts": "f86be726dcbb298934b564f44d32a201b98ea71e58cb18d8b296e775409a9698",
-    "packages/core/src/contracts/archives.ts": "db664351740b6fa07eb08a285c9be6b123f7c6d8dde344d8b966d4a9f0ff442f",
-    "packages/app/tests/browser/index.ts": "82d96ea8a51492cf96727a83f194def7395aaa17302655f7ecf4861dde3cb57f",
+    "packages/storage/src/worker/archives/export.ts": "1dee81e1af1d59dee3cc636dc760a09f1ffb2e32bfa41b433fc91111c1559a88",
+    "packages/storage/src/worker/archives/index.ts": "d89f6823fbd97f4fc05b181f205e0da2ebc4bda2db67100a560be8fe62e07a15",
+    "packages/core/src/contracts/archives.ts": "91278bd3d26a6f57053effef8ddbc58aa2b575e8354191ba2e271de0075e4722",
+    "packages/app/tests/browser/index.ts": "a29a50b3adb198a8bca568f43e0ef33f672ecfafc6b95026905cca7ff194f393",
     "packages/app/tests/browser/archive-scale.mjs": "08a4e75f9b65899298a746c44d7c3c3aab25cdf9680ca24218be7e9664892663"
   },
   "environment": {
@@ -150,5 +269,5 @@
     "node": "v22.23.1"
   },
   "qualification": "Synthetic short messages seeded through the production worker; the page runs with the embedding model unprovisioned and no Cloud account. Timings are single runs under development load on one machine.",
-  "finishedAt": "2026-09-12T18:31:50.893Z"
+  "finishedAt": "2026-09-14T05:21:44.159Z"
 }

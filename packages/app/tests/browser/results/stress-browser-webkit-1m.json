@@ -1,6 +1,6 @@
 {
   "status": "running",
-  "startedAt": "2026-09-13T01:07:23.507Z",
+  "startedAt": "2026-09-14T05:31:09.990Z",
   "sizes": {
     "threads": 100000,
     "perThread": 10,
@@ -24,11 +24,11 @@
     }
   ],
   "sourceSha256": {
-    "packages/storage/src/worker/archives/export.ts": "8b7ce6aba6b9045b17354464b720e07459672baf06accd7d5834c0e3bb07bcb7",
-    "packages/storage/src/worker/archives/index.ts": "f86be726dcbb298934b564f44d32a201b98ea71e58cb18d8b296e775409a9698",
-    "packages/storage/src/worker/archive-database.ts": "d129a32a4afa29af38cb8eb2a6de2321104ccab616b3aea14d73aef6b81fce44",
-    "packages/app/tests/browser/index.ts": "07c85cb6d6705a2cb53ab37f0e3829c4322cb0f9dd2b620ad308b4f41e956041",
-    "packages/app/tests/browser/stress.mjs": "6db61c604d342cdc413947f6a3edca2f9491307dd74931b8df0af606ab22e449"
+    "packages/storage/src/worker/archives/export.ts": "1dee81e1af1d59dee3cc636dc760a09f1ffb2e32bfa41b433fc91111c1559a88",
+    "packages/storage/src/worker/archives/index.ts": "d89f6823fbd97f4fc05b181f205e0da2ebc4bda2db67100a560be8fe62e07a15",
+    "packages/storage/src/worker/archive-database.ts": "768bb31b1d42aac9f6bcb73596772c256807dbc6bf2b908dcdd886c4c309a06d",
+    "packages/app/tests/browser/index.ts": "a29a50b3adb198a8bca568f43e0ef33f672ecfafc6b95026905cca7ff194f393",
+    "packages/app/tests/browser/stress.mjs": "c32e78350ec2340bcaf223044bbafd9f9702bd56b353ca1ae88201414e7f99c3"
   },
   "environment": {
     "platform": "darwin",
