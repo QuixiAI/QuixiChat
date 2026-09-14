@@ -89,7 +89,6 @@ export function createWebHost(config: WebHostConfig): HostClient & {
     destinationId: string,
     value: Uint8Array | null,
   ): Promise<void>;
-  requestNotificationPermission(): Promise<NotificationPermission>;
   readonly limits: typeof WEB_HOST_LIMITS;
   fileSaveCapability(): ReturnType<DiskStages["capabilities"]>;
   listTemporaryDownloads(): Promise<RetainedDownload[]>;
@@ -443,8 +442,7 @@ export function createWebHost(config: WebHostConfig): HostClient & {
       destinationId: string,
       value: Uint8Array | null,
     ): Promise<void>;
-    requestNotificationPermission(): Promise<NotificationPermission>;
-    readonly limits: typeof WEB_HOST_LIMITS;
+      readonly limits: typeof WEB_HOST_LIMITS;
     fileSaveCapability(): ReturnType<DiskStages["capabilities"]>;
     listTemporaryDownloads(): Promise<RetainedDownload[]>;
     clearTemporaryDownload(requestId: string, id: string): Promise<void>;

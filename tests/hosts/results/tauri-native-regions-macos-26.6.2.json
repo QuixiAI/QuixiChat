@@ -1,9 +1,9 @@
 {
   "host": "bundled-tauri-native-host",
-  "timestamp": "2026-09-10T18:45:23.549138+00:00",
-  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-  "namespace": "e89151d9-3182-47d8-9dee-e234dd8991fe",
-  "binarySha256": "f2a2440db89abec2b434ce77c77b418b6f86627a91fff5ad58c2fc12c0cf3270",
+  "timestamp": "2026-09-14T08:51:19.127260+00:00",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "namespace": "d35b8ac7-09de-4fb7-a9b5-4623c3f38e77",
+  "binarySha256": "41dcbe653d097e1b8f3a78b914f6bd2f3e9b9a74660ae889767f04803486da81",
   "phases": [
     {
       "phase": "regions",
@@ -15,7 +15,7 @@
         "checks": [
           "actual macOS keychain backend initialized",
           "native registry reports local transport",
-          "native files available while OAuth and notifications remain unavailable",
+          "native files and notifications available while OAuth remains unavailable",
           "untracked or OS-keychain cancellation never claims prevention of an external commit",
           "existing global connection IDs and order remain available",
           "openai: global transport makes no regional claim",
@@ -55,14 +55,14 @@
             "reason": null
           },
           "notifications": {
-            "available": false,
+            "available": true,
             "permission": "not_required",
-            "reason": "Native notifications are not implemented."
+            "reason": null
           },
           "oauth": {
             "available": false,
             "permission": "not_required",
-            "reason": "Native OAuth callbacks and provider registrations are not implemented."
+            "reason": "Native OAuth requires a registered provider configuration and an available macOS keychain."
           },
           "providerTransports": [
             {
@@ -71,7 +71,7 @@
                 "permission": "not_required",
                 "reason": null
               },
-              "endpointOrigin": "http://127.0.0.1:53605",
+              "endpointOrigin": "http://127.0.0.1:58921",
               "id": "native-proof",
               "kind": "native_direct",
               "privacy": "local",
@@ -107,7 +107,7 @@
                 "permission": "not_required",
                 "reason": null
               },
-              "endpointOrigin": "http://127.0.0.1:53605",
+              "endpointOrigin": "http://127.0.0.1:58921",
               "id": "quixi-openai-us-native-v1-loopback-proof",
               "kind": "native_direct",
               "privacy": "local",
@@ -155,7 +155,7 @@
                 "permission": "not_required",
                 "reason": null
               },
-              "endpointOrigin": "http://127.0.0.1:53605",
+              "endpointOrigin": "http://127.0.0.1:58921",
               "id": "quixi-openai-eu-native-v1-loopback-proof",
               "kind": "native_direct",
               "privacy": "local",
@@ -199,6 +199,16 @@
             }
           ],
           "secretPersistence": "native",
+          "persistentStorage": {
+            "available": false,
+            "permission": "not_required",
+            "reason": "Desktop storage lives in the app's data directory and is not subject to browser eviction."
+          },
+          "extensionTransfers": {
+            "available": true,
+            "permission": "not_required",
+            "reason": null
+          },
           "clipboard": {
             "available": true,
             "permission": "prompt",
@@ -350,28 +360,16 @@
   "scope": "Production native regional registration metadata, with separate origin-substituted loopback copies for actual Rust HTTP dispatch. No regional provider requests, account eligibility, or physical geography verified.",
   "sourceSha256": {
     "apps/desktop/src-tauri/src/registered_destinations.rs": "54f5c90e441d6342f5c870cb4d57b9368ed6364578804468f1270a37ab945ca5",
-    "apps/desktop/src-tauri/src/host/mod.rs": "b74c5c83f4c28ddfc7be66e0b3189ff576c60f2bd32d950d4f58222c123be2b3",
+    "apps/desktop/src-tauri/src/host/mod.rs": "bff8a3fc8f0c6c8ebf8fd3ec8dbef1185746877d1cccaf9d55d008242e846e22",
     "apps/desktop/src-tauri/src/host/models.rs": "031cb4bd8d4b1470ca81ab904a6514d679d90e944e030f58a5956cf6915f9708",
-    "apps/desktop/src-tauri/src/host/secrets.rs": "4426dd8a0ff5dda8541f212c8f1786a8d1b61adda87587630500fe5c4abd4b92",
+    "apps/desktop/src-tauri/src/host/secrets.rs": "df0fb5a6713c2c53b6be9f0f2c3b245faa936426221814bbddb9d36312df0b16",
     "apps/desktop/src-tauri/src/host_proof.rs": "f44ea9482f6842268da08a3e2e05b1507908f1396018ac842a46e214634455a7",
     "apps/desktop/src-tauri/src/main.rs": "b17f69c3cc6a80bf86a21dc56da35de031bd528e2e4e09bdfbe5e9b6894ebaa4",
-    "apps/desktop/src/host/index.ts": "73fc273c3a050824b7104e1f96d3cca6de7eb14d8dca6c508f772885e54b96b7",
+    "apps/desktop/src/host/index.ts": "c28d924029b7665a285c31f706b3cd265d48a7416433e350f5dca1eb4d19ea44",
     "apps/desktop/src/host/provider-connections.ts": "5c4f421637ee0c25c394b69f5014add2b86d3b026ddc5c8b41ad6ffc0cfc30d2",
-    "apps/desktop/tests/host-proof.ts": "935f5d597cf9bb28bb2ebc9185c4fad0b93835789c3a13bc370cea6d4e9bc1db",
+    "apps/desktop/tests/host-proof.ts": "ce6b57b270598cbdc21a6bfd98845740b3722faf0462cf22ba138fa23308b239",
     "apps/desktop/tests/regional-host-proof.ts": "8f4c1a70d82806cfd81a76a968571bb05f4fd60a9e2a8ea4e734a8592e8ce289",
     "tests/hosts/run_tauri_native_host_proof.py": "a3e726fcaff623511d4bf07929c68ea0c709583293b5bd2e232981bf2164e549",
-    "packages/core/src/contracts/host.ts": "d8007b969a7133a19465c46215f4c563c0515fd6fdea974cfeb1bacc53d8bfce"
-  },
-  "validationCommands": [
-    {
-      "command": "cargo test --locked -p quixi-desktop",
-      "exitCode": 0,
-      "stdout": "   Compiling quixi-desktop v0.0.1 (/Users/eric/QuixiChat/apps/desktop/src-tauri)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.18s\n     Running unittests src/main.rs (target/debug/deps/quixi_desktop-d7a42e074ae4ce12)\n\nrunning 3 tests\ntest registered_destinations::tests::regional_registry_has_exact_origins_bindings_routes_and_evidence ... ok\ntest registered_destinations::tests::modified_regional_registrations_cannot_claim_processing_evidence ... ok\ntest host::secrets::tests::explicit_legacy_handle_migrates_to_one_reopenable_item ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s\n\n"
-    },
-    {
-      "command": "npx tsc --noEmit -p apps/desktop/tests/tsconfig.json",
-      "exitCode": 0,
-      "stdout": ""
-    }
-  ]
+    "packages/core/src/contracts/host.ts": "aa0337c8e8e211fe5af3d3f5560542bc77bc4c943b67b69ef3ce3ce3b83d8872"
+  }
 }

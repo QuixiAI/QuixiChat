@@ -137,6 +137,10 @@ export interface HostClient {
   releaseFile(requestId: QuixiId, fileId: QuixiId): Promise<void>;
   saveFileTransfer(requestId: QuixiId, file: { name: string; mediaType: string; transferId: QuixiId }): Promise<void>;
   notify(requestId: QuixiId, notification: { title: string; body: string; action: JsonObject | null }): Promise<void>;
+  /** Product §6.1/§8 notification permission: hosts that gate notifications
+   * behind a user-granted permission resolve the request outcome; hosts with
+   * no permission gate resolve "granted". */
+  requestNotificationPermission(): Promise<"default" | "denied" | "granted">;
   /** Write bounded text to the system clipboard from a user action; unsupported hosts fail with UNSUPPORTED. */
   writeClipboardText(requestId: QuixiId, text: string): Promise<void>;
   /** Present only where `capabilities().extensionTransfers` can be available. */

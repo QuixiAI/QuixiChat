@@ -149,10 +149,70 @@ try {
       };
       evidence.schemaVersion = before.diagnostics.schemaVersion;
       await exports(page);
+      // Job-completion notification (plan 05): the panel's opt-in is the
+      // permission gesture, and the completion posts exactly one
+      // notification while the page is hidden. The spy wraps the real
+      // constructor, so the browser path really runs.
+      await page.evaluate(() => {
+        const Native = window.Notification;
+        window.__quixiNotifications = [];
+        window.Notification = class extends Native {
+          constructor(title, options) {
+            super(title, options);
+            window.__quixiNotifications.push({ title, body: options?.body ?? null });
+          }
+        };
+      });
+      const optIn = page.getByTestId("export-notify-optin");
+      let armed = false;
+      try {
+        await context.grantPermissions(["notifications"], { origin: url });
+        armed = (await page.evaluate(() => Notification.permission)) === "granted";
+      } catch {
+        armed = false; // this engine cannot pre-grant; the denial path is asserted instead
+      }
+      await page.waitForFunction(() =>
+        document.querySelector('[data-testid="export-notify-optin"]') ||
+        document.querySelector('[data-testid="export-notify-denied"]'));
+      if (armed) {
+        await optIn.click();
+        await expect(page.getByTestId("export-notify-armed")).toBeVisible();
+        const hidden = await context.newPage();
+        await page.waitForFunction(() => document.visibilityState === "hidden");
+      } else if (await page.getByTestId("export-notify-denied").isVisible().catch(() => false)) {
+        // Chromium's headless build reports a pre-denied permission.
+        await expect(optIn).toHaveCount(0);
+        evidence.checks.push(
+          "the host's refused notification permission keeps the opt-in hidden, states that finish notifications stay off, and the export still completes",
+        );
+      } else {
+        // WebKit headless starts at "default": the real opt-in click runs the
+        // browser's own permission request, which this build refuses, so the
+        // panel reports the reason and stays disarmed.
+        await expect(optIn).toBeVisible();
+        await optIn.click();
+        await page.waitForFunction(() =>
+          document.querySelector('[data-testid="export-notify-armed"]') ||
+          document.querySelector('[role="alert"]'));
+        await expect(page.getByTestId("export-notify-armed")).toHaveCount(0);
+        await expect(page.getByRole("alert")).toContainText(/notification/i);
+        evidence.checks.push(
+          "the opt-in click runs the browser's real permission request; refused here, the panel states the reason and stays disarmed while the export completes",
+        );
+      }
       await button(page, "Prepare Quixi archive").click();
       await expect(button(page, "Save prepared export")).toBeVisible({
         timeout: 30000,
       });
+      if (armed) {
+        await page.waitForFunction(() => (window.__quixiNotifications ?? []).some((item) => item.title === "Export ready"));
+        for (const tab of context.pages()) if (tab !== page) await tab.close();
+        await page.bringToFront();
+        evidence.notification = await page.evaluate(() => window.__quixiNotifications);
+        evidence.checks.push(
+          "Export completion posts one notification ('Export ready') through the real browser Notification path while the page is hidden, after the per-job opt-in granted permission",
+        );
+      }
       const downloading = page.waitForEvent("download");
       await button(page, "Save prepared export").click();
       const download = await downloading;
@@ -189,7 +249,7 @@ try {
       expect(await selection(page)).toEqual(before.selection);
       expect((await snapshot(page)).sync).toEqual(changed.sync);
       await button(page, "Prepare replacement review").click();
-      await expect(page.getByRole("alert")).toContainText(/unsent message/i);
+      await expect(page.getByRole("alert").filter({ hasText: /unsent message/i })).toContainText(/unsent message/i);
       expect(await selection(page)).toEqual(before.selection);
       await library(page);
       await expect(page.getByLabel("Message", { exact: true })).toHaveValue(

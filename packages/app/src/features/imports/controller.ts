@@ -4,6 +4,7 @@ import {beginChatgptImport,beginClaudeImport,importChatgptSource,importClaudeSou
 import type {ImportRuntime,ImporterProgress} from '@quixi/importers';
 import {discardUnfinishedImport} from './discard.ts';
 import {hostByteSource} from './host-files.ts';
+import {createJobNotifier,type JobNotificationState,initialJobNotificationState} from '../../runtime/notifications.ts';
 
 export interface ImportPanelProps {
  storage:StorageClient;host:HostClient;archiveId:string;workspaceId:QuixiId;
@@ -16,6 +17,7 @@ export interface ImportSnapshot {
  availableBytes:number|null;report:{transferId:string;byteLength:number;runId:string}|null;reportBusy:boolean;
  /** Browser-extension transfers (product §24): host capability, this page's pairing code, the pending offer and its live progress. */
  extension:{capability:CapabilityState|null;pairingCode:string|null;receiverOrigin:string|null;offer:ExtensionOffer|null;progress:ExtensionTransferProgress|null};
+ notifications:JobNotificationState;
 }
 const budget={maxItems:16,maxBytes:900_000,cursor:null};
 function message(error:unknown):string{
@@ -27,7 +29,8 @@ function message(error:unknown):string{
  return error instanceof Error?error.message:String(error);
 }
 export function createImportController(props:ImportPanelProps){
- let state:ImportSnapshot=Object.freeze({busy:false,discarding:false,choosing:false,error:null,notice:null,selectedFile:null,progress:null,runs:[],runsCursor:null,selectedRun:null,groups:[],groupsCursor:null,warnings:[],warningsCursor:null,warningGroup:null,availableBytes:null,report:null,reportBusy:false,extension:{capability:null,pairingCode:null,receiverOrigin:null,offer:null,progress:null}});
+ let state:ImportSnapshot=Object.freeze({busy:false,discarding:false,choosing:false,error:null,notice:null,selectedFile:null,progress:null,runs:[],runsCursor:null,selectedRun:null,groups:[],groupsCursor:null,warnings:[],warningsCursor:null,warningGroup:null,availableBytes:null,report:null,reportBusy:false,extension:{capability:null,pairingCode:null,receiverOrigin:null,offer:null,progress:null},notifications:initialJobNotificationState});
+ const notifications=createJobNotifier(props.host);
  let extensionUnsubscribe:(()=>void)[]=[];let extensionOffer:{offer:ExtensionOffer;accountScope:string}|null=null;
  const listeners=new Set<()=>void>();let disposed=false,cancelled=false,active:Promise<void>|null=null,loadingRuns:Promise<void>|null=null;
  let selected:HostFile|null=null;let pendingState:Parameters<typeof setImportRunState>[1]|null=null;
@@ -57,7 +60,7 @@ export function createImportController(props:ImportPanelProps){
    const source=selected?hostByteSource(props.host,selected,id,()=>cancelled):undefined;
    if(format==='zip')await importProviderZip(runtime(),{runId:run.runId,sourceKey:'file-0',maxEntryBytes:state.availableBytes===null?4_294_967_296:Math.max(1,state.availableBytes),...(source?{source}:{})});
    else await(run.provider==='openai'?importChatgptSource:importClaudeSource)(runtime(),{runId:run.runId,sourceKey:'file-0',...(source?{source}:{})});
-   run=await sendState({runId:run.runId,state:'complete',summary:{...run.summary,completedAt:Date.now()}});patch({selectedRun:run,notice:'Import complete. Original files and conversation history are saved.'});await releaseSelected();startIntent=null;props.onImportComplete?.(run.runId);
+   run=await sendState({runId:run.runId,state:'complete',summary:{...run.summary,completedAt:Date.now()}});patch({selectedRun:run,notice:'Import complete. Original files and conversation history are saved.'});await releaseSelected();startIntent=null;void notifications.completed('Import complete','The import finished. Original files and conversation history are saved.');props.onImportComplete?.(run.runId);
   }catch(error){
    const reason=cancelled?'Import paused. Saved progress is retained.':message(error);patch({error:cancelled?null:reason,notice:cancelled?reason:null});
    try{const current=await props.storage.request(id(),'importRunStatus',{runId:run.runId});if(current.state!=='complete'&&current.state!=='cancelled'){const paused=await sendState({runId:run.runId,state:'paused',summary:{...current.summary,lastMessage:reason}});patch({selectedRun:paused});}else patch({selectedRun:current});}catch{/* An unknown outcome remains recoverable from the persisted run list. */}
@@ -71,7 +74,7 @@ export function createImportController(props:ImportPanelProps){
  }
  const controller={
   subscribe(listener:()=>void){listeners.add(listener);return()=>listeners.delete(listener);},getSnapshot:()=>state,
-  async initialize(){if(disposed)return;unsubscribe??=props.storage.onChange(()=>{void loadRuns();});await loadRuns();try{const result=await props.storage.request(id(),'diagnostics',null);patch({availableBytes:result.quota!==null&&result.usage!==null?Math.max(0,result.quota-result.usage):null});}catch{/* Storage itself reports actionable errors during execution. */}
+  async initialize(){if(disposed)return;unsubscribe??=props.storage.onChange(()=>{void loadRuns();});await loadRuns();await notifications.refresh();patch({notifications:notifications.read()});try{const result=await props.storage.request(id(),'diagnostics',null);patch({availableBytes:result.quota!==null&&result.usage!==null?Math.max(0,result.quota-result.usage):null});}catch{/* Storage itself reports actionable errors during execution. */}
    try{const capability=(await props.host.capabilities()).extensionTransfers;const bridge=props.host.extensionBridge;if(disposed)return;
     patch({extension:{...state.extension,capability,pairingCode:bridge&&capability.available?bridge.pairingCode():null,receiverOrigin:bridge&&capability.available?bridge.receiverOrigin?.()??null:null}});
     if(bridge&&capability.available&&!extensionUnsubscribe.length)extensionUnsubscribe=[
@@ -80,6 +83,7 @@ export function createImportController(props:ImportPanelProps){
     ];
    }catch{/* Hosts without the capability report it explicitly; nothing to subscribe. */}},
   loadRuns,selectRun,
+  async enableNotifications(){await notifications.optIn();patch({notifications:notifications.read()});},
   async chooseFile(){if(state.busy||state.choosing)return;patch({choosing:true,error:null});try{const files=await props.host.chooseFiles(id(),{multiple:false,mediaTypes:['application/json','application/zip','application/x-zip-compressed','text/plain']});if(disposed){for(const file of files)await props.host.releaseFile(id(),file.id);return;}if(!files.length)return;await releaseSelected();selected=files[0]!;for(const extra of files.slice(1))await props.host.releaseFile(id(),extra.id);if(selected.byteLength===null){await releaseSelected();throw new Error('Choose a local file with a known size');}patch({selectedFile:selected});}catch(error){patch({error:message(error)});}finally{patch({choosing:false});}},
   async clearFile(){if(state.busy)return;try{await releaseSelected();}catch(error){patch({error:message(error)});}},
   async start(provider:'openai'|'anthropic',accountScope:string){if(active||disposed)return;if(!selected){patch({error:'Choose an export file first.'});return;}if(!accountScope.trim()||accountScope.length>256){patch({error:'Enter a source account label, up to 256 characters.'});return;}

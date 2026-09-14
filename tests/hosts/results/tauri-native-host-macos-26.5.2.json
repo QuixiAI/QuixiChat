@@ -1,9 +1,9 @@
 {
   "host": "bundled-tauri-native-host",
-  "timestamp": "2026-09-08T09:40:57.124020+00:00",
-  "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
-  "namespace": "0745538d-a75c-43fa-9a93-f055799fb5cb",
-  "binarySha256": "252e8aa73617044a66eaa2ab3944686a55f85ddd90c545e09a30cda1c3214633",
+  "timestamp": "2026-09-14T08:50:12.372199+00:00",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "namespace": "3f3052d1-5603-419b-aa3f-713432709c24",
+  "binarySha256": "41dcbe653d097e1b8f3a78b914f6bd2f3e9b9a74660ae889767f04803486da81",
   "phases": [
     {
       "phase": "write",
@@ -15,9 +15,13 @@
         "checks": [
           "actual macOS keychain backend initialized",
           "native registry reports local transport",
-          "unimplemented host integrations report unavailable",
+          "native files and notifications available while OAuth remains unavailable",
           "untracked or OS-keychain cancellation never claims prevention of an external commit",
           "bridge rejects oversized credentials before IPC allocation",
+          "keychain binding reopens the newly stored opaque handle",
+          "native duplicate allocation requires the current replacement handle",
+          "keychain association rotates to the replacement handle",
+          "deleting an old handle cannot remove its replacement",
           "native keychain replacement produces a new opaque handle",
           "old keychain credential deleted by replacement",
           "native HTTP injects the bound OS keychain credential",
@@ -29,7 +33,7 @@
           "native staged digest mismatch rejected",
           "binary IPC request staging preserves the complete body",
           "native transfer IDs are isolated between sessions",
-          "large native staging is explicitly unavailable",
+          "large provider request staging remains explicitly unavailable",
           "native binary response frames preserve bounded chunks",
           "native reader enforces four unacknowledged chunks",
           "native acknowledgement offsets are checked",
@@ -49,7 +53,7 @@
             "providerId": "synthetic",
             "transportId": "native-proof"
           },
-          "id": "160e62b0-b61a-46e0-83e1-7346180ae3a9",
+          "id": "bf15477e-c834-4d08-9202-10f465d20538",
           "persistence": "native"
         },
         "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
@@ -58,19 +62,19 @@
         "capabilities": {
           "host": "desktop",
           "nativeFiles": {
-            "available": false,
-            "permission": "not_required",
-            "reason": "Native file dialogs/transfers are not implemented in this slice."
+            "available": true,
+            "permission": "prompt",
+            "reason": null
           },
           "notifications": {
-            "available": false,
+            "available": true,
             "permission": "not_required",
-            "reason": "Native notifications are not implemented."
+            "reason": null
           },
           "oauth": {
             "available": false,
             "permission": "not_required",
-            "reason": "Native OAuth callbacks and provider registrations are not implemented."
+            "reason": "Native OAuth requires a registered provider configuration and an available macOS keychain."
           },
           "providerTransports": [
             {
@@ -79,15 +83,32 @@
                 "permission": "not_required",
                 "reason": null
               },
-              "endpointOrigin": "http://127.0.0.1:59283",
+              "endpointOrigin": "http://127.0.0.1:58881",
               "id": "native-proof",
               "kind": "native_direct",
               "privacy": "local",
               "relayIdentity": null
             }
           ],
-          "secretPersistence": "native"
-        }
+          "secretPersistence": "native",
+          "persistentStorage": {
+            "available": false,
+            "permission": "not_required",
+            "reason": "Desktop storage lives in the app's data directory and is not subject to browser eviction."
+          },
+          "extensionTransfers": {
+            "available": true,
+            "permission": "not_required",
+            "reason": null
+          },
+          "clipboard": {
+            "available": true,
+            "permission": "prompt",
+            "reason": null
+          }
+        },
+        "fileEvidence": null,
+        "providerEvidence": null
       }
     },
     {
@@ -100,8 +121,9 @@
         "checks": [
           "actual macOS keychain backend initialized",
           "native registry reports local transport",
-          "unimplemented host integrations report unavailable",
+          "native files and notifications available while OAuth remains unavailable",
           "untracked or OS-keychain cancellation never claims prevention of an external commit",
+          "opaque reopen rejects a retargeted credential authority",
           "native keychain prevents retargeting an existing binding to another origin"
         ],
         "credential": {
@@ -111,7 +133,7 @@
             "providerId": "synthetic",
             "transportId": "native-proof"
           },
-          "id": "160e62b0-b61a-46e0-83e1-7346180ae3a9",
+          "id": "bf15477e-c834-4d08-9202-10f465d20538",
           "persistence": "native"
         },
         "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
@@ -120,19 +142,19 @@
         "capabilities": {
           "host": "desktop",
           "nativeFiles": {
-            "available": false,
-            "permission": "not_required",
-            "reason": "Native file dialogs/transfers are not implemented in this slice."
+            "available": true,
+            "permission": "prompt",
+            "reason": null
           },
           "notifications": {
-            "available": false,
+            "available": true,
             "permission": "not_required",
-            "reason": "Native notifications are not implemented."
+            "reason": null
           },
           "oauth": {
             "available": false,
             "permission": "not_required",
-            "reason": "Native OAuth callbacks and provider registrations are not implemented."
+            "reason": "Native OAuth requires a registered provider configuration and an available macOS keychain."
           },
           "providerTransports": [
             {
@@ -141,15 +163,32 @@
                 "permission": "not_required",
                 "reason": null
               },
-              "endpointOrigin": "http://127.0.0.1:59285",
+              "endpointOrigin": "http://127.0.0.1:58882",
               "id": "native-proof",
               "kind": "native_direct",
               "privacy": "local",
               "relayIdentity": null
             }
           ],
-          "secretPersistence": "native"
-        }
+          "secretPersistence": "native",
+          "persistentStorage": {
+            "available": false,
+            "permission": "not_required",
+            "reason": "Desktop storage lives in the app's data directory and is not subject to browser eviction."
+          },
+          "extensionTransfers": {
+            "available": true,
+            "permission": "not_required",
+            "reason": null
+          },
+          "clipboard": {
+            "available": true,
+            "permission": "prompt",
+            "reason": null
+          }
+        },
+        "fileEvidence": null,
+        "providerEvidence": null
       }
     },
     {
@@ -162,9 +201,11 @@
         "checks": [
           "actual macOS keychain backend initialized",
           "native registry reports local transport",
-          "unimplemented host integrations report unavailable",
+          "native files and notifications available while OAuth remains unavailable",
           "untracked or OS-keychain cancellation never claims prevention of an external commit",
+          "binding-only opaque handle reopen survives complete native process restart",
           "OS keychain credential survives complete native process restart",
+          "binding-only reopen observes confirmed credential deletion",
           "persistent synthetic credential removed from OS keychain"
         ],
         "credential": null,
@@ -174,19 +215,19 @@
         "capabilities": {
           "host": "desktop",
           "nativeFiles": {
-            "available": false,
-            "permission": "not_required",
-            "reason": "Native file dialogs/transfers are not implemented in this slice."
+            "available": true,
+            "permission": "prompt",
+            "reason": null
           },
           "notifications": {
-            "available": false,
+            "available": true,
             "permission": "not_required",
-            "reason": "Native notifications are not implemented."
+            "reason": null
           },
           "oauth": {
             "available": false,
             "permission": "not_required",
-            "reason": "Native OAuth callbacks and provider registrations are not implemented."
+            "reason": "Native OAuth requires a registered provider configuration and an available macOS keychain."
           },
           "providerTransports": [
             {
@@ -195,26 +236,97 @@
                 "permission": "not_required",
                 "reason": null
               },
-              "endpointOrigin": "http://127.0.0.1:59283",
+              "endpointOrigin": "http://127.0.0.1:58881",
               "id": "native-proof",
               "kind": "native_direct",
               "privacy": "local",
               "relayIdentity": null
             }
           ],
-          "secretPersistence": "native"
-        }
+          "secretPersistence": "native",
+          "persistentStorage": {
+            "available": false,
+            "permission": "not_required",
+            "reason": "Desktop storage lives in the app's data directory and is not subject to browser eviction."
+          },
+          "extensionTransfers": {
+            "available": true,
+            "permission": "not_required",
+            "reason": null
+          },
+          "clipboard": {
+            "available": true,
+            "permission": "prompt",
+            "reason": null
+          }
+        },
+        "fileEvidence": null,
+        "providerEvidence": null
       }
     }
   ],
   "success": true,
-  "systemWebKitVersion": "21624.2.5.11.8",
+  "systemWebKitVersion": "21624.5.1.11.3",
   "syntheticKeychainCleanup": {
     "exitCode": 0,
     "stderr": ""
   },
   "fixture": {
     "requests": 13,
-    "observedDisconnects": 7
+    "observedDisconnects": 7,
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/echo"
+      },
+      {
+        "method": "GET",
+        "path": "/redirect"
+      },
+      {
+        "method": "POST",
+        "path": "/echo"
+      },
+      {
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "method": "GET",
+        "path": "/slow"
+      },
+      {
+        "method": "GET",
+        "path": "/idle"
+      },
+      {
+        "method": "GET",
+        "path": "/error"
+      },
+      {
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "method": "GET",
+        "path": "/idle"
+      },
+      {
+        "method": "GET",
+        "path": "/echo"
+      }
+    ]
   }
 }

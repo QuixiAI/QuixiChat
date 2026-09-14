@@ -31,6 +31,10 @@ export function ImportPanel(props:ImportPanelProps){
    {state.availableBytes!==null&&<p className="import-muted">About {sizes(state.availableBytes)} available on this device.</p>}
    <div className="import-actions"><button type="submit" disabled={state.busy||state.choosing||!state.selectedFile||!account.trim()}>Import history</button>{state.busy&&!state.discarding&&<button type="button" onClick={()=>controller.pause()}>Pause import</button>}</div>
   </form>
+  {state.notifications.capability&&!state.notifications.optedIn&&(state.notifications.capability.available||state.notifications.capability.permission==='prompt')&&<p className="import-notifications"><button type="button" data-testid="import-notify-optin" disabled={state.busy||state.notifications.busy} onClick={()=>void controller.enableNotifications()}>Notify me when the import finishes</button> Posts one notification while this page is hidden.</p>}
+  {state.notifications.capability?.permission==='denied'&&!state.notifications.optedIn&&<p data-testid="import-notify-denied">The host refused notification permission, so finish notifications stay off.</p>}
+  {state.notifications.optedIn&&<p data-testid="import-notify-armed" role="status">A notification will be posted when the import finishes while this page is hidden.</p>}
+  {state.notifications.error&&<p role="alert">{state.notifications.error}</p>}
   <section aria-labelledby="import-extension-title" className="import-extension"><h3 id="import-extension-title">Browser extension</h3>
    {state.extension.capability===null?<p className="import-muted">Checking whether this host can receive extension transfers…</p>
    :!state.extension.capability.available?<p className="import-muted">{state.extension.capability.reason??'Extension transfers are unavailable on this host.'}</p>

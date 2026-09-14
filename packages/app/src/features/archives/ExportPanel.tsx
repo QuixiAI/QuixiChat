@@ -53,6 +53,31 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
           </button>
         )}
       </div>
+      {state.notifications.capability && !state.notifications.optedIn && (state.notifications.capability.available || state.notifications.capability.permission === "prompt") && (
+        <p>
+          <button
+            data-testid="export-notify-optin"
+            disabled={state.busy || state.saving || state.notifications.busy}
+            onClick={() => void controller.enableNotifications()}
+          >
+            Notify me when the export finishes
+          </button>{" "}
+          Posts one notification while this page is hidden.
+        </p>
+      )}
+      {state.notifications.capability?.permission === "denied" && !state.notifications.optedIn && (
+        <p data-testid="export-notify-denied">
+          The host refused notification permission, so finish notifications stay off.
+        </p>
+      )}
+      {state.notifications.optedIn && (
+        <p data-testid="export-notify-armed" role="status">
+          A notification will be posted when the export finishes while this page is hidden.
+        </p>
+      )}
+      {state.notifications.error && (
+        <p role="alert">{state.notifications.error}</p>
+      )}
       {state.job && (
         <div className="archive-progress">
           <div className="archive-phase" role="status" aria-atomic="true"><h2>{phaseNames[state.job.phase]}</h2></div>

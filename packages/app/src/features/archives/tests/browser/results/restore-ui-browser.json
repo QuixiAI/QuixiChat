@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "startedAt": "2026-09-12T18:32:02.599Z",
+  "startedAt": "2026-09-14T08:48:22.163Z",
   "selectedEngines": [
     "chromium",
     "webkit"
@@ -14,28 +14,29 @@
   "sourceSha256": {
     "package-lock.json": "aadb456e2a567a2b91cbb81a502650ebac93541f0a59d54035bdde2cacd97672",
     "apps/web/src/main.ts": "156aa02138dbf9ca41fb973134fe352f0feb598f9048e34eccb85bcad91bbfa3",
-    "apps/web/src/host/index.ts": "b2e0dbba85b15c552fdd3111bb1af6a5231030fa478e883baba31695eba76dfd",
-    "packages/app/src/AppRoot.tsx": "1bf6515fbe9f40a16101ed0ded0b4250a757301856ca8e67128923cfb3b8119d",
-    "packages/app/src/styles.css": "a482ffc131ccc9039e0b1be7341cd1e6a2030d20c81b0aba7ed5f6dcd18421be",
+    "apps/web/src/host/index.ts": "6f67af4e8bcb0154d1cd81d58e7ccca52525d851059a1788994c73afe4d52910",
+    "packages/app/src/AppRoot.tsx": "69e8c7edb9f96a999c12625b25552e0af7321c64ee94bb8e4598cb8bf49741b1",
+    "packages/app/src/styles.css": "8d2e383a73c437ada4c4e3d6cf248b2382f74a9621b1e68002bf405a2f10f396",
     "apps/web/src/host/transfers.ts": "5718b2743caeffb00f4e736393ddff691b94fd896453aafbd696ac50d2e618f1",
     "packages/core/src/contracts/transfer.ts": "73563a59e5d0964657a88c025a1b0935a1ae7eb77161e96404a4d37b375d6a6f",
-    "packages/app/src/runtime/library.ts": "34fd344d87475fc5e49706124081734173842f9f5057c0ec6763a10c089ba9ca",
-    "packages/app/src/features/archives/index.ts": "a470f9faf10c782b0b48a5b3124ff738d61b0f9faeb409165179b69eb5a74365",
-    "packages/app/src/features/archives/restore-controller.ts": "6a87260dfd2b61c8b9d8b80c7a24d9c8ea853a0a831e4a045088c394ae624a01",
+    "packages/app/src/runtime/library.ts": "b800c70d72f4b36dde9e5d6dc734a5b29705380feef826724027eab4ed8befb5",
+    "packages/app/src/features/archives/index.ts": "e8b2e9fc77766dbc1dabee4113033f85709f1d0b5661be0868ce9dd1cf33dffa",
+    "packages/app/src/features/archives/restore-controller.ts": "1009807a334e9d130b4ca86a340a75086b07e070913bcc952977d642f5eae8f3",
     "packages/app/src/features/archives/RestorePanel.tsx": "fd64e5c492a2cd894f54bdef7eccbfa085a00a2b65ce7963fd26ee6d6b7026c6",
-    "packages/app/src/features/archives/ExportPanel.tsx": "c50936ffe7326f220aa4525138031ba2352e863e1d5b18be9db6805876d6ddc7",
-    "packages/app/src/features/archives/controller.ts": "a0a77796f2893cf556aeeeebe4de6180b4127b5b71faacaeae3ef1ecc5ef6c76",
+    "packages/app/src/features/archives/ExportPanel.tsx": "e490ae1efc101cb3691c3a1489373536f668e38777a7acbd07956749e887069e",
+    "packages/app/src/features/archives/controller.ts": "55ccedf64dad9d9fd07c660eb1ec8dfa9f0f93bb69891eebbed1539d6a033218",
     "packages/storage/src/client/selection.ts": "3be6215f42123384024fe65de83577a46f82fbc4408270d75c7c0e399a66c59b",
     "packages/storage/src/worker/selection.ts": "281fd0f9088feec8906ce1923255eaff9fb998371e659c8f41d7cd7ed4b4d594",
-    "packages/storage/src/worker/archive-database.ts": "c34514044258a2cd5376c8b45b6a8d56d4232d6d65542970f3b8d7c309c3f7b4",
+    "packages/storage/src/worker/archive-database.ts": "768bb31b1d42aac9f6bcb73596772c256807dbc6bf2b908dcdd886c4c309a06d",
     "packages/app/src/features/archives/tests/browser/index.ts": "f34e5a45563c5b5b10ba11029fa7d5dbe5319c494820c3c386ec8a4c3698723d",
-    "packages/app/src/features/archives/tests/browser/run.mjs": "475151e13acf43e788b32e9b4a87e38ac307ed01d99f70b50c313ec6d761c202"
+    "packages/app/src/features/archives/tests/browser/run.mjs": "f516960b6bce348b9aae910652a3ef6ca9d2419ec5e68437d0739cb99a9a757d"
   },
   "hosts": [
     {
       "name": "chromium",
       "status": "passed",
       "checks": [
+        "the host's refused notification permission keeps the opt-in hidden, states that finish notifications stay off, and the export still completes",
         "Real shared export UI downloads a portable TAR with original synthetic bytes; explicit temporary cleanup leaves source canonical history unchanged",
         "Reload discovers the same ready restore job; Review saved restore resumes its validated candidate and requires a fresh explicit review without implicit activation or canonical changes",
         "Actual file picker stages and validates isolated candidate without activation; draft blocks both preparation of review and replacement while preserving its exact text",
@@ -47,10 +48,10 @@
       "externalRequests": [],
       "pageErrors": [],
       "raw": {
-        "rawId": "4d3e549c-37e1-4f64-bd07-477d3258eb19",
+        "rawId": "99309064-c312-429d-b484-8c815f8b3336",
         "digest": "b057f26faa652e9916aa08eed7e50906151f83de0e878173e9d06e359c0dd75e",
         "byteLength": 2097169,
-        "messageId": "5e68bb6b-a520-4d99-9c15-286870d9b7bd",
+        "messageId": "6bf12cfe-13ac-4ebf-b36d-1110bd36f25e",
         "text": "Saved archive message 🧪\nSecond preserved line."
       },
       "originalSelection": {
@@ -64,18 +65,18 @@
         "rawObjects": 1,
         "syncOperations": 5
       },
-      "schemaVersion": 12,
+      "schemaVersion": 13,
       "export": {
-        "name": "quixi-portable-142e43cb-dd2c-4328-87e8-c63bb831e26a.tar",
-        "byteLength": 2801152,
-        "sha256": "b9226d3897e5f8ecb2bab1c2164b9237b586cf115cd9037637ac07a89934a84b"
+        "name": "quixi-portable-2d92ba41-9fb7-470c-b3dd-dc1ec582519f.tar",
+        "byteLength": 2833920,
+        "sha256": "11ffc1489acb8537ccadf8bd166acba15a42ee5e18dca167d90103bcd06e5a28"
       },
       "resumedJob": {
-        "jobId": "674ef4c9-c56b-4716-af9a-c11f32c459f3",
-        "candidateArchiveId": "1e60ad50-3859-4263-8212-f9cd457ea50e"
+        "jobId": "dfaca58e-3982-4b9b-8c0f-8f9938af4b5d",
+        "candidateArchiveId": "90da04aa-cfe2-49e6-b5c6-a2426275a502"
       },
       "selected": {
-        "archiveId": "1e60ad50-3859-4263-8212-f9cd457ea50e",
+        "archiveId": "90da04aa-cfe2-49e6-b5c6-a2426275a502",
         "selectionRevision": 1
       },
       "verifiedRaw": {
@@ -90,6 +91,7 @@
       "name": "webkit",
       "status": "passed",
       "checks": [
+        "the opt-in click runs the browser's real permission request; refused here, the panel states the reason and stays disarmed while the export completes",
         "Real shared export UI downloads a portable TAR with original synthetic bytes; explicit temporary cleanup leaves source canonical history unchanged",
         "Reload discovers the same ready restore job; Review saved restore resumes its validated candidate and requires a fresh explicit review without implicit activation or canonical changes",
         "Actual file picker stages and validates isolated candidate without activation; draft blocks both preparation of review and replacement while preserving its exact text",
@@ -101,10 +103,10 @@
       "externalRequests": [],
       "pageErrors": [],
       "raw": {
-        "rawId": "5659b20f-1926-4ac1-8d0c-1325a16ec080",
+        "rawId": "34eea638-a709-489a-97dc-c1cb2790b1d6",
         "digest": "b057f26faa652e9916aa08eed7e50906151f83de0e878173e9d06e359c0dd75e",
         "byteLength": 2097169,
-        "messageId": "f206159b-6b41-4b63-9a63-893e2190ebc9",
+        "messageId": "6f29146a-ae81-408a-8fdc-b1526d96bf7f",
         "text": "Saved archive message 🧪\nSecond preserved line."
       },
       "originalSelection": {
@@ -118,18 +120,18 @@
         "rawObjects": 1,
         "syncOperations": 5
       },
-      "schemaVersion": 12,
+      "schemaVersion": 13,
       "export": {
-        "name": "quixi-portable-67436326-4508-40cb-b962-842afc74433f.tar",
-        "byteLength": 2801152,
-        "sha256": "78910435eba4eb55585bfcb25d2a1f688139c826cb1d9912aa7b6381dcbc524c"
+        "name": "quixi-portable-f09d119d-c37b-4a4d-857d-1e1da6efa81b.tar",
+        "byteLength": 2833920,
+        "sha256": "4b4637434f6586b083501d65f68772bc01e8ae37bad932a8e71d6b19d77fd2e7"
       },
       "resumedJob": {
-        "jobId": "c9212be8-4eb6-4c87-85b1-46a8da42e084",
-        "candidateArchiveId": "473e3ebc-d4b2-42b9-9d03-29730979c28c"
+        "jobId": "cc572ea2-f93e-48c1-b2c7-f1a2a9047a7f",
+        "candidateArchiveId": "01d9192b-ba1b-458d-b1a6-37fe9e454298"
       },
       "selected": {
-        "archiveId": "473e3ebc-d4b2-42b9-9d03-29730979c28c",
+        "archiveId": "01d9192b-ba1b-458d-b1a6-37fe9e454298",
         "selectionRevision": 1
       },
       "verifiedRaw": {
@@ -142,7 +144,7 @@
     }
   ],
   "qualification": "Actual production web main/shared UI, managed selection client and OPFS; optional showSaveFilePicker disabled to select the production browser-download path. No provider requests.",
-  "origin": "http://127.0.0.1:51690/",
+  "origin": "http://127.0.0.1:58844/",
   "sourceStable": true,
-  "finishedAt": "2026-09-12T18:32:18.660Z"
+  "finishedAt": "2026-09-14T08:48:40.718Z"
 }

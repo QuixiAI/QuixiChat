@@ -35,7 +35,7 @@ async function run(): Promise<void> {
     host = await createDesktopHost(); const capabilities = await host.capabilities();
     check(host.secretStore.available, "actual macOS keychain backend initialized");
     check(capabilities.providerTransports[0]?.kind === "native_direct" && capabilities.providerTransports[0]?.privacy === "local", "native registry reports local transport");
-    check(!capabilities.oauth.available && capabilities.nativeFiles.available && !capabilities.notifications.available, "native files available while OAuth and notifications remain unavailable");
+    check(!capabilities.oauth.available && capabilities.nativeFiles.available && capabilities.notifications.available && capabilities.notifications.permission === "not_required", "native files and notifications available while OAuth remains unavailable");
     const unknown = await host.cancel(id());
     check(unknown.outcome === "unknown_outcome" && unknown.externalEffect === "may_have_occurred", "untracked or OS-keychain cancellation never claims prevention of an external commit");
     if (config.phase === "regions") {
@@ -58,6 +58,10 @@ async function run(): Promise<void> {
       await host.releaseTransfer(id(),staged.transferId);
       fileEvidence = await invoke<Record<string,number>>("native_host_proof_stats");
       check((fileEvidence as Record<string,number>).nativePanelsCancelled === 2, "actual AppKit file panels were observed and dismissed through their sheet callback");
+      await host.notify(id(), { title: "Quixi native host proof", body: "The macOS notification helper answered.", action: null });
+      checks.push("a native notification posts through the macOS helper with no permission gate");
+      await rejects(() => host!.notify(id(), { title: "Quixi", body: "body", action: { kind: "focus" } }), "UNSUPPORTED", "notification action routing is refused as unimplemented");
+      await rejects(() => host!.notify(id(), { title: "x".repeat(257), body: "body", action: null }), "INVALID_REQUEST", "notification content beyond its bound is refused");
     } else if (config.phase === "retarget") {
       await rejects(() => host!.openSecret(id(), binding), "INVALID_REQUEST", "opaque reopen rejects a retargeted credential authority");
       if (!config.credential) throw new Error("Retarget proof requires an existing synthetic handle");

@@ -122,7 +122,9 @@ export async function createDesktopHost(): Promise<HostClient & { dispose(): Pro
       return call("releaseFile", { requestId, fileId });
     },
     saveFileTransfer: (requestId, file) => call("saveFileTransfer", { requestId, file }),
-    notify: requestId => unsupported(requestId, "Native notifications"),
+    notify: (requestId, notification) => call("notify", { requestId, notification }),
+    /** The macOS notification path has no permission gate; osascript posts directly. */
+    requestNotificationPermission: async () => "granted" as const,
     async dispose() {
       if (closed) return;
       closed = true;

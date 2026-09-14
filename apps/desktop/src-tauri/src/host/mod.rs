@@ -467,13 +467,71 @@ impl NativeHost {
     fn capabilities(&self) -> Value {
         let unsupported =
             |reason| json!({"available":false,"permission":"not_required","reason":reason});
-        json!({"host":"desktop","secretPersistence":"native", "nativeFiles":{"available":true,"permission":"prompt","reason":null},"notifications":unsupported("Native notifications are not implemented."),"oauth":if self.oauth.available() && self.secrets.available {json!({"available":true,"permission":"prompt","reason":null})} else {unsupported("Native OAuth requires a registered provider configuration and an available macOS keychain.")},"providerTransports":self.destinations.iter().map(|destination| {
+        json!({"host":"desktop","secretPersistence":"native", "nativeFiles":{"available":true,"permission":"prompt","reason":null},"notifications":if std::env::consts::OS == "macos" {json!({"available":true,"permission":"not_required","reason":null})} else {unsupported("Native notifications are implemented for macOS only.")},"oauth":if self.oauth.available() && self.secrets.available {json!({"available":true,"permission":"prompt","reason":null})} else {unsupported("Native OAuth requires a registered provider configuration and an available macOS keychain.")},"providerTransports":self.destinations.iter().map(|destination| {
             let mut transport = json!({"id":destination.binding.transport_id,"kind":"native_direct","privacy":destination.privacy,"endpointOrigin":destination.origin.origin().ascii_serialization(),"relayIdentity":null,"capability":{"available":true,"permission":"not_required","reason":null}});
             if let Some(evidence) = crate::registered_destinations::regional_processing(destination) {
                 transport["regionalProcessing"] = evidence;
             }
             transport
         }).collect::<Vec<_>>()})
+    }
+}
+
+/// Product §6.1/§8 host notifications, macOS path: the standard
+/// `osascript` helper posts one user notification. Content crosses a command
+/// line, so the AppleScript string literal is escaped strictly (backslash and
+/// double quote) and control characters are replaced with spaces before the
+/// escape pass; lengths are bounded by the contract (title 256, body 4096).
+/// Action routing is deliberately unimplemented, matching the web host.
+async fn notify_macos(session_id: &str, body: &NotifyBody) -> Result<Value> {
+    if !body.action.is_none() {
+        return Err(error("UNSUPPORTED", "Notification action routing is not wired yet.", session_id));
+    }
+    if body.title.is_empty() || body.title.chars().count() > 256 || body.body.chars().count() > 4096 {
+        return Err(error("INVALID_REQUEST", "Notification content is empty or exceeds its limit.", session_id));
+    }
+    if std::env::consts::OS != "macos" {
+        return Err(error("UNSUPPORTED", "Native notifications are implemented for macOS only.", session_id));
+    }
+    let script = format!(
+        "display notification \"{}\" with title \"{}\"",
+        applescript_literal(&body.body),
+        applescript_literal(&body.title),
+    );
+    let output = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        tokio::process::Command::new("/usr/bin/osascript").arg("-e").arg(&script).output(),
+    )
+    .await;
+    match output {
+        Ok(Ok(status)) if status.status.success() => Ok(Value::Null),
+        Ok(Ok(status)) => {
+            let _ = status;
+            Err(error("IO_ERROR", "The macOS notification helper reported a failure.", session_id))
+        }
+        Ok(Err(_)) => Err(error("IO_ERROR", "The macOS notification helper could not start.", session_id)),
+        Err(_) => Err(error("IO_ERROR", "The notification helper timed out.", session_id)),
+    }
+}
+
+/// AppleScript string-literal escaping for notification content: control
+/// characters become spaces, backslash and double quote are escaped. The
+/// result stays inside one quoted literal on the helper's command line.
+fn applescript_literal(text: &str) -> String {
+    let cleaned: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    cleaned.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+#[cfg(test)]
+mod notify_tests {
+    use super::applescript_literal;
+
+    #[test]
+    fn escapes_quotes_backslashes_and_control_characters() {
+        assert_eq!(applescript_literal("plain"), "plain");
+        assert_eq!(applescript_literal("say \"hi\""), "say \\\"hi\\\"");
+        assert_eq!(applescript_literal("back\\slash"), "back\\\\slash");
+        assert_eq!(applescript_literal("line\nbreak"), "line break");
     }
 }
 
@@ -591,6 +649,19 @@ struct TransferArgs {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RequestArgs {
     request_id: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NotifyArgs {
+    request_id: String,
+    notification: NotifyBody,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NotifyBody {
+    title: String,
+    body: String,
+    action: Option<Value>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -988,6 +1059,11 @@ pub async fn native_host_call(
         }
         #[cfg(feature = "host-proof")]
         "fileProofStats" => Ok(host.files.proof_stats()),
+        "notify" => {
+            let args: NotifyArgs = decode(payload, &session_id)?;
+            id(&args.request_id)?;
+            notify_macos(&session_id, &args.notification).await
+        }
         "cancel" => {
             let args: RequestArgs = decode(payload, &session_id)?;
             id(&args.request_id)?;

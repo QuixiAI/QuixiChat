@@ -3,6 +3,7 @@ import type {
   ArchiveJobStatus,
 } from "@quixi/core/contracts";
 import type { AppServices } from "../../runtime/library.ts";
+import { createJobNotifier, type JobNotificationState, initialJobNotificationState } from "../../runtime/notifications.ts";
 import {
   prepareArchiveDownload,
   prepareExistingArchiveDownload,
@@ -24,6 +25,7 @@ export interface ExportSnapshot {
     byteLength: number;
     createdAt: number;
   }[];
+  notifications: JobNotificationState;
 }
 export function createExportController(services: AppServices) {
   let state: ExportSnapshot = {
@@ -37,7 +39,9 @@ export function createExportController(services: AppServices) {
       jobs: [],
       nextJobId: null,
       retained: [],
+      notifications: initialJobNotificationState,
     },
+    notifications = createJobNotifier(services.host),
     prepared: PreparedArchiveDownload | null = null,
     abort: AbortController | null = null,
     active: Promise<void> | null = null,
@@ -58,6 +62,8 @@ export function createExportController(services: AppServices) {
   };
   const refresh = async () => {
     await loadJobs();
+    await notifications.refresh();
+    patch({ notifications: notifications.read() });
     if (services.temporaryDownloads)
       patch({ retained: await services.temporaryDownloads.list() });
   };
@@ -118,6 +124,10 @@ export function createExportController(services: AppServices) {
           }
           prepared = result;
           patch({ prepared: true, job: result.job });
+          void notifications.completed(
+            "Export ready",
+            `The ${format} archive export finished and is ready to save.`,
+          );
         } finally {
           abort = null;
           patch({ cancellable: false });
@@ -144,6 +154,10 @@ export function createExportController(services: AppServices) {
           }
           prepared = result;
           patch({ prepared: true, job: result.job });
+          void notifications.completed(
+            "Export ready",
+            "The archive export resumed and finished; it is ready to save.",
+          );
         } finally {
           abort = null;
           patch({ cancellable: false });
@@ -174,6 +188,12 @@ export function createExportController(services: AppServices) {
     cancel() {
       abort?.abort();
       if (abort) patch({ cancellable: false });
+    },
+    async enableNotifications() {
+      await work(async () => {
+        await notifications.optIn();
+        patch({ notifications: notifications.read() });
+      });
     },
     async save() {
       if (!prepared) return;
