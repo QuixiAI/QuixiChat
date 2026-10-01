@@ -20,9 +20,7 @@ export function BlobHashAuditPanel({ controller, disabled = false }: { controlle
   useEffect(() => { if (running && document.activeElement === start.current) stop.current?.focus(); }, [running]);
   const page = async (first: boolean) => { await controller.page(first); results.current?.focus(); };
   return <section className="storage-health blob-hash-audit" aria-label="File content verification">
-    <h2>File content verification</h2>
-    <p>Re-reads every catalogued attachment, raw source and text file through the same verified path that serves them and compares the bytes with the digest recorded when they were saved.</p>
-    <p>This reads files in small blocks so it can be stopped at any time. It changes nothing. Findings show digests and sizes, never original filenames or content.</p>
+    <p>Check stored files for corruption by comparing them with their saved checksums.</p>
     <div className="storage-health-actions">
       <button ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Verify again' : 'Verify file contents'}</button>
       {running && <button ref={stop} disabled={state.loading} onClick={() => void controller.stop()}>Stop verification</button>}

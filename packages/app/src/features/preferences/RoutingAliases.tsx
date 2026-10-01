@@ -61,10 +61,10 @@ export function RoutingAliasesPanel({ controller, snapshot, providers }: { contr
   const patch = (value: Partial<RoutingAlias>) => setEditor(current => current ? { ...current, alias: { ...current.alias, ...value } } : null);
   const disabled = !snapshot.ready || snapshot.busy;
   return <section aria-label="Routing aliases" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
-    <h2 ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Routing aliases</h2>
-    <p>Save named routes to reuse across conversations in this archive. Editing or deleting an alias does not change conversations where you already applied it.</p>
+    <h2 ref={focus.anchorRef} tabIndex={-1} className="visually-hidden focus-anchor">Routing aliases</h2>
+    <p>Save a model and its fallback choices for reuse. Editing a preset does not change chats that already use it.</p>
     {snapshot.error && <p role="alert">{snapshot.error}</p>}
-    <button type="button" disabled={snapshot.busy} onClick={() => void controller.refresh()}>Reload aliases</button>
+    {snapshot.error && <button type="button" disabled={snapshot.busy} onClick={() => void controller.refresh()}>Reload aliases</button>}
     <button type="button" disabled={disabled || snapshot.value.aliases.length >= ROUTING_ALIAS_LIMITS.aliases} onClick={() => begin({ id: crypto.randomUUID(), name: "", primary: { provider: "", model: "" }, candidates: [], requirements: {}, allowPrivacyChange: false })}>New routing alias</button>
     {!snapshot.ready && !snapshot.error && <p role="status">Loading routing aliases…</p>}
     {snapshot.value.aliases.map(alias => <article key={alias.id} aria-label={`Alias ${alias.name}`}>
@@ -127,6 +127,7 @@ export function ApplyRoutingAlias({ snapshot, providers, disabled, apply }: { sn
   const aliasSelectId = useId();
   const [selected, setSelected] = useState<{ alias: RoutingAlias; revision: number } | null>(null);
   const [reviewed, setReviewed] = useState(false);
+  if (snapshot.ready && !snapshot.error && !snapshot.value.aliases.length) return null;
   return <section className="routing-alias-application" aria-label="Apply routing alias" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
     <h3 ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Apply routing alias</h3>
     <div className="routing-alias-field"><label htmlFor={aliasSelectId}>Routing alias</label><select id={aliasSelectId} value={selected?.alias.id ?? ""} disabled={disabled || !snapshot.ready} onChange={event => {

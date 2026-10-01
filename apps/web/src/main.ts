@@ -1,9 +1,14 @@
+import { browserModelCache } from '@quixi/app/features/providers';
+import { withCredentialVault } from './credential-vault.ts';
 import { sameArchiveSelection } from "@quixi/core/contracts";
 import type { ArchiveSelection } from "@quixi/core/contracts";
 import { mountApp, mountStartupFailure } from "@quixi/app";
 import { archiveActivationStatus, openActiveStorageClient, readArchiveSelection, reconcilePreviousArchiveOperations, reconcilePreviousArchiveExtraction } from "@quixi/storage/client";
 import { createWebHost } from "./host/index.ts";
 import { configuredWebProviders } from "./configuration.ts";
+import { registerProviderOAuth } from './provider-oauth.ts';
+import type { WebDestination } from './host/index.ts';
+import { userProviderSetup } from './provider-setup.ts';
 const root = document.querySelector<HTMLElement>("#app");
 if (!root) throw new Error("Missing application root");
 if (location.pathname === "/storage-proof") mountApp(root);
@@ -11,7 +16,11 @@ else void (async () => {
   const configuration = configuredWebProviders(
     import.meta.env.VITE_QUIXI_RELAY_CONFIG,
   );
-  const host = createWebHost({ destinations: configuration.destinations });
+  const destinations = [...configuration.destinations];
+  let registerDestination = (destination: WebDestination) => { destinations.push(destination); };
+  const providerSetup = await userProviderSetup(configuration.connections, destination => registerDestination(destination));
+  const {host, vault, credentialScope} = withCredentialVault(createWebHost({ destinations, oauthConfigurations: registerProviderOAuth(providerSetup.connections, import.meta.env.VITE_QUIXI_OAUTH_CONFIG) }));
+  registerDestination = host.registerDestination;
   let storage: Awaited<ReturnType<typeof openActiveStorageClient>> | undefined;
   let unmount: (() => Promise<void>) | undefined;
   let failureView: (() => void) | undefined;
@@ -41,7 +50,11 @@ else void (async () => {
       clear: (id) => host.clearTemporaryDownload(crypto.randomUUID(), id),
     },
     providerSettings: {
-      connections: configuration.connections,
+      vault, credentialScope, modelCache: browserModelCache(localStorage),
+      connections: providerSetup.connections,
+      configureConnection: providerSetup.configureConnection,
+      addLocalConnection: providerSetup.addLocalConnection,
+      removeLocalConnection: providerSetup.removeLocalConnection,
       credentialCapability: {
         available: true,
         permission: "not_required",

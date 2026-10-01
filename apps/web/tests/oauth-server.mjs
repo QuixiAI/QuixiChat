@@ -48,6 +48,7 @@ const auth = createHttpServer(async (request, response) => {
       const chunks = []; let length = 0;
       for await (const chunk of request) { length += chunk.length; if (length > 16384) { request.destroy(); return; } chunks.push(chunk); }
       const body = new URLSearchParams(Buffer.concat(chunks).toString()), one = name => body.getAll(name).length === 1 ? body.get(name) : null;
+      if(one('grant_type')==='refresh_token'){record.tokens.push({mode:'refresh-token',clientMatches:one('client_id')==='quixi-web-oauth-proof',refreshMatches:one('refresh_token')==='synthetic-refresh'});if(mode!=='refresh'||one('client_id')!=='quixi-web-oauth-proof'||one('refresh_token')!=='synthetic-refresh'){json(response,{},400);return;}record.accessToken='synthetic-refreshed-'+randomUUID();json(response,{access_token:record.accessToken,token_type:'Bearer',expires_in:3600,refresh_token:'synthetic-refresh-rotated',scope:'profile'});return;}
       const challenge = record.codes.get(one('code')); record.codes.delete(one('code'));
       const entry = { method: request.method, codeKnown: !!challenge, pkceMatches: !!challenge && digest(one('code_verifier') ?? '') === challenge, clientMatches: one('client_id') === 'quixi-web-oauth-proof', redirectMatches: one('redirect_uri') === appOrigin + '/oauth/callback.html', grantMatches: one('grant_type') === 'authorization_code', originMatches: request.headers.origin === appOrigin, referrerPresent: !!request.headers.referer, cookiePresent: !!request.headers.cookie, authorizationPresent: !!request.headers.authorization, bodyBytes: length, mode, released: false };
       record.tokens.push(entry);
@@ -56,7 +57,7 @@ const auth = createHttpServer(async (request, response) => {
       entry.released = true;
       if (mode === 'redirect-token') { response.writeHead(302, { Location: authOrigin + '/unexpected/' + id }); response.end(); return; }
       if (mode === 'malformed-token') { response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{'); return; }
-      json(response, { access_token: mode === 'oversize-token' ? 'A'.repeat(65536) : record.accessToken, token_type: mode === 'invalid-token' ? 'NotBearer' : 'Bearer', expires_in: 3600, ...(mode === 'auxiliary-tokens' ? { refresh_token: 'synthetic-refresh-discarded', id_token: 'synthetic-id-discarded' } : {}) }); return;
+      json(response, { access_token: mode === 'oversize-token' ? 'A'.repeat(65536) : record.accessToken, token_type: mode === 'invalid-token' ? 'NotBearer' : 'Bearer', expires_in: mode==='refresh'?1:3600, ...(mode==='refresh'?{refresh_token:'synthetic-refresh'}:{}), ...(mode === 'auxiliary-tokens' ? { refresh_token: 'synthetic-refresh-discarded', id_token: 'synthetic-id-discarded' } : {}) }); return;
     }
     if (operation === 'resource') {
       const credentialKind = request.headers.authorization === 'Bearer ' + record.accessToken ? 'issued' : request.headers.authorization === 'Bearer synthetic-manual-secret' ? 'manual' : 'invalid';

@@ -6,3 +6,21 @@
 .search-matched-filename mark { overflow-wrap: anywhere; }
 .quixi-token-comment{color:#5f6b5f;font-style:italic}.quixi-token-string{color:#8a3b12}.quixi-token-number{color:#1f5f9f}.quixi-token-keyword{color:#6b2a8e;font-weight:600}.quixi-token-builtin{color:#0f6b5c}.quixi-token-punctuation{color:#4f5a52}
 .quixi-code{position:relative;min-width:0}.quixi-code-copy{display:flex;justify-content:flex-end;gap:.5rem;align-items:center;font-size:.75rem}.quixi-code-copy button{font:inherit;padding:.2rem .5rem;border:1px solid #9caaa1;border-radius:6px;background:#e5f1e7;cursor:pointer}.quixi-code-copy [role=alert]{color:#8a2424}
+/* Content uses the same palette as the surrounding conversation. */
+.quixi-markdown pre, .quixi-content-source, .quixi-markdown code { background: var(--surface-alt); color: var(--text); }
+.quixi-markdown blockquote { border-color: var(--border-strong); color: var(--text-muted); }
+.quixi-markdown th, .quixi-markdown td { border-color: var(--border); }
+.quixi-content-part button, .quixi-code-copy button { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.quixi-content-part :focus-visible { outline-color: var(--focus); }
+.quixi-content-toggle, .quixi-content-remote { color: var(--text-muted); }
+.quixi-content-part [role="alert"], .quixi-code-copy [role="alert"] { color: var(--text); border-inline-start: 3px solid var(--accent); padding-inline-start: .65rem; }
+:root[data-theme="terminal"] .quixi-token-comment { color: #a3b3a9; }
+:root[data-theme="terminal"] .quixi-token-string { color: #e9b888; }
+:root[data-theme="terminal"] .quixi-token-number { color: #97c9f0; }
+:root[data-theme="terminal"] .quixi-token-keyword { color: #d8b0ee; }
+:root[data-theme="terminal"] .quixi-token-builtin { color: #8cdbbd; }
+:root[data-theme="terminal"] .quixi-token-punctuation { color: #c5d4ca; }
+.saved-attachment { display: grid; gap: .35rem; padding: .7rem .85rem; border: 1px solid var(--border); border-radius: var(--radius-md); margin-block: .65rem; background: var(--surface); font-size: .8rem; }
+.saved-attachment p { margin: .15rem 0; }
+.saved-attachment > details { font-size: .75rem; color: var(--text-muted); }
+.quixi-content-part .quixi-content-toggle { border: 0; background: transparent; box-shadow: none; padding: .15rem 0; font-size: .7rem !important; color: var(--text-muted); }

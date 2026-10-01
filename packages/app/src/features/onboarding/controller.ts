@@ -97,6 +97,11 @@ export function createOnboardingController(services: OnboardingServices) {
     if (state.busy) return;
     patch({ busy: true, error: null });
     try {
+      // Appearance changes share this revision. Read it at the point of saving
+      // so visiting Preferences does not make Finish fail on its first click.
+      const current = await services.storage.request(id(), "readLocalPreferences", null);
+      assertLocalPreferences(current);
+      patch({ revision: current.revision });
       const value = await services.storage.request(id(), "setOnboardingState", { expectedRevision: state.revision, onboardingCompletedAt: completedAt });
       assertLocalPreferences(value);
       patch({ completedAt: value.onboardingCompletedAt, revision: value.revision, step: 1 });
@@ -121,7 +126,7 @@ export function createOnboardingController(services: OnboardingServices) {
       patch({ busy: true, error: null });
       try {
         const result = await services.host.requestPersistentStorage(id());
-        patch({ notice: result.persisted ? "Persistent storage granted. Your browser will not evict Quixi data under storage pressure; clearing site data still removes it." : "The browser did not grant persistent storage. Export a backup regularly; you can ask again later." });
+        patch({ notice: result.persisted ? "Persistent storage granted. Your browser will not evict Quixi data under storage pressure; clearing site data still removes it." : "The browser did not grant persistent storage. You can continue using Quixi. Export a backup regularly to keep a separate copy." });
       } catch (error) {
         patch({ error: describeStorageError(error) });
       } finally { patch({ busy: false }); await check(); }

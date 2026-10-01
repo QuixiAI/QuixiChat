@@ -28,6 +28,7 @@ interface Hooks {
   begin(requestId: string): Operation;
   finish(requestId: string): void;
   connected(binding: ProviderBinding): boolean;
+  replace(binding: ProviderBinding, token: Uint8Array): void;
   publish(requestId: string, binding: ProviderBinding, token: Uint8Array): SecretHandle;
 }
 interface Pending {
@@ -49,7 +50,7 @@ const control = /[\u0000-\u0020\u007f-\u009f]/;
 const loopback = (url: URL): boolean => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
 const plain = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const text = (value: unknown, max: number): value is string => typeof value === 'string' && value.length > 0 && value.length <= max && !control.test(value);
-const scope = (value: unknown): value is string => typeof value === 'string' && /^[\x21\x23-\x5b\x5d-\x7e]{1,128}$/.test(value) && value !== 'offline_access';
+const scope = (value: unknown): value is string => typeof value === 'string' && /^[\x21\x23-\x5b\x5d-\x7e]{1,128}$/.test(value);
 const scopes = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 32 && value.every(scope) && new Set(value).size === value.length;
 const encoder = new TextEncoder();
 function endpoint(value: unknown, insecure: boolean): URL {
@@ -122,6 +123,7 @@ function tokenObject(source: string): Record<string, unknown> {
 /** Pending state is owned by this original document and never persisted. */
 export class WebOAuth {
   private readonly configurations = new Map<string, WebOAuthConfiguration>();
+  private readonly sessions = new Map<string, {config:WebOAuthConfiguration;refresh:Uint8Array|null;scopes:string[];expires:number;task?:Promise<void>;abort?:AbortController}>();
   private readonly pending = new Map<string, Pending>();
   constructor(configurations: WebOAuthConfiguration[], destinations: WebDestination[], private readonly hooks: Hooks) {
     if (!Array.isArray(configurations) || configurations.length > 32) throw new Error('Invalid OAuth registrations.');
@@ -144,7 +146,42 @@ export class WebOAuth {
       ? { available: true, permission: 'prompt', reason: null }
       : { available: false, permission: 'not_required', reason: 'OAuth requires a registered public client and an isolated, secure top-level browser session.' };
   }
+  clear():void {for(const session of this.sessions.values()){session.abort?.abort();session.refresh?.fill(0);}this.sessions.clear();}
+  async refresh(binding:ProviderBinding,signal:AbortSignal):Promise<void> {
+    const id=key(binding),session=this.sessions.get(id);
+    if(!session||session.expires>Date.now()+30000)return;
+    if(!session.refresh)throw new Error('Provider sign-in expired. Sign in again.');
+    if(!session.task) {
+      const abort=new AbortController();session.abort=abort;
+      const timer=setTimeout(()=>abort.abort(),10000);
+      session.task=(async()=>{
+        let reader:ReadableStreamDefaultReader<Uint8Array>|undefined;
+        const buffer=new Uint8Array(65536);let tokenBytes:Uint8Array|undefined;
+        try {
+          const response=await fetch(session.config.tokenEndpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:new TextDecoder().decode(session.refresh!),client_id:session.config.clientId}),signal:abort.signal});
+          if(!response.ok||!response.body)throw new Error();
+          reader=response.body.getReader();let size=0;
+          for(;;){const chunk=await reader.read();if(chunk.done)break;if(size+chunk.value.length>buffer.length)throw new Error();buffer.set(chunk.value,size);size+=chunk.value.length;}
+          const token=tokenObject(new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,size)));
+          if(typeof token.access_token!=='string'||!/^[\x21-\x7e]{1,16384}$/.test(token.access_token)||typeof token.token_type!=='string'||token.token_type.toLowerCase()!=='bearer'||typeof token.expires_in!=='number'||!Number.isSafeInteger(token.expires_in)||token.expires_in<1||token.expires_in>31536000)throw new Error();
+          if(token.scope!==undefined&&(typeof token.scope!=='string'||token.scope.split(' ').some(scope=>!session.scopes.includes(scope))))throw new Error();
+          if(token.refresh_token!==undefined&&(typeof token.refresh_token!=='string'||!/^[\x21-\x7e]{1,16384}$/.test(token.refresh_token)))throw new Error();
+          if(this.sessions.get(id)!==session||abort.signal.aborted)throw new Error();
+          tokenBytes=encoder.encode(token.access_token);this.hooks.replace(binding,tokenBytes);
+          if(typeof token.refresh_token==='string'){session.refresh?.fill(0);session.refresh=encoder.encode(token.refresh_token);}
+          session.expires=Date.now()+token.expires_in*1000;
+        } catch {throw new Error('Could not refresh provider sign-in. Sign in again.');}
+        finally{clearTimeout(timer);buffer.fill(0);tokenBytes?.fill(0);await reader?.cancel().catch(()=>{});delete session.task;delete session.abort;}
+      })();
+    }
+    // One refresh serves concurrent requests; cancelling a caller must not cancel others.
+    if(signal.aborted)throw new Error('Request cancelled.');
+    let cancelled:()=>void=()=>{};
+    const cancellation=new Promise<never>((_,reject)=>{cancelled=()=>reject(new Error('Request cancelled.'));signal.addEventListener('abort',cancelled,{once:true});});
+    try{await Promise.race([session.task,cancellation]);}finally{signal.removeEventListener('abort',cancelled);}
+  }
   invalidate(binding: ProviderBinding): void {
+    const session=this.sessions.get(key(binding));session?.abort?.abort();session?.refresh?.fill(0);this.sessions.delete(key(binding));
     for (const pending of this.pending.values()) if (key(pending.config.binding) === key(binding))
       pending.operation.controller.abort(failure('CANCELLED', 'OAuth connection changed.', pending.request.requestId));
   }
@@ -275,6 +312,7 @@ export class WebOAuth {
       this.current(pending);
       // Publication and terminal completion share one synchronous turn with cancellation.
       const credential = this.hooks.publish(pending.request.requestId, pending.config.binding, tokenBytes);
+      this.sessions.set(key(pending.config.binding),{config:pending.config,scopes:typeof token.scope==='string'?token.scope.split(' ').filter(Boolean):[...pending.request.scopes],refresh:typeof token.refresh_token==='string'&&/^[\x21-\x7e]{1,16384}$/.test(token.refresh_token)?encoder.encode(token.refresh_token):null,expires:typeof token.expires_in==='number'?Date.now()+Math.min(token.expires_in,31536000)*1000:Infinity});
       this.settle(pending, { requestId: pending.request.requestId, binding: structuredClone(pending.config.binding), credential });
     } catch {
       this.settle(pending, failure('IO_ERROR', 'OAuth token exchange failed.', pending.request.requestId));

@@ -33,16 +33,7 @@ export function RestorePanel({
   return (
     <section aria-labelledby="restore-title" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
       <h2 id="restore-title" ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Restore a Quixi archive</h2>
-      <p>
-        Choose a portable Quixi archive. Its history and available attachments
-        are validated in separate storage before you review a replacement. Open
-        JSONL/Markdown exports cannot be restored here.
-      </p>
-      <p>
-        The current archive remains selected until you explicitly confirm
-        replacement. The previous archive is retained after a successful
-        replacement.
-      </p>
+      <p>Choose a Quixi backup. You’ll review it before replacing your current archive.</p>
       <div className="actions">
         <button
           disabled={!!state.busy || dispatched}
@@ -56,7 +47,7 @@ export function RestorePanel({
           </button>
         )}
       </div>
-      {state.job && (
+      {state.job && !candidate && (
         <div className="restore-progress">
           <div className="restore-phase" role="status" aria-atomic="true"><h3>{phases[state.job.phase]}</h3></div>
           <p>
@@ -73,30 +64,17 @@ export function RestorePanel({
           <h3>{state.review ? "Review replacement" : "Validated candidate"}</h3>
           <p>{state.sourceName ?? "Previously validated portable archive"}</p>
           <dl>
-            <dt>Schema</dt>
-            <dd>
-              {state.job?.sourceSchemaVersion != null &&
-              state.job.sourceSchemaVersion !== candidate.schemaVersion
-                ? `${candidate.schemaVersion}, upgraded in this candidate from schema ${state.job.sourceSchemaVersion}; the archive file is unchanged`
-                : String(candidate.schemaVersion)}
-            </dd>
             <dt>History records</dt>
             <dd>{candidate.canonicalRecords.toLocaleString()}</dd>
             <dt>Available stored files</dt>
             <dd>{candidate.blobCount.toLocaleString()}</dd>
-            <dt>Available file bytes</dt>
-            <dd>{candidate.blobBytes.toLocaleString()}</dd>
-            <dt>Unfinished responses</dt>
-            <dd>{candidate.streamingGenerations.toLocaleString()}</dd>
+            {candidate.streamingGenerations > 0 && <><dt>Unfinished responses</dt>
+            <dd>{candidate.streamingGenerations.toLocaleString()}</dd></>}
           </dl>
-          <p>
-            Saved partial responses are kept. Provider requests are not resumed.
-            Missing attachment bytes remain unavailable.
-          </p>
+          {candidate.streamingGenerations > 0 && <p>Saved partial responses are kept. Provider requests are not resumed.</p>}
           {state.review && (
             <p>
-              This replaces the archive currently open in this session. New
-              history or a changed archive selection requires another review.
+              This replaces your current archive. The previous archive will be kept. If your history changes before replacement, review it again.
             </p>
           )}
           {!dispatched && (
@@ -156,7 +134,7 @@ export function RestorePanel({
           {state.error}
         </p>
       )}
-      {state.notice && <p role="status">{state.notice}</p>}
+      {state.notice && state.notice !== "Review the candidate below. Replacement requires the separate confirmation button." && <p role="status">{state.notice}</p>}
     </section>
   );
 }

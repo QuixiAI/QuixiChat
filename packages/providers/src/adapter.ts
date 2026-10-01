@@ -1,3 +1,6 @@
+import { NativeNormalizer } from './native-wire.ts';
+import { parseModelCatalog, metadataRequest } from "./discovery.ts";
+import { discoveredModel, providerProfile } from "./profiles.ts";
 import type {
   HostCancellationResult,
   HostHttpResponse,
@@ -65,7 +68,9 @@ export function createAdapter(
             ? "rate_limited"
             : failure.code === "region_unavailable"
               ? "region_unavailable"
-              : failure.code === "provider_error"
+              : failure.code === "transport"
+                ? "offline"
+                : failure.code === "provider_error"
                 ? "provider_degraded"
                 : "unknown";
     health = {
@@ -120,7 +125,7 @@ export function createAdapter(
           requestId,
           binding: options.binding,
           method: "GET",
-          path: "/v1/models",
+          path: options.modelListing?.path ?? "/v1/models",
           ...(protocol === "anthropic"
             ? {
                 query: {
@@ -129,6 +134,7 @@ export function createAdapter(
                 },
               }
             : {}),
+          ...(options.wire === "gemini" ? {query:{pageSize:"1000",...(cursor?{pageToken:cursor}:{})}} : {}),
           headers:
             protocol === "anthropic"
               ? { "anthropic-version": "2023-06-01" }
@@ -148,15 +154,16 @@ export function createAdapter(
         if (response.status < 200 || response.status >= 300)
           throw new StreamFailure(httpFailure(response, bytes, options.now()));
         const data = object(
-          parseEvent(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+          parseModelCatalog(bytes),
         );
-        if (!Array.isArray(data.data) || data.data.length > LIMITS.models)
+        const entries = options.modelListing?.format === 'ollama' || options.wire === 'gemini' ? data.models : data.data;
+        if (!Array.isArray(entries) || entries.length > LIMITS.models)
           throw protocolFailure(
             "Provider model listing exceeds its bound or has invalid data.",
           );
-        const models = data.data.map((value) => {
+        let models: ModelDescription[] = entries.map((value) => {
           const raw = object(value);
-          const id = string(raw.id, 256);
+          const id = string(options.modelListing?.format === 'ollama' ? raw.model ?? raw.name : options.wire === 'gemini' ? raw.name : raw.id, 256);
           if (!id)
             throw protocolFailure(
               "Provider returned an invalid model identifier.",
@@ -165,7 +172,7 @@ export function createAdapter(
             ? { ...structuredClone(catalog.get(id)!), raw }
             : {
                 id,
-                name: string(raw.display_name, 256) ?? id,
+                name: string(raw.display_name ?? raw.name, 256) ?? id,
                 protocol,
                 capabilities: structuredClone(unknownCapabilities),
                 pricing: null,
@@ -177,14 +184,33 @@ export function createAdapter(
                 raw,
               };
         });
+        // Optional enrichment must not make a compatible server's model list fail.
+        if (options.providerType && !signal?.aborted) {
+          let shared: JsonObject = {};
+          try {
+            if (options.providerType === 'llamacpp') shared = await metadataRequest(options, '/props', undefined, signal);
+            if (options.providerType === 'lmstudio') shared = await metadataRequest(options, '/api/v1/models', undefined, signal);
+          } catch { signal?.throwIfAborted(); }
+          const enriched: ModelDescription[] = [];
+          for (const [index, model] of models.entries()) {
+            let extra: JsonObject = options.providerType === 'llamacpp' && models.length === 1 ? shared : {};
+            if (options.providerType === 'lmstudio' && Array.isArray(shared.models)) extra = shared.models.find(value => value && typeof value === 'object' && !Array.isArray(value) && (value.key === model.id || value.id === model.id)) as JsonObject ?? {};
+            if (options.providerType === 'ollama' && index < 32) {
+              try { extra = await metadataRequest(options, '/api/show', {model:model.id}, signal); } catch { signal?.throwIfAborted(); }
+            }
+            const value = discoveredModel({...model,requestProfile:{...providerProfile(options.providerType),...model.requestProfile,...(options.wire?{wire:options.wire}:{})}}, options.providerType, extra); if (value) enriched.push(value);
+          }
+          models = enriched;
+        }
         // A slow metadata request must not replace a newer foreground outcome
         // (or a model probe that has already produced a newer observation).
         if (healthRevision === observedRevision) updateHealth(null, "models_probe");
-        const more = data.has_more === true;
+        if(options.wire)models=models.map(model=>({...model,requestProfile:{...providerProfile(options.providerType??''),...model.requestProfile,wire:options.wire!}}));
+        const more = data.has_more === true || typeof data.nextPageToken === 'string';
         // Only Anthropic documents a cursor; an OpenAI-compatible listing that
         // claims more pages is reported incomplete without a way to continue.
         const nextCursor =
-          more && protocol === "anthropic" ? string(data.last_id, 256) : null;
+          more && protocol === "anthropic" ? string(data.last_id, 256) : options.wire === "gemini" ? string(data.nextPageToken,256) : null;
         return { models, complete: !more, nextCursor };
       } catch (error) {
         signal?.throwIfAborted();
@@ -214,6 +240,12 @@ export function createAdapter(
       analyzeCompatibility(protocol, input, adapter.describeModel(input.modelId)),
     async countTokens(input, beforeDispatch) {
       const prepared = adapter.prepare(input);
+      if(options.wire==='gemini') {
+        await beforeDispatch?.();
+        const result=await metadataRequest(options,'/v1/gemini/count',{generateContentRequest:{...prepared.body,model:'models/'+input.modelId.replace(/^models\//,'')}},undefined,{model:input.modelId.replace(/^models\//,'')},beforeDispatch);
+        if(typeof result.totalTokens!=='number'||!Number.isSafeInteger(result.totalTokens)||result.totalTokens<0)throw protocolFailure('Invalid token count.');
+        return {tokens:result.totalTokens,source:'provider',reason:null};
+      }
       if (protocol !== "anthropic")
         return {
           tokens: null,
@@ -381,12 +413,14 @@ export function createAdapter(
       // unused or oversized caller-supplied attachment buffers are never cloned.
       const prepared = structuredClone(adapter.prepare(input));
       const identity = { requestId: input.requestId, modelId: input.modelId };
+      let activeRequestId=identity.requestId;
+      let wakeRetry:(()=>void)|undefined;
       let cancelled = false,
         dispatched = false,
         complete = false,
         claimed = false;
       const cancel = async (): Promise<HostCancellationResult> => {
-        cancelled = true;
+        cancelled = true;wakeRetry?.();
         if (!dispatched)
           return {
             requestId: identity.requestId,
@@ -399,14 +433,14 @@ export function createAdapter(
             outcome: "already_completed",
             externalEffect: "may_have_occurred",
           };
-        return options.host.cancel(identity.requestId);
+        return options.host.cancel(activeRequestId);
       };
       const events = {
         async *[Symbol.asyncIterator](): AsyncGenerator<ProviderEvent> {
           if (claimed)
             throw new Error("A provider stream has only one consumer.");
           claimed = true;
-          const normalizer = new Normalizer(protocol);
+          const normalizer = options.wire && options.wire !== "chat-completions" ? new NativeNormalizer(options.wire) : new Normalizer(protocol);
           let response: HostHttpResponse | null = null,
             stage: string | null = null,
             output = false;
@@ -455,16 +489,29 @@ export function createAdapter(
             await beforeDispatch?.();
             if (cancelled) throw protocolFailure("Cancelled before dispatch.");
             dispatched = true;
+            for(let attempt=0;;attempt++) {
             response = await options.host.startProviderHttp({
-              requestId: identity.requestId,
+              requestId: activeRequestId,
               binding: options.binding,
               method: "POST",
               path: prepared.path,
+              ...(prepared.query ? {query:prepared.query} : {}),
               headers: prepared.headers,
               credential: options.credential,
               bodyTransferId: stage,
-              timeout: { connectMs: 30000, idleMs: 30000, totalMs: 600000 },
+              timeout: { connectMs: 30000, idleMs: providerProfile(options.providerType ?? "").idleMs, totalMs: 600000 },
             }, beforeDispatch);
+              if(!options.providerType||attempt>=2||![429,503].includes(response.status))break;
+              const errorBytes=await collect(options,response,65536);
+              const failure=httpFailure(response,errorBytes,options.now());
+              const delay=failure.retryAfterMs??Math.min(1000*2**attempt,4000);
+              if(delay>10000)throw new StreamFailure(failure);
+              if(response.bodyTransferId)await options.host.releaseTransfer(options.nextId(),response.bodyTransferId);
+              response=null;
+              await new Promise<void>(resolve=>{const timer=setTimeout(()=>{wakeRetry=undefined;resolve();},delay);wakeRetry=()=>{clearTimeout(timer);wakeRetry=undefined;resolve();};});
+              if(cancelled)throw protocolFailure('Cancelled before retry.');
+              await beforeDispatch?.();activeRequestId=options.nextId();
+            }
             await options.host.releaseTransfer(options.nextId(), stage);
             stage = null;
             yield {
@@ -567,7 +614,7 @@ export function createAdapter(
                 .releaseTransfer(options.nextId(), response.bodyTransferId)
                 .catch(() => {});
             else if (dispatched)
-              await options.host.cancel(identity.requestId).catch(() => {});
+              await options.host.cancel(activeRequestId).catch(() => {});
             if (stage)
               await options.host
                 .releaseTransfer(options.nextId(), stage)
@@ -630,7 +677,7 @@ function asFailure(error: unknown): ProviderFailure {
     message:
       value?.code === "UNSUPPORTED"
         ? "Host transport capability is unavailable."
-        : "Provider transport failed or was interrupted.",
+        : "Could not reach the provider. Check the endpoint and that the server is running. In a browser, the endpoint must allow requests from this site.",
     status: null,
     providerCode: null,
     retryAfterMs: null,

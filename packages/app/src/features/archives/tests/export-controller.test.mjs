@@ -152,3 +152,23 @@ test("dispose from the busy subscriber dispatches no storage request", async () 
   await Promise.all([prepare, dispose]);
   assert.deepEqual(calls, []);
 });
+
+test("notification opt-in works during archive work without releasing its lock", async () => {
+  const gate = deferred();
+  const controller = createExportController({
+    storage: { async request(_id, operation) {
+      if (operation === "listArchiveJobs") return gate.promise;
+      throw new Error(`Unexpected operation: ${operation}`);
+    } },
+    host: { async capabilities() { return { notifications: { available: true, permission: "granted" } }; } },
+  });
+  const pending = controller.initialize();
+  assert.equal(controller.getSnapshot().busy, true);
+  await controller.enableNotifications();
+  assert.equal(controller.getSnapshot().notifications.optedIn, true);
+  assert.equal(controller.getSnapshot().busy, true);
+  gate.resolve(emptyJobs);
+  await pending;
+  assert.equal(controller.getSnapshot().busy, false);
+  await controller.dispose();
+});

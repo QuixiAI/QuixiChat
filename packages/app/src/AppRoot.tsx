@@ -1,10 +1,14 @@
+import { TEXT_FILE_MEDIA_TYPES } from "./features/attachments/text-files.ts";
+import { createAttachmentDocumentIndexer } from "./features/attachments/document-indexing.ts";
 import { AUDIO_MEDIA_TYPES, FILE_MEDIA_TYPES, IMAGE_MEDIA_TYPES } from "@quixi/providers";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFocusRecovery } from "./features/accessibility/useFocusRecovery.ts";
 import { CompatibilityAnnouncement } from "./features/accessibility/CompatibilityAnnouncement.tsx";
 import { createPreferenceController } from './features/preferences/controller.ts';
 import { PreferencesPanel } from './features/preferences/PreferencesPanel.tsx';
-import { ModelSwitcher } from './features/preferences/ModelSwitcher.tsx';
+import { ChatModelPicker } from './features/preferences/ChatModelPicker.tsx';
+import { Icon } from './features/shell/icons.tsx';
+import { groupThreads } from './features/shell/groups.ts';
 import { MessageTimestamp } from './features/preferences/MessageTimestamp.tsx';
 import { createStorageHealthController, createDoctorAuditController, createBlobHashAuditController } from './features/diagnostics/controller.ts';
 import { BlobHashAuditPanel } from './features/diagnostics/BlobHashAuditPanel.tsx';
@@ -92,6 +96,13 @@ import {
   createProviderSettingsController,
   ProviderSettingsPanel,
 } from "./features/providers/index.ts";
+
+/** Title shown in the workspace top bar for each shell section. */
+const SECTION_TITLES = {
+  library: "Library", imports: "Import history", providers: "Providers", exports: "Export history",
+  documents: "Documents", preferences: "Preferences", "storage-health": "Storage health",
+  semantic: "Semantic search", portability: "Portability",
+} as const;
 
 /** Streaming checkpoints retain individual canonical parts; join adjacent inline
  * text for presentation so transport fragmentation cannot break Markdown. */
@@ -342,9 +353,11 @@ export function AppRoot({
   const content = useMemo(() => createContentAccess(services), [services]);
   const conversationSearch = useMemo(() => createConversationSearchController(services), [services]);
   const selectedContent = useSyncExternalStore(conversationSearch.subscribe, conversationSearch.getSnapshot);
+  const fileIndexer = useMemo(() => createAttachmentDocumentIndexer(services), [services]);
+  const fileIndexState = useSyncExternalStore(fileIndexer.subscribe, fileIndexer.getSnapshot);
   const chat = useMemo(
-    () => createChatController(library, services),
-    [library, services],
+    () => createChatController(library, services, fileIndexer.enqueue),
+    [library, services, fileIndexer],
   );
   const state = useSyncExternalStore(library.subscribe, library.getSnapshot);
   const summaries = useMemo(() => createSummaryController(library, services), [library, services]);
@@ -396,9 +409,32 @@ export function AppRoot({
         : null,
     [services],
   );
+  const providerSetup = useSyncExternalStore(
+    settings?.subscribe ?? (() => () => {}),
+    settings?.getSnapshot ?? (() => null),
+  );
+  const [showSetup, setShowSetup] = useState(false);
+  const [documentReader, setDocumentReader] = useState(false);
+  const [libraryHome, setLibraryHome] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  useEffect(() => {
+    if (!navigationOpen) return;
+    document.querySelector<HTMLButtonElement>("#app-navigation .new-chat")?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setNavigationOpen(false); document.querySelector<HTMLButtonElement>(".navigation-toggle")?.focus(); }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [navigationOpen]);
   const [section, setSection] = useState<
-    "library" | "imports" | "providers" | "exports" | "documents" | "preferences" | "storage-health" | "semantic" | "portability"
-  >("library");
+    "library" | "imports" | "providers" | "exports" | "documents" | "preferences" | "storage-health" | "semantic" | "portability" | null
+  >(settings ? null : providers.length ? "library" : "providers");
+  useEffect(() => {
+    if (!providerSetup || providerSetup.loading) return;
+    // Resolve the landing page once, after saved credentials have reopened.
+    // Explicit navigation remains available even without a connection.
+    setSection(current => current ?? (providerSetup.connections.some(connection => connection.connected) ? "library" : "providers"));
+  }, [providerSetup]);
   const [searchMode, setSearchMode] = useState<"best" | "exact" | "semantic">("best");
   const [searchNotice, setSearchNotice] = useState<string | null>(null);
   /** Product §45 portability filter, served from the statuses the library analysis published. */
@@ -419,7 +455,8 @@ export function AppRoot({
     [temperature, setTemperature] = useState(""),
     [topP, setTopP] = useState(""),
     [stopSequences, setStopSequences] = useState(""),
-    [thinkingBudget, setThinkingBudget] = useState("");
+    [thinkingBudget, setThinkingBudget] = useState(""),
+    [reasoningEffort, setReasoningEffort] = useState<""|"low"|"medium"|"high">("");
   const [openingSearch, setOpeningSearch] = useState(false);
   const [selectionChanged, setSelectionChanged] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -468,6 +505,16 @@ export function AppRoot({
     };
   }, [settings, state.busy, counting]);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const messagesRef = useRef<HTMLElement>(null);
+  const followLatest = useRef(true);
+  const lastViewedThread = useRef<string | null>(null);
+  useEffect(() => {
+    const changed = lastViewedThread.current !== (state.thread?.thread.id ?? null);
+    lastViewedThread.current = state.thread?.thread.id ?? null;
+    if (changed) followLatest.current = true;
+    const area = messagesRef.current;
+    if (area && followLatest.current && !state.viewingOlder) area.scrollTop = area.scrollHeight;
+  }, [state.messages, state.thread?.thread.id, state.viewingOlder, libraryHome, section]);
   const workspaceRef = useRef<HTMLElement>(null);
   const workspaceStatusFocus = useFocusRecovery();
   const [workspaceStatusRevealed, setWorkspaceStatusRevealed] = useState(false);
@@ -480,6 +527,8 @@ export function AppRoot({
   const [openingArchive, setOpeningArchive] = useState(false);
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  const conversationDrafts = useRef(new Map<string, string>());
+  const draftThread = useRef<string | null>(null);
   /** An unsent message is draft text or a staged image. */
   const unsent = () =>
     draftRef.current.length > 0 || attachments.getSnapshot().items.length > 0;
@@ -538,6 +587,13 @@ export function AppRoot({
   const provider = primary
     ? providers.find(value => value.id === primary.provider)
     : providers.find(value => value.id === providerId) ?? providers[0];
+  const generationLabel = (providerId: string | null, modelId: string | null) => {
+    const connection = providers.find(value => value.id === providerId);
+    const savedCatalog = providerSetup?.connections.find(value => value.id === providerId);
+    const name = connection?.models.find(value => value.id === modelId)?.name
+      ?? [savedCatalog?.catalog.model, ...(savedCatalog?.catalog.additionalModels?.map(value => value.model) ?? [])].find(value => value?.id === modelId)?.name;
+    return `${connection?.label ?? savedCatalog?.label ?? providerId ?? "Unknown provider"} · ${name ?? modelId ?? "Unknown model"}`;
+  };
   const model = primary
     ? provider?.models.find(value => value.id === primary.model)
     : provider?.models.find(value => value.id === modelId) ?? provider?.models[0];
@@ -606,6 +662,7 @@ export function AppRoot({
     thinkingProblem === null;
   const generationSettings: GenerationSettings = {
     maxOutputTokens: outputTokens,
+    ...(capabilities?.parameters.includes("reasoningEffort") && reasoningEffort ? {reasoningEffort} : {}),
     ...(thinkingEnabled && thinkingProblem === null ? { thinkingBudgetTokens: thinkingValue } : {}),
     ...(supportsTemperature && temperatureSetting.value !== undefined
       ? { temperature: temperatureSetting.value }
@@ -622,7 +679,7 @@ export function AppRoot({
   promptScopeRef.current = promptScope; promptAdapterRef.current = provider?.adapter;
   useEffect(() => { setPromptCount(null); }, [promptScope, provider?.adapter]);
   useEffect(() => {
-    void library.initialize();
+    void library.initialize().then(() => fileIndexer.start());
     void settings?.initialize();
     void semantic.initialize();
     void onboarding.initialize();
@@ -640,6 +697,7 @@ export function AppRoot({
         exports.dispose(),
         restore?.dispose(),
         documents.dispose(),
+        fileIndexer.dispose(),
         storageHealth.dispose(),
         diagnostics.dispose(),
         doctorAudit.dispose(),
@@ -655,20 +713,51 @@ export function AppRoot({
     setSwitchReviewed(null);
   }, [provider?.id, model?.id, state.thread?.context.id]);
   useEffect(() => {
-    setDraft("");
+    const previous = draftThread.current;
+    if (previous) {
+      if (draftRef.current) conversationDrafts.current.set(previous, draftRef.current);
+      else conversationDrafts.current.delete(previous);
+    }
+    draftThread.current = state.thread?.thread.id ?? null;
+    setDraft(draftThread.current ? conversationDrafts.current.get(draftThread.current) ?? "" : "");
     setQuoteNotice(null);
     setPromptCount(null);
     void attachments.clear();
   }, [state.thread?.thread.id, attachments]);
+  const canLeaveConversation = () => {
+    if (library.getSnapshot().busy || library.getSnapshot().pendingMutation) {
+      setSessionError("Wait for the current response or stop it before changing conversations.");
+      return false;
+    }
+    if (attachments.getSnapshot().items.length || attachments.getSnapshot().busy) {
+      setSessionError("Send or remove your attached files before changing conversations. Your message is still here.");
+      return false;
+    }
+    setSessionError(null);
+    return true;
+  };
+  const startConversation = async () => {
+    if (!canLeaveConversation()) return;
+    await library.create();
+    focusComposer();
+  };
   const open = (threadId: string, leaf: string | null = null) => {
     if (openingArchive || selectionChanged) return;
+    if (threadId !== state.thread?.thread.id && !canLeaveConversation()) return;
     conversationSearch.clear();
+    setShowSetup(false);
+    setLibraryHome(false);
+    setNavigationOpen(false);
     setSection("library");
     void library.open(threadId, leaf);
   };
   const openImportedThread = (threadId: string) => {
     if (openingArchive || selectionChanged) return;
+    if (threadId !== state.thread?.thread.id && !canLeaveConversation()) return;
     conversationSearch.clear();
+    setShowSetup(false);
+    setLibraryHome(false);
+    setNavigationOpen(false);
     setSection("library");
     void library.open(threadId).then(() => requestAnimationFrame(() => {
       const heading = conversationHeadingRef.current;
@@ -720,6 +809,9 @@ export function AppRoot({
       return;
     }
     setOpeningSearch(true);
+    setLibraryHome(false);
+    setShowSetup(false);
+    setNavigationOpen(false);
     setSection('library');
     try {
       await library.open(focus.threadId, focus.messageId);
@@ -771,10 +863,10 @@ export function AppRoot({
       if (library.getSnapshot().thread?.thread.id === threadId) setDraft((current) => (current === value ? "" : current));
     }
   };
-  const imagesSupported = capabilities?.images === "supported" && capabilities.inputModalities.includes("image");
-  const fileMediaTypes = capabilities?.files === "supported" && capabilities.inputModalities.includes("file")
-    ? (capabilities.fileMediaTypes ?? []).filter(type => FILE_MEDIA_TYPES.includes(type)) : [];
-  const audioMediaTypes = capabilities?.inputModalities.includes("audio")
+  const imagesSupported = !provider || capabilities?.images === "supported" && capabilities.inputModalities.includes("image");
+  const fileMediaTypes = [...TEXT_FILE_MEDIA_TYPES, ...(!provider ? FILE_MEDIA_TYPES : capabilities?.files === "supported" && capabilities.inputModalities.includes("file")
+    ? (capabilities.fileMediaTypes ?? []).filter(type => FILE_MEDIA_TYPES.includes(type)) : [])];
+  const audioMediaTypes = !provider ? [...AUDIO_MEDIA_TYPES] : capabilities?.inputModalities.includes("audio")
     ? (capabilities.audioMediaTypes ?? []).filter(type => AUDIO_MEDIA_TYPES.includes(type)) : [];
   const attachmentMediaTypes = [...(imagesSupported ? IMAGE_MEDIA_TYPES : []), ...fileMediaTypes, ...audioMediaTypes];
   useEffect(() => { attachments.cancelPending(); }, [attachments, provider?.adapter, model?.id]);
@@ -1074,7 +1166,7 @@ export function AppRoot({
     setRoutingProfile({ ...current, ...patch });
   };
   const selectPrimary = (provider: string, model: string) => {
-    if (primary) patchRoutingProfile({ primary: { provider, model },
+    if (state.thread) patchRoutingProfile({ primary: { provider, model },
       candidates: (routingProfile?.candidates ?? []).filter(value => value.provider !== provider || value.model !== model) });
     else { setProviderId(provider); setModelId(model); }
   };
@@ -1225,7 +1317,7 @@ export function AppRoot({
       }, 0);
   };
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-navigation-open={navigationOpen}>
       <a
         className="skip-link"
         href="#workspace"
@@ -1236,68 +1328,46 @@ export function AppRoot({
       >
         Skip to conversation
       </a>
-      <aside className="sidebar" aria-label="Conversation library">
-        <a className="brand" href="/" aria-label="Quixi home">
-          Quixi<span>Your history. Your choice.</span>
+      <aside id="app-navigation" className="sidebar" aria-label="Conversation library">
+        <a className="brand" href="/" aria-label="Quixi home" onClick={event => {
+          event.preventDefault();
+          setLibraryHome(true); setShowSetup(false); setSection("library"); setNavigationOpen(false);
+        }}>
+          <span className="brand-mark" aria-hidden="true"><Icon name="chat" /></span>
+          <span className="brand-text">Quixi<span>Sovereign chat.</span></span>
         </a>
         <button
-          className="primary"
+          className="new-chat"
           disabled={state.loading || state.pendingMutation || openingArchive || selectionChanged}
           onClick={() => {
+            setShowSetup(false);
+            setLibraryHome(false);
+            setNavigationOpen(false);
             setSection("library");
-            void library.create().then(focusComposer);
+            void startConversation();
           }}
         >
+          <Icon name="plus" />
           New conversation
         </button>
-        <nav aria-label="Workspace">
-          <button
-            aria-current={section === "preferences" ? "page" : undefined}
-            onClick={() => { setSection("preferences"); void preferences.refresh(); void aliases.refresh(); }}
-          >Preferences</button>
-          <button aria-current={section === 'storage-health' ? 'page' : undefined} onClick={() => { setSection('storage-health'); void onboarding.refresh(); }}>Storage health</button>
-          <button aria-current={section === 'portability' ? 'page' : undefined} onClick={() => setSection('portability')}>Portability</button>
-          <button aria-current={section === 'semantic' ? 'page' : undefined} onClick={() => { setSection('semantic'); void semantic.refresh(); }}>Semantic search</button>
-          <button
-            aria-current={section === "library" ? "page" : undefined}
-            onClick={() => setSection("library")}
-          >
-            Library
-          </button>
-          <button
-            aria-current={section === "imports" ? "page" : undefined}
-            onClick={() => setSection("imports")}
-          >
-            Import history
-          </button>
-          <button
-            aria-current={section === "providers" ? "page" : undefined}
-            onClick={() => setSection("providers")}
-          >
-            Providers
-          </button>
-          <button
-            aria-current={section === 'documents' ? 'page' : undefined}
-            onClick={() => { setSection('documents'); void documents.refresh(); }}
-          >Documents</button>
-          <button
-            aria-current={section === "exports" ? "page" : undefined}
-            onClick={() => setSection("exports")}
-          >
-            Export history
-          </button>
+        <nav aria-label="Workspace" className="rail-nav" onClick={() => setNavigationOpen(false)}>
+          <button aria-current={section === "library" && libraryHome ? "page" : undefined} onClick={() => { setLibraryHome(true); setShowSetup(false); setSection("library"); }}><Icon name="search" />Library</button>
         </nav>
+        <details className="sidebar-filters"><summary>Filter chats</summary>
         <form
+          className="filter-form"
           onSubmit={(event) => {
             event.preventDefault();
             void library.filter(state.archived, filter);
           }}
         >
-          <label>
-            Filter titles
+          <label className="filter-field">
+            <span className="visually-hidden">Filter titles</span>
+            <Icon name="search" />
             <input
               value={filter}
               maxLength={512}
+              placeholder="Filter conversations"
               onChange={(event) => setFilter(event.target.value)}
             />
           </label>
@@ -1313,41 +1383,51 @@ export function AppRoot({
           />{" "}
           Archived conversations
         </label>
+        </details>
+        <div className="sidebar-conversations">
         {state.libraryDirty && (
           <button onClick={() => void library.refresh()}>
             Refresh library
           </button>
         )}
-        <ul className="thread-list">
-          {state.library.items.map((thread) => (
-            <li key={thread.threadId}>
-              <button
-                disabled={openingArchive || selectionChanged}
-                aria-current={
-                  state.thread?.thread.id === thread.threadId
-                    ? "true"
-                    : undefined
-                }
-                onClick={() => open(thread.threadId)}
-              >
-                <span>
-                  {thread.pinned ? "★ " : ""}
-                  {thread.title || "Untitled conversation"}
-                  {thread.titleTruncated ? "…" : ""}
-                </span>
-                <small>
-                  {thread.tags.join(" · ")}
-                  {thread.tagsTruncated ? " …" : ""}
-                </small>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {groupThreads(state.library.items, Date.now()).map((group) => (
+          <div className="thread-group" key={group.label}>
+            <h3>{group.label}</h3>
+            <ul className="thread-list">
+              {group.items.map((thread) => (
+                <li key={thread.threadId}>
+                  <button
+                    disabled={openingArchive || selectionChanged}
+                    aria-current={
+                      section === "library" && !libraryHome && state.thread?.thread.id === thread.threadId
+                        ? "true"
+                        : undefined
+                    }
+                    onClick={() => open(thread.threadId)}
+                  >
+                    <Icon name="chat" />
+                    <span className="thread-text">
+                      <span>
+                        {thread.pinned ? "★ " : ""}
+                        {thread.title || "Untitled conversation"}
+                        {thread.titleTruncated ? "…" : ""}
+                      </span>
+                      <small>
+                        {thread.tags.join(" · ")}
+                        {thread.tagsTruncated ? " …" : ""}
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
         {!state.loading && !state.library.items.length && (
           <p className="muted">No conversations in this view.</p>
         )}
-        <div className="actions">
-          <button onClick={() => void library.previousLibrary()}>
+        {(state.libraryHasPrevious || state.library.nextCursor) && <div className="actions">
+          <button disabled={!state.libraryHasPrevious} onClick={() => void library.previousLibrary()}>
             Previous
           </button>
           <button
@@ -1356,18 +1436,33 @@ export function AppRoot({
           >
             Next
           </button>
+        </div>}
         </div>
-        <p className="local-note">
-          History stays on this device. Sending shares the selected branch with
-          your chosen provider.
-        </p>
+        <nav aria-label="Settings and data" className="rail-nav sidebar-settings" onClick={() => setNavigationOpen(false)}>
+          <button aria-current={section === "imports" ? "page" : undefined} onClick={() => setSection("imports")}><Icon name="upload" />Import history</button>
+          <button aria-current={section === "providers" ? "page" : undefined} onClick={() => setSection("providers")}><Icon name="plug" />Providers</button>
+          <button aria-current={section === "exports" ? "page" : undefined} onClick={() => setSection("exports")}><Icon name="download" />Export history</button>
+          <button aria-current={section === "preferences" ? "page" : undefined} onClick={() => { setSection("preferences"); void preferences.refresh(); void aliases.refresh(); }}><Icon name="sliders" />Preferences</button>
+        </nav>
       </aside>
       <main
         id="workspace"
         className="workspace"
+        data-chat={section === "library" && !!state.thread && !libraryHome && !(showSetup && onboardingState.completedAt === null)}
         tabIndex={-1}
         ref={workspaceRef}
       >
+        <div className="topbar">
+          <button className="navigation-toggle" aria-controls="app-navigation" aria-expanded={navigationOpen} onClick={() => setNavigationOpen(!navigationOpen)}>{navigationOpen ? "Close menu" : "Menu"}</button>
+          <span className="topbar-title">{section === "library" && state.thread && !libraryHome && !(showSetup && onboardingState.completedAt === null) ? "Conversation" : section === "documents" && documentReader ? "File" : section ? SECTION_TITLES[section] : "Loading…"}</span>
+        </div>
+        {onboardingState.loaded && onboardingState.completedAt === null && section !== "providers" && (section !== "library" || (state.thread && !showSetup)) && (
+          <div className="onboarding-return" aria-label="Setup navigation">
+            <button onClick={() => { setShowSetup(true); setSection("library"); }}>← Back to setup</button>
+            <button disabled={onboardingState.busy} onClick={() => void onboarding.complete()}>Finish setup</button>
+            {onboardingState.error && <p role="alert">{onboardingState.error}</p>}
+          </div>
+        )}
         <section aria-label="Workspace status" ref={workspaceStatusFocus.rootRef} onFocusCapture={event => {
           workspaceStatusFocus.onFocusCapture(event);
           // Keep the revealed destination in flow after blur, so a pointer
@@ -1375,8 +1470,8 @@ export function AppRoot({
           if (event.target === workspaceStatusFocus.anchorRef.current) setWorkspaceStatusRevealed(true);
         }}>
           <h2 ref={workspaceStatusFocus.anchorRef} tabIndex={-1} className={workspaceStatusRevealed ? "focus-anchor" : "visually-hidden focus-anchor"}>Workspace status</h2>
-        {services.startupNotice && (
-          <p role="status">{services.startupNotice}</p>
+        {services.startupNotice && section === "providers" && (
+          <details className="connection-details"><summary>Connection details</summary><p>{services.startupNotice}</p></details>
         )}
         {selectionChanged && (
           <div role="status">
@@ -1416,21 +1511,28 @@ export function AppRoot({
         {state.loading && <p role="status">Opening your library…</p>}
         </section>
         {section === "preferences" && <>
-          <PreferencesPanel controller={preferences} snapshot={preference} onboarding={{ completedAt: onboardingState.completedAt ?? null, busy: onboardingState.busy, showAgain: async () => { await onboarding.reset(); setSection("library"); } }} />
-          <RoutingAliasesPanel controller={aliases} snapshot={aliasState} providers={providers} />
+          <PreferencesPanel controller={preferences} snapshot={preference} onboarding={{ completedAt: onboardingState.completedAt ?? null, busy: onboardingState.busy, showAgain: async () => { if (onboardingState.completedAt !== null) await onboarding.reset(); setShowSetup(true); setSection("library"); } }} />
+          <details className="settings-disclosure advanced-tools"><summary>Advanced tools</summary>
+                <details className="settings-disclosure"><summary>Files & indexing</summary><div className="actions">
+                  <button onClick={() => { setDocumentReader(false); setSection("documents"); void documents.refresh(); }}>Document ingestion</button>
+                  <button onClick={() => { setSection("semantic"); void semantic.refresh(); }}>Search indexing</button>
+                </div></details>
+                <div className="actions"><button onClick={() => setSection("portability")}>Conversation portability</button><button onClick={() => { setSection("storage-health"); void onboarding.refresh(); }}>Storage health</button></div>
+              </details>
+              {(providers.length > 0 || aliasState.value.aliases.length > 0) && <details className="settings-disclosure"><summary>Saved routing presets</summary><RoutingAliasesPanel controller={aliases} snapshot={aliasState} providers={providers} /></details>}
         </>}
-        {section === 'documents' && <DocumentPanel controller={documents} workspaceId={state.workspaceId} />}
+        {section === 'documents' && <DocumentPanel reader={documentReader} onBack={() => setSection("library")} content={content} controller={documents} workspaceId={state.workspaceId} />}
         {section === 'storage-health' && <>
-          <section aria-label="Storage" className="storage-section"><h2>Storage</h2>
+          <section aria-label="Storage" className="storage-section page-card"><h1>Storage &amp; backups</h1>
             <StorageStatus status={onboardingState.storage} busy={onboardingState.busy} onRequestPersistence={() => void onboarding.requestPersistentStorage()} onExportBackup={() => setSection("exports")} notice={onboardingState.notice} />
           </section>
-          <DiagnosticsPanel controller={diagnostics} semantic={semantic} semanticState={semanticState} disabled={selectionChanged} />
-          <StorageHealthPanel controller={storageHealth} cleanup={cleanup} disabled={selectionChanged} />
-          <DoctorAuditPanel controller={doctorAudit} disabled={selectionChanged} />
-          <BlobHashAuditPanel controller={hashAudit} disabled={selectionChanged} />
+          <details className="settings-disclosure"><summary>Diagnostics &amp; repair</summary><DiagnosticsPanel controller={diagnostics} semantic={semantic} semanticState={semanticState} disabled={selectionChanged} /></details>
+          <details className="settings-disclosure"><summary>Check stored files</summary><StorageHealthPanel controller={storageHealth} cleanup={cleanup} disabled={selectionChanged} /></details>
+          <details className="settings-disclosure"><summary>Check conversation records</summary><DoctorAuditPanel controller={doctorAudit} disabled={selectionChanged} /></details>
+          <details className="settings-disclosure"><summary>Verify file contents</summary><BlobHashAuditPanel controller={hashAudit} disabled={selectionChanged} /></details>
         </>}
         {section === 'semantic' && <SemanticPanel controller={semantic} snapshot={semanticState} />}
-        {section === 'portability' && <MigrationPanel controller={migration} targets={providers.flatMap((candidate) => candidate.models.map((item) => ({ key: `${candidate.id}|${item.id}`, label: `${candidate.label} · ${item.name}` })))} onOpen={threadId => { setSection('library'); void library.open(threadId); }} disabled={selectionChanged} />}
+        {section === 'portability' && <MigrationPanel controller={migration} targets={providers.flatMap((candidate) => candidate.models.map((item) => ({ key: `${candidate.id}|${item.id}`, label: `${candidate.label} · ${item.name}` })))} onProviders={() => setSection("providers")} onOpen={threadId => open(threadId)} disabled={selectionChanged} />}
         {section === "imports" && state.workspaceId && (
           <ImportPanel
             storage={services.storage}
@@ -1447,7 +1549,7 @@ export function AppRoot({
         </>}
         {section === "providers" &&
           (settings ? (
-            <ProviderSettingsPanel controller={settings} />
+            <ProviderSettingsPanel controller={settings} onImport={() => setSection("imports")} />
           ) : (
             <>
               <h1>Providers</h1>
@@ -1456,7 +1558,8 @@ export function AppRoot({
           ))}
         {section === "library" && (
           <>
-            <form
+            {(libraryHome || !state.thread) && onboardingState.completedAt !== null && <h1 className="library-heading">Search your history</h1>}
+            {(libraryHome || !state.thread) && (onboardingState.completedAt !== null || (state.thread && !showSetup)) && <form
               className="search"
               role="search"
               onSubmit={(event) => {
@@ -1464,15 +1567,26 @@ export function AppRoot({
                 void runSearch(null);
               }}
             >
-              {/* Mode precedes the query so the qualified keyboard path from the
-                  field to the first result (Search → Close results → hit) is unchanged. */}
-              <label htmlFor="search-mode">Search mode</label>
+              <label className="search-field">
+                <span className="visually-hidden">Search your history</span>
+                <Icon name="search" />
+                <input
+                  ref={searchRef}
+                  value={query}
+                  maxLength={4096}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Find a conversation or document"
+                />
+              </label>
+              <button className="primary">Search</button>
+              <details className="search-options"><summary>Filters{searchPortability || searchMode !== "best" ? " · active" : ""}</summary><div className="search-options-fields">
+              <label htmlFor="search-mode" >Search mode</label>
               <select id="search-mode" value={searchMode} onChange={(event) => setSearchMode(event.target.value as typeof searchMode)}>
                 <option value="best">Best</option>
                 <option value="exact">Exact</option>
                 <option value="semantic">Semantic</option>
               </select>
-              <label htmlFor="search-portability">Portability filter</label>
+              <label htmlFor="search-portability" >Portability filter</label>
               <select id="search-portability" value={searchPortability} onChange={(event) => setSearchPortability(event.target.value as typeof searchPortability)}>
                 <option value="">Any portability</option>
                 <option value="fully_portable">Fully portable</option>
@@ -1487,20 +1601,10 @@ export function AppRoot({
                     : "No conversation has a portability status yet: run Analyse the library under Portability first."}
                 </span>
               )}
-              <label>
-                Search your history
-                <input
-                  ref={searchRef}
-                  value={query}
-                  maxLength={4096}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Find a conversation or document"
-                />
-              </label>
-              <button>Search</button>
-            </form>
-            {searchNotice && <p role="status" className="search-notice">{searchNotice}</p>}
-            {state.search && (
+              </div></details>
+            </form>}
+            {(libraryHome || !state.thread) && searchNotice && <p role="status" className="search-notice">{searchNotice}</p>}
+            {(libraryHome || !state.thread) && state.search && (
               <section aria-label="Search results" className="search-results">
                 <div className="actions">
                   <h2>Search results</h2>
@@ -1513,17 +1617,7 @@ export function AppRoot({
                     Close results
                   </button>
                 </div>
-                <p data-testid="search-mode-used">
-                  {state.search.modeUsed === "hybrid"
-                    ? "Text and semantic matches"
-                    : state.search.modeUsed === "semantic"
-                      ? "Semantic matches"
-                      : state.search.modeUsed === "best_lexical"
-                        ? `Text matches · semantic search is unavailable${state.search.index.semantic.reason ? `: ${state.search.index.semantic.reason}` : ""}`
-                        : "Text matches"}{" "}
-                  · {state.search.index.pendingSources} sources awaiting
-                  indexing
-                </p>
+                {state.search.index.pendingSources > 0 && <p role="status">Still indexing {state.search.index.pendingSources} items. More results may appear.</p>}
                 {state.search.items.length === 0 && (
                   <p className="search-empty" data-testid="search-empty">
                     No matches. Try fewer or different words, use quotes for an exact phrase, or check that indexing has finished.
@@ -1534,7 +1628,7 @@ export function AppRoot({
                     <button
                       disabled={openingSearch || selectedContent.busy || (!hit.threadId && !hit.documentId)}
                       onClick={() => {
-                        if (hit.documentId) { conversationSearch.clear(); setSection('documents'); void documents.openHit(hit); }
+                        if (hit.documentId) { conversationSearch.clear(); setDocumentReader(true); setSection('documents'); void documents.refresh().then(() => documents.openHit(hit)); }
                         else if (hit.threadId) void openConversationHit(hit);
                       }}
                     >
@@ -1545,7 +1639,6 @@ export function AppRoot({
                     {hit.position.page !== null && <small> · Page {hit.position.page}</small>}
                   </article>
                 ))}
-                {!state.search.items.length && <p>No indexed matches.</p>}
                 {state.search.nextCursor && (
                   <button
                     onClick={() => void runSearch(state.search!.nextCursor)}
@@ -1557,37 +1650,19 @@ export function AppRoot({
             )}
             {(selectedContent.busy || openingSearch) && <p role="status">Opening the matching message content…</p>}
             {selectedContent.error && <p role="alert">{selectedContent.error}</p>}
-            {!state.thread && !state.loading && onboardingState.loaded && onboardingState.completedAt === null && (
+            {(!state.thread || showSetup || libraryHome) && !state.loading && onboardingState.loaded && onboardingState.completedAt === null && (
               <OnboardingPanel controller={onboarding} snapshot={onboardingState} semantic={semantic} semanticState={semanticState}
-                providersConfigured={services.providerSettings?.connections.length ?? providers.length}
+                providersConfigured={providers.length}
+                providersAvailable={providerSetup ? (providerSetup.loading ? null : providerSetup.connections.some(connection => connection.capability.available)) : providers.length > 0}
+                hasHistory={state.library.items.length > 0}
                 navigate={{ imports: () => setSection("imports"), exports: () => setSection("exports"), providers: () => setSection("providers"), semantic: () => setSection("semantic"), extension: () => setSection("imports") }} />
             )}
-            {!state.thread && !state.loading && (
-              <section className="welcome">
-                <p className="eyebrow">A home for your conversations</p>
-                <h1>Pick up where you left off.</h1>
-                <p>
-                  Import your history, find an old idea, or start a conversation
-                  with a provider of your choice.
-                </p>
-                <div className="actions">
-                  <button
-                    className="primary"
-                    disabled={openingArchive || selectionChanged}
-                    onClick={() => void library.create()}
-                  >
-                    Start a conversation
-                  </button>
-                  <button onClick={() => setSection("imports")}>
-                    Import history
-                  </button>
-                </div>
-              </section>
-            )}
-            {state.thread && (
+            {state.thread && !libraryHome && !(showSetup && onboardingState.completedAt === null) && (
               <>
                 <header className="conversation-header">
                   <h1 ref={conversationHeadingRef} data-thread-id={state.thread.thread.id} tabIndex={-1} className="focus-anchor">{state.thread.state.title || "Untitled conversation"}</h1>
+                  <details className="conversation-menu"><summary>Chat details</summary>
+                  <details className="conversation-info"><summary>Conversation information</summary>
                   <p className="muted conversation-usage">
                     {describeThreadUsage(state.thread.usage)}
                   </p>
@@ -1616,36 +1691,36 @@ export function AppRoot({
                       ))}
                     </ul>
                   )}
+                  </details>
                   <ThreadDetails
                     key={state.thread.thread.id}
                     library={library}
                     state={state}
                   />
+                  {state.messages.length > 0 && <div className="actions conversation-navigation">
+                    <button onClick={() => { conversationSearch.clear(); void library.latest(); }}>Latest messages</button>
+                    <button onClick={() => void library.branches(null)}>Show starting branches</button>
+                  </div>}
+                  </details>
                 </header>
                 {!openingSearch && selectedContent.focus && selectedContent.focus.threadId === state.thread.thread.id && state.messages.some(item => item.message.id === selectedContent.focus!.messageId) &&
                   <ConversationSearchFocus focus={selectedContent.focus} access={content} onClose={() => { conversationSearch.clear(); searchRef.current?.focus(); }} />}
-                <div className="actions">
-                  <button
-                    disabled={!state.older}
-                    onClick={() => { conversationSearch.clear(); void library.older(); }}
-                  >
-                    Older messages
-                  </button>
-                  <button onClick={() => { conversationSearch.clear(); void library.latest(); }}>
-                    Latest messages
-                  </button>
-                  <button onClick={() => void library.branches(null)}>
-                    Show starting branches
-                  </button>
-                </div>
+                {(state.older || state.viewingOlder) && <div className="actions conversation-navigation">
+                  {state.older && <button onClick={() => { conversationSearch.clear(); void library.older(); }}>Older messages</button>}
+                  {state.viewingOlder && <button onClick={() => { conversationSearch.clear(); void library.latest(); }}>Latest messages</button>}
+                </div>}
                 <section
                   aria-label="Conversation messages"
                   className="messages"
+                  ref={messagesRef}
+                  onScroll={event => { const area = event.currentTarget; followLatest.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80; }}
                   aria-busy={state.busy}
                 >
                   {state.messages.length === 0 && !state.busy && (
                     <p className="messages-empty muted" data-testid="messages-empty">
-                      No messages yet. Write the first message below; it is saved on this device as soon as you send it.
+                      {state.thread.thread.importSourceId && state.branches.items.length > 0
+                        ? "This import has saved messages but no selected reading branch. Choose a starting branch below to read them."
+                        : "What would you like to talk about?"}
                     </p>
                   )}
                   {state.messages.map((item, messageIndex) => (
@@ -1655,6 +1730,9 @@ export function AppRoot({
                       data-message-id={item.message.id}
                       aria-label={`${item.message.role === "user" ? "You" : item.message.role === "assistant" ? "Assistant" : item.message.role}, message ${messageIndex + 1} on this page`}
                     >
+                      {item.message.role === "assistant" && (
+                        <span className="message-avatar" aria-hidden="true"><Icon name="sparkles" /></span>
+                      )}
                       <header>
                         <strong>
                           {item.message.role === "user"
@@ -1665,8 +1743,8 @@ export function AppRoot({
                         </strong>
                         {item.generation && (
                           <small>
-                            {preference.value.showModelBadges && <><span className="model-badge">{item.generation.provider ?? "Unknown provider"} · {item.generation.model ?? "Unknown model"}</span>{" · "}</>}
-                            {item.generation.status}
+                            {preference.value.showModelBadges && <><span className="model-badge">{generationLabel(item.generation.provider, item.generation.model)}</span>{item.generation.status !== "complete" && " · "}</>}
+                            {item.generation.status !== "complete" && item.generation.status}
                           </small>
                         )}
                         {preference.value.showTimestamps && <MessageTimestamp message={item.message} />}
@@ -1685,6 +1763,28 @@ export function AppRoot({
                           />
                         ),
                       )}
+                      {!item.parts.length && (
+                        <p>
+                          {item.message.sealed
+                            ? "No displayable content."
+                            : "Waiting for response…"}
+                        </p>
+                      )}
+                      <div className="actions message-actions">
+                        <button
+                          aria-label={`Quote in reply — ${item.message.role === "user" ? "You" : item.message.role === "assistant" ? "Assistant" : item.message.role}, message ${messageIndex + 1} on this page`}
+                          type="button"
+                          disabled={!item.message.sealed || openingSearch}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={(event) =>
+                            quote(item, event.currentTarget.closest("article"))
+                          }
+                        >
+                          Quote in reply
+                        </button>
+                        <details className="message-more"><summary>More actions</summary><div className="message-more-actions">                      {item.generation && (
+                        <details className="attempt-usage"><summary>Response details</summary><p>{describeAttemptUsage(item.generation)}</p></details>
+                      )}
                       {item.parts.some(internalProvenance) && (
                         <details>
                           <summary>Response source records</summary>
@@ -1697,18 +1797,7 @@ export function AppRoot({
                           ))}
                         </details>
                       )}
-                      {!item.parts.length && (
-                        <p>
-                          {item.message.sealed
-                            ? "No displayable content."
-                            : "Waiting for response…"}
-                        </p>
-                      )}
-                      {item.generation && (
-                        <p className="muted attempt-usage">
-                          {describeAttemptUsage(item.generation)}
-                        </p>
-                      )}
+
                       {item.message.role === "user" &&
                         item.message.sealed &&
                         !item.nextParts &&
@@ -1738,18 +1827,6 @@ export function AppRoot({
                             contextLabel={`${item.message.role === "user" ? "You" : item.message.role}, message ${messageIndex + 1} on this page`}
                           />
                         )}
-                      <div className="actions message-actions">
-                        <button
-                          aria-label={`Quote in reply — ${item.message.role === "user" ? "You" : item.message.role === "assistant" ? "Assistant" : item.message.role}, message ${messageIndex + 1} on this page`}
-                          type="button"
-                          disabled={!item.message.sealed || openingSearch}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={(event) =>
-                            quote(item, event.currentTarget.closest("article"))
-                          }
-                        >
-                          Quote in reply
-                        </button>
                         <button
                           aria-label={`First parts — ${item.message.role === "user" ? "You" : item.message.role === "assistant" ? "Assistant" : item.message.role}, message ${messageIndex + 1} on this page`}
                           onClick={() => {
@@ -1832,11 +1909,12 @@ export function AppRoot({
                             Generate another response
                           </button>
                         )}
+                        </div></details>
                       </div>
                     </article>
                   ))}
                 </section>
-                <section className="branches" aria-label="Branch choices">
+                {state.branches.items.length > 0 && <section className="branches" aria-label="Branch choices">
                   <h2>
                     {state.branchParent
                       ? "Branch continuations"
@@ -1855,9 +1933,6 @@ export function AppRoot({
                       · {branch.id.slice(0, 8)}
                     </button>
                   ))}
-                  {!state.branches.items.length && (
-                    <p className="muted">No further branches here.</p>
-                  )}
                   {state.branches.nextCursor && (
                     <button
                       onClick={() =>
@@ -1870,7 +1945,7 @@ export function AppRoot({
                       More branches
                     </button>
                   )}
-                </section>
+                </section>}
                 <form
                   className={dropping ? "composer dropping" : "composer"}
                   data-layout={preference.value.composerLayout}
@@ -1904,34 +1979,231 @@ export function AppRoot({
                     );
                   }}
                 >
-                  <div className="composer-options">
-                    <label>
-                      Provider
-                      <select
-                        aria-label="Provider"
-                        value={provider?.id ?? ""}
-                        onChange={(event) => {
-                          const next = providers.find(value => value.id === event.target.value);
-                          if (next?.models[0]) selectPrimary(next.id, next.models[0].id);
-                        }}
-                        disabled={state.busy || state.pendingMutation || routingSaving}
+                  {(providers.length > 0 || primary) && <div className="composer-options">
+                    <ChatModelPicker providers={providers} providerId={provider?.id ?? primary?.provider ?? ""}
+                      modelId={model?.id ?? primary?.model ?? ""} list={preference.value.modelSwitcherStyle === "list"}
+                      disabled={state.busy || state.pendingMutation || routingSaving} onSelect={selectPrimary} />
+                    <button type="button" className="manage-connections" onClick={() => setSection("providers")}>Connect a provider</button>
+                  </div>}
+                  {provider && connectionHealth.blocksSending && (
+                    <p
+                      className="connection-health"
+                      data-health={connectionHealth.status}
+                    >
+                      <strong>{provider.label}:</strong>{" "}
+                      {connectionHealth.label}
+                      {connectionHealth.detail && ` · ${connectionHealth.detail}`}
+                      {connectionHealth.status === "authentication_expired" && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            onClick={() => setSection("providers")}
+                          >
+                            Open Providers
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  )}
+                  {routeSummary && (routingProfile?.candidates.length || route?.chosen?.requested.provider !== provider?.id) && (
+                    <p className="muted route-plan">{routeSummary}</p>
+                  )}
+                  {switching && target && targetModel && origin && (
+                    <section
+                      className="switch-report"
+                      aria-label="Compatibility report"
+                    >
+                      <CompatibilityAnnouncement
+                        scope={`${state.thread!.thread.id}:${state.thread!.context.id}:${state.leaf}:${target.id}:${targetModel.id}`}
+                        outcome={inspection ? `Last completed compatibility check for ${target.label} · ${targetModel.name}: ${!inspection.report.sendable || (switchContext?.overRoomBy ?? 0) > 0 ? "sending blocked" : consequential ? "review required before sending" : "compatible"}.${inspection.report.blocked.length ? " Unsupported content is listed in the report." : ""}${inspection.report.constraints.length ? " Request constraints are listed in the report." : ""}${(switchContext?.overRoomBy ?? 0) > 0 ? " The counted prompt exceeds the available context." : ""}` : switchInspection?.key === switchKey && switchInspection.error ? `Last completed compatibility check for ${target.label} · ${targetModel.name}: inspection failed. Review the error below.` : null}
+                      />
+                      <h3>
+                        Switching to {target.label} · {targetModel.name}
+                      </h3>
+                      {inspection && switchSummary ? (
+                        <>
+                          <details className="switch-technical"><summary>What this model receives</summary><p>
+                            Preserved: {switchSummary.preserved} parts (
+                            {Object.entries(inspection.report.preserved.byKind)
+                              .map(([kind, count]) => `${count} ${kind}`)
+                              .join(", ") || "none"}
+                            ) · Transformed: {switchSummary.transformed} · Omitted:{" "}
+                            {switchSummary.omitted} · Blocked: {switchSummary.blocked}
+                            {inspection.report.requestBytes !== null &&
+                              ` · Request ${inspection.report.requestBytes.toLocaleString()} bytes`}
+                          </p>
+                          </details>
+                          {switchSummary.transformed > 0 && (
+                            <p>
+                              Transformed: {describeTransformations(inspection.transformed).join("; ")}.
+                            </p>
+                          )}
+                          {switchSummary.omitted > 0 && (
+                            <p>
+                              {inspection.omitted.emptyAssistant} empty responses and{" "}
+                              {inspection.omitted.internalProvenance} internal provider
+                              records are never sent.
+                            </p>
+                          )}
+                          {inspection.report.blocked.map((item) => (
+                            <p key={item.partId ?? item.code}>
+                              Blocked {item.kind ?? "part"}: {item.message}
+                            </p>
+                          ))}
+                          {inspection.report.constraints.map((item) => (
+                            <p key={item.code}>
+                              {item.message}
+                            </p>
+                          ))}
+                          <details className="switch-technical"><summary>Context and cost details</summary>{switchContext?.lines.map((line) => (
+                            <p
+                              key={line}
+                              className="switch-context"
+                            >
+                              {line}
+                            </p>
+                          ))}
+                          </details>
+                          {privacyFrom !== privacyTo && (
+                            <p>
+                              Privacy class changes from {privacyLabel(privacyFrom)} to{" "}
+                              {privacyLabel(privacyTo)}.
+                            </p>
+                          )}
+                          {target.id !== origin.provider && (
+                            <p>Your conversation will be sent to a different provider.</p>
+                          )}
+                          {origin.imported && (
+                            <p>
+                              This conversation was imported from {origin.provider}. Its
+                              original history stays unchanged; only the active path is
+                              sent.
+                            </p>
+                          )}
+                          {consequential && inspection.report.sendable && (
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={switchReviewed === reviewKey}
+                                onChange={(event) =>
+                                  setSwitchReviewed(event.target.checked ? reviewKey : null)
+                                }
+                              />{" "}
+                              I reviewed this switch and want to continue with{" "}
+                              {target.label}
+                            </label>
+                          )}
+                        </>
+                      ) : switchInspection?.key === switchKey && switchInspection.error ? (
+                        <p>{switchInspection.error}</p>
+                      ) : (
+                        <p>Inspecting the active branch…</p>
+                      )}
+                    </section>
+                  )}
+                  {provider && model && !supportsOutputLimit && (
+                    <p>
+                      This connection does not have a supported output limit.
+                      Choose another model before sending.
+                    </p>
+                  )}
+                  {unsupportedRouting && <p role="alert">This conversation has an unsupported routing profile. Apply a reviewed alias or <button type="button" disabled={state.busy || state.pendingMutation || routingSaving} onClick={() => setRoutingProfile(null)}>Reset routing profile</button> before sending.</p>}
+                  {primary && (!provider || !model) && <p role="status">Saved primary {primary.provider} · {primary.model} is not configured on this device. Connect it or deliberately choose another primary.</p>}
+                  {routingProfile?.aliasSource && <p>Applied routing alias: {routingProfile.alias}</p>}
+                  {routingSaving && <p role="status">Saving routing profile…</p>}
+                  {!provider && (
+                    <p className="composer-connect">
+                      <button
+                        type="button"
+                        onClick={() => setSection("providers")}
                       >
-                        {primary && !provider && <option value="">{primary.provider} (not configured)</option>}
-                        {!providers.length && !primary && (
-                          <option value="">Connect a provider</option>
-                        )}
-                        {providers.map((value) => (
-                          <option value={value.id} key={value.id}>
-                            {value.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <ModelSwitcher style={preference.value.modelSwitcherStyle}
-                      models={provider?.models ?? []} selected={model?.id ?? ""}
-                      placeholder={primary && !model ? `${primary.model} (not configured)` : "No model selected"}
-                      disabled={state.busy || state.pendingMutation || routingSaving}
-                      onSelect={modelId => { if (provider) selectPrimary(provider.id, modelId); }} />
+                        Connect a provider to send messages
+                      </button>
+                    </p>
+                  )}
+                  <label className="composer-message">
+                    <span className="visually-hidden">Message</span>
+                    <textarea
+                      ref={messageRef}
+                      aria-label="Message"
+                      disabled={openingSearch}
+                      value={draft}
+                      maxLength={16384}
+                      rows={preference.value.composerLayout === 'compact' ? 2 : 3}
+                      onChange={(event) => {
+                        setQuoteNotice(null);
+                        setPromptCount(null);
+                        setDraft(event.target.value);
+                      }}
+                      onKeyDown={(event) => {
+                        if (isSendKey(event.nativeEvent, preference.value.sendKey, composingRef.current)) {
+                          event.preventDefault();
+                          if (preference.ready && !preference.busy && !state.busy && !state.pendingMutation)
+                            void send();
+                        }
+                      }}
+                      onCompositionStart={() => { composingRef.current = true; }}
+                      onCompositionEnd={() => { composingRef.current = false; }}
+                      onBlur={() => { composingRef.current = false; }}
+                      placeholder={state.messages.length ? "Reply or attach a file…" : "Ask anything, or attach a file…"}
+                    />
+                  </label>
+                  <ComposerAttachmentsView
+                    controller={attachments}
+                    snapshot={staged}
+                    disabled={
+                      state.busy || state.pendingMutation || openingSearch
+                    }
+                    imagesSupported={imagesSupported}
+                    fileMediaTypes={fileMediaTypes}
+                    audioMediaTypes={audioMediaTypes}
+                  />
+                  {fileIndexState.notice && <p role="status" className="muted">{fileIndexState.notice}</p>}
+                  {quoteNotice && <p role="alert">{quoteNotice}</p>}
+                  {promptCount && (
+                    <p className="muted prompt-count">
+                      {promptCount.kind === "counted"
+                        ? `Prompt: ${promptCount.tokens.toLocaleString()} tokens counted by ${promptCount.label} for this draft and branch.`
+                        : `Token counting is unavailable for this connection: ${promptCount.reason}`}
+                    </p>
+                  )}
+                  <div className="actions composer-send">
+                    <small className="send-shortcut">{!preference.ready ? "Keyboard sending unavailable while preferences load" : preference.value.sendKey === "enter" ? "Enter to send · Shift + Enter for a new line" : "⌘ / Ctrl + Enter to send"}</small>
+                    {state.busy ? (
+                      <button
+                        type="button"
+                        onClick={() => void (summaryState.busy ? summaries.cancel() : chat.stop()).then(focusComposer)}
+                        disabled={branchSaving}
+                      >
+                        {branchSaving ? 'Starting branch…' : summaryState.busy ? 'Stop summary operation' : 'Stop response'}
+                      </button>
+                    ) : (
+                      <button
+                        className="primary"
+                        disabled={
+                          !provider ||
+                          !model ||
+                          !validSettings ||
+                          (!draft.trim() && !staged.items.length) ||
+                          staged.busy ||
+                          openingSearch ||
+                          state.pendingMutation ||
+                          unsupportedRouting ||
+                          routingSaving ||
+                          compactionSaving ||
+                          invalidRoutingCost ||
+                          !targetModel ||
+                          switchBlocks
+                        }
+                      >
+                        Send message
+                      </button>
+                    )}
+                  </div>
+                  {(providers.length > 0 || primary || state.messages.length > 0) && <details className="composer-more" open={!validSettings && !!provider || undefined}><summary>More options</summary>
+                  {(providers.length > 0 || primary) && <details className="composer-settings" open={!validSettings && !!provider || undefined}><summary>Response options</summary>
+                    <div className="composer-options advanced-response-options">
                     {providers.length > 0 && (
                       <details className="compare-options" data-testid="compare-options">
                         <summary>Compare answers{compareTargets.length ? ` (${compareTargets.length} selected)` : ""}</summary>
@@ -1948,6 +2220,7 @@ export function AppRoot({
                         </button>
                       </details>
                     )}
+                    <details className="generation-options" open={!validSettings || undefined}><summary>Response settings</summary><div className="settings-grid">
                     {supportsOutputLimit && (
                       <label>
                         Maximum output tokens
@@ -2036,6 +2309,7 @@ export function AppRoot({
                         </small>
                       </label>
                     )}
+                    {capabilities?.parameters.includes("reasoningEffort") && <label>Reasoning effort<select aria-label="Reasoning effort" value={reasoningEffort} onChange={event=>setReasoningEffort(event.target.value as typeof reasoningEffort)}><option value="">Provider default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>}
                     {supportsThinking && (
                       <label>
                         Thinking budget
@@ -2059,33 +2333,10 @@ export function AppRoot({
                         </small>
                       </label>
                     )}
-                  </div>
-                  {provider && (
-                    <p
-                      className="connection-health"
-                      data-health={connectionHealth.status}
-                    >
-                      <strong>{provider.label}:</strong>{" "}
-                      {connectionHealth.label}
-                      {connectionHealth.detail && ` · ${connectionHealth.detail}`}
-                      {connectionHealth.status === "authentication_expired" && (
-                        <>
-                          {" "}
-                          <button
-                            type="button"
-                            onClick={() => setSection("providers")}
-                          >
-                            Open Providers
-                          </button>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {routeSummary && (
-                    <p className="muted route-plan">{routeSummary}</p>
-                  )}
+                    </div></details>
+                  </div></details>}
                   {state.thread && (providers.length > 0 || routingProfile) && (
-                    <RoutingProfileRegion>
+                    <details className="composer-advanced"><summary>Fallbacks &amp; routing</summary><RoutingProfileRegion>
                       <label htmlFor="fallback-candidate">Fallback candidate</label>
                       <select
                         id="fallback-candidate"
@@ -2283,111 +2534,31 @@ export function AppRoot({
                           if (alias !== (routingProfile?.alias ?? null)) patchRoutingProfile({ alias });
                         }}
                       />
-                    </RoutingProfileRegion>
+                    </RoutingProfileRegion></details>
                   )}
-                  {switching && target && targetModel && origin && (
-                    <section
-                      className="switch-report"
-                      aria-label="Compatibility report"
+                  <details className="composer-advanced"><summary>Conversation tools</summary><div className="composer-advanced-grid">{targetModel?.protocol === "anthropic" && <button
+                      type="button"
+                      onClick={() => void countPrompt()}
+                      disabled={
+                        counting ||
+                        state.pendingMutation ||
+                        selectionChanged ||
+                        unsupportedRouting ||
+                        routingSaving ||
+                        compactionSaving ||
+                        state.busy ||
+                        !provider ||
+                        !model ||
+                        !validSettings ||
+                        (!draft.trim() && !staged.items.length) ||
+                        staged.busy
+                      }
                     >
-                      <CompatibilityAnnouncement
-                        scope={`${state.thread!.thread.id}:${state.thread!.context.id}:${state.leaf}:${target.id}:${targetModel.id}`}
-                        outcome={inspection ? `Last completed compatibility check for ${target.label} · ${targetModel.name}: ${!inspection.report.sendable || (switchContext?.overRoomBy ?? 0) > 0 ? "sending blocked" : consequential ? "review required before sending" : "compatible"}.${inspection.report.blocked.length ? " Unsupported content is listed in the report." : ""}${inspection.report.constraints.length ? " Request constraints are listed in the report." : ""}${(switchContext?.overRoomBy ?? 0) > 0 ? " The counted prompt exceeds the available context." : ""}` : switchInspection?.key === switchKey && switchInspection.error ? `Last completed compatibility check for ${target.label} · ${targetModel.name}: inspection failed. Review the error below.` : null}
-                      />
-                      <h3>
-                        Switching to {target.label} · {targetModel.name}
-                      </h3>
-                      {inspection && switchSummary ? (
-                        <>
-                          <p>
-                            Preserved: {switchSummary.preserved} parts (
-                            {Object.entries(inspection.report.preserved.byKind)
-                              .map(([kind, count]) => `${count} ${kind}`)
-                              .join(", ") || "none"}
-                            ) · Transformed: {switchSummary.transformed} · Omitted:{" "}
-                            {switchSummary.omitted} · Blocked: {switchSummary.blocked}
-                            {inspection.report.requestBytes !== null &&
-                              ` · Request ${inspection.report.requestBytes.toLocaleString()} bytes`}
-                          </p>
-                          {switchSummary.transformed > 0 && (
-                            <p>
-                              Transformed: {describeTransformations(inspection.transformed).join("; ")}.
-                            </p>
-                          )}
-                          {switchSummary.omitted > 0 && (
-                            <p>
-                              {inspection.omitted.emptyAssistant} empty responses and{" "}
-                              {inspection.omitted.internalProvenance} internal provider
-                              records are never sent.
-                            </p>
-                          )}
-                          {inspection.report.blocked.map((item) => (
-                            <p key={item.partId ?? item.code}>
-                              Blocked {item.kind ?? "part"}: {item.message}
-                            </p>
-                          ))}
-                          {inspection.report.constraints.map((item) => (
-                            <p key={item.code}>
-                              {item.message}
-                            </p>
-                          ))}
-                          {switchContext?.lines.map((line) => (
-                            <p
-                              key={line}
-                              className="switch-context"
-                            >
-                              {line}
-                            </p>
-                          ))}
-                          {privacyFrom !== privacyTo && (
-                            <p>
-                              Privacy class changes from {privacyLabel(privacyFrom)} to{" "}
-                              {privacyLabel(privacyTo)}.
-                            </p>
-                          )}
-                          {target.id !== origin.provider && (
-                            <p>Your conversation will be sent to a different provider.</p>
-                          )}
-                          {origin.imported && (
-                            <p>
-                              This conversation was imported from {origin.provider}. Its
-                              original history stays unchanged; only the active path is
-                              sent.
-                            </p>
-                          )}
-                          {consequential && inspection.report.sendable && (
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={switchReviewed === reviewKey}
-                                onChange={(event) =>
-                                  setSwitchReviewed(event.target.checked ? reviewKey : null)
-                                }
-                              />{" "}
-                              I reviewed this switch and want to continue with{" "}
-                              {target.label}
-                            </label>
-                          )}
-                        </>
-                      ) : switchInspection?.key === switchKey && switchInspection.error ? (
-                        <p>{switchInspection.error}</p>
-                      ) : (
-                        <p>Inspecting the active branch…</p>
-                      )}
-                    </section>
-                  )}
-                  {provider && model && !supportsOutputLimit && (
-                    <p>
-                      This connection does not have a supported output limit.
-                      Choose another model before sending.
-                    </p>
-                  )}
-                  {unsupportedRouting && <p role="alert">This conversation has an unsupported routing profile. Apply a reviewed alias or <button type="button" disabled={state.busy || state.pendingMutation || routingSaving} onClick={() => setRoutingProfile(null)}>Reset routing profile</button> before sending.</p>}
-                  {primary && (!provider || !model) && <p role="status">Saved primary {primary.provider} · {primary.model} is not configured on this device. Connect it or deliberately choose another primary.</p>}
-                  {routingProfile?.aliasSource && <p>Applied routing alias: {routingProfile.alias}</p>}
-                  {routingSaving && <p role="status">Saving routing profile…</p>}
+                      {counting ? "Counting…" : "Count prompt tokens"}
+                    </button>}
+
                   <section aria-label="Request context">
-                    <p>{state.thread!.context.compaction?.excludedPartIds.length ?? 0} attachment occurrence(s) excluded from future requests. Originals remain in history.</p>
+                    {!!state.thread!.context.compaction?.excludedPartIds.length && <p>{state.thread!.context.compaction.excludedPartIds.length} attachments excluded from future requests. Originals remain in history.</p>}
                     <button type="button" disabled={state.busy || state.pendingMutation || compactionSaving || selectionChanged} onClick={() => {
                       const view = state.thread!;
                       void compaction.open({ threadId: view.thread.id, revision: view.state.revision, contextId: view.context.id, leaf: state.leaf }, view.context.compaction?.excludedPartIds ?? []);
@@ -2410,114 +2581,8 @@ export function AppRoot({
                     apply={(alias, revision) => {
                       saveRoutingProfile(routingAliasSnapshot(alias, revision));
                     }} />
-                  {!provider && (
-                    <p>
-                      <button
-                        type="button"
-                        onClick={() => setSection("providers")}
-                      >
-                        Connect a provider to send messages
-                      </button>
-                    </p>
-                  )}
-                  <label>
-                    Message
-                    <textarea
-                      ref={messageRef}
-                      aria-label="Message"
-                      disabled={openingSearch}
-                      value={draft}
-                      maxLength={16384}
-                      rows={preference.value.composerLayout === 'compact' ? 2 : 4}
-                      onChange={(event) => {
-                        setQuoteNotice(null);
-                        setPromptCount(null);
-                        setDraft(event.target.value);
-                      }}
-                      onKeyDown={(event) => {
-                        if (isSendKey(event.nativeEvent, preference.value.sendKey, composingRef.current)) {
-                          event.preventDefault();
-                          if (preference.ready && !preference.busy && !state.busy && !state.pendingMutation)
-                            void send();
-                        }
-                      }}
-                      onCompositionStart={() => { composingRef.current = true; }}
-                      onCompositionEnd={() => { composingRef.current = false; }}
-                      onBlur={() => { composingRef.current = false; }}
-                      placeholder="Continue the conversation…"
-                    />
-                  </label>
-                  <ComposerAttachmentsView
-                    controller={attachments}
-                    snapshot={staged}
-                    disabled={
-                      state.busy || state.pendingMutation || openingSearch
-                    }
-                    imagesSupported={imagesSupported}
-                    fileMediaTypes={fileMediaTypes}
-                    audioMediaTypes={audioMediaTypes}
-                  />
-                  {quoteNotice && <p role="alert">{quoteNotice}</p>}
-                  {promptCount && (
-                    <p className="muted prompt-count">
-                      {promptCount.kind === "counted"
-                        ? `Prompt: ${promptCount.tokens.toLocaleString()} tokens counted by ${promptCount.label} for this draft and branch.`
-                        : `Token counting is unavailable for this connection: ${promptCount.reason}`}
-                    </p>
-                  )}
-                  <div className="actions">
-                    <small>{!preference.ready ? "Keyboard sending unavailable while preferences load" : preference.value.sendKey === "enter" ? "Enter to send · Shift + Enter for a new line" : "⌘ / Ctrl + Enter to send"}</small>
-                    <button
-                      type="button"
-                      onClick={() => void countPrompt()}
-                      disabled={
-                        counting ||
-                        state.pendingMutation ||
-                        selectionChanged ||
-                        unsupportedRouting ||
-                        routingSaving ||
-                        compactionSaving ||
-                        state.busy ||
-                        !provider ||
-                        !model ||
-                        !validSettings ||
-                        (!draft.trim() && !staged.items.length) ||
-                        staged.busy
-                      }
-                    >
-                      {counting ? "Counting…" : "Count prompt tokens"}
-                    </button>
-                    {state.busy ? (
-                      <button
-                        type="button"
-                        onClick={() => void (summaryState.busy ? summaries.cancel() : chat.stop()).then(focusComposer)}
-                        disabled={branchSaving}
-                      >
-                        {branchSaving ? 'Starting branch…' : summaryState.busy ? 'Stop summary operation' : 'Stop response'}
-                      </button>
-                    ) : (
-                      <button
-                        className="primary"
-                        disabled={
-                          !provider ||
-                          !model ||
-                          !validSettings ||
-                          (!draft.trim() && !staged.items.length) ||
-                          staged.busy ||
-                          openingSearch ||
-                          state.pendingMutation ||
-                          unsupportedRouting ||
-                          routingSaving ||
-                          compactionSaving ||
-                          invalidRoutingCost ||
-                          !targetModel ||
-                          switchBlocks
-                        }
-                      >
-                        Send message
-                      </button>
-                    )}
-                  </div>
+                  </div></details>
+                  </details>}
                   <p
                     className="generation-status"
                     role="status"
@@ -2525,7 +2590,7 @@ export function AppRoot({
                   >
                     {state.busy
                       ? "Response in progress. Committed text is saved as it arrives."
-                      : state.messages.at(-1)?.generation
+                      : state.messages.at(-1)?.generation && state.messages.at(-1)!.generation!.status !== "complete"
                         ? `Response ${state.messages.at(-1)!.generation!.status}.`
                         : ""}
                   </p>
@@ -2535,6 +2600,7 @@ export function AppRoot({
           </>
         )}
       </main>
+
     </div>
   );
 }

@@ -1,27 +1,29 @@
+import { discoveredModel } from '@quixi/providers';
 import { HOST_BOUNDARIES, type HostCapabilities, type SecretHandle } from '@quixi/core/contracts';
-import { adapterCatalog, createAnthropicAdapter, createOpenAICompatibleAdapter, LIMITS, reviewedRegionalTransport, type ProviderAdapter } from '@quixi/providers';
+import { adapterCatalog, createAnthropicAdapter, createOpenAICompatibleAdapter, LIMITS, reviewedRegionalTransport, type ProviderAdapter, type ModelDescription } from '@quixi/providers';
 import { nextHealthRefreshAt, type HealthRefreshAttempt } from './health-refresh.ts';
 import type { ConfiguredConnection, ConnectionView, ProviderSettingsOptions, ProviderSettingsSnapshot } from './types.ts';
 const unavailable = (reason: string) => ({available:false,permission:'not_required' as const,reason});
 const key = (binding: {providerId:string;accountId:string;destinationId:string;transportId:string}) => JSON.stringify([binding.providerId,binding.accountId,binding.destinationId,binding.transportId]);
 /** This controller lives for the application session; mounting settings does not own credentials. */
 export function createProviderSettingsController(options: ProviderSettingsOptions) {
-  if (options.connections.length > 16 || new Set(options.connections.map(value=>value.id)).size !== options.connections.length) throw new Error('Provider connection configuration exceeds its bound or contains duplicate IDs.');
+  if (options.connections.length > 32 || new Set(options.connections.map(value=>value.id)).size !== options.connections.length) throw new Error('Provider connection configuration exceeds its bound or contains duplicate IDs.');
   for (const connection of options.connections) {
     const models = adapterCatalog(connection.catalog);
     if (models.length > 16 || new Set(models.map(model => model.id)).size !== models.length)
       throw new Error('Reviewed models exceed the connection bound or contain duplicate IDs.');
   }
-  const connections = structuredClone(options.connections);
+  const connections = structuredClone([...options.connections]);
   const now = options.now ?? Date.now;
   let activity = { online: false, visible: false, busy: false };
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
   const attempts = new Map<string, HealthRefreshAttempt & { adapter: ProviderAdapter }>();
   let background: { abort: AbortController; task: Promise<void>; connectionId: string } | null = null;
   const secrets = new Map<string, SecretHandle>(), adapters = new Map<string, ProviderAdapter>(), listeners = new Set<()=>void>();
+  const discovered = new Map<string, ModelDescription[]>();
   const confirmations = new Map<string, { credentialId: string; configurationId: string; images: boolean }>();
   const requests = new Set<string>(); let disposed=false, initialized=false, active:Promise<void>|null=null;
-  let state:ProviderSettingsSnapshot = {loading:true,persistence:null,credentialCapability:{...options.credentialCapability},error:null,connections:connections.map(connection=>({id:connection.id,label:connection.label,connected:false,busy:false,health:null,discovery:null,error:null,capability:unavailable('Checking this host…'),privacy:null,origin:null,relayIdentity:null,catalog:connection.catalog,relayAuthorizationRequired:connection.relayAuthorizationRequired,...(connection.processingRegion?{processingRegion:connection.processingRegion}:{}),regionalProcessing:null,regionalEligibility:{confirmed:false,images:false}}))};
+  let state:ProviderSettingsSnapshot = {loading:true,persistence:null,credentialCapability:{...options.credentialCapability},error:null,connections:connections.map(connection=>({id:connection.id,label:connection.label,providerType:connection.providerType,discoverModels:connection.discoverModels,modelListing:connection.modelListing,setup:connection.setup,authMethods:connection.authMethods,oauth:connection.oauth,connected:false,busy:false,health:null,discovery:null,error:null,capability:unavailable('Checking this host…'),privacy:null,origin:null,relayIdentity:null,catalog:connection.catalog,relayAuthorizationRequired:connection.relayAuthorizationRequired,...(connection.processingRegion?{processingRegion:connection.processingRegion}:{}),regionalProcessing:null,regionalEligibility:{confirmed:false,images:false}}))};
   const patch=(change:Partial<ProviderSettingsSnapshot>)=>{if(disposed)return;state={...state,...change};for(const listener of listeners)listener();};
   const row=(id:string,change:Partial<ConnectionView>)=>patch({connections:state.connections.map(value=>value.id===id?{...value,...change}:value)});
   const id=()=>{const value=crypto.randomUUID();requests.add(value);return value;};
@@ -30,7 +32,7 @@ export function createProviderSettingsController(options: ProviderSettingsOption
     return !!view?.capability.available && !!view.regionalProcessing && confirmation?.credentialId===secrets.get(connectionId)?.id && confirmation?.configurationId===view.regionalProcessing.configurationId;
   };
   const clearEligibility=(connectionId:string)=>{confirmations.delete(connectionId);row(connectionId,{regionalEligibility:{confirmed:false,images:false}});};
-  const publish=()=>{if(disposed)return;const values:ConfiguredConnection[]=[];for(const connection of connections){const view=state.connections.find(value=>value.id===connection.id)!;const adapter=adapters.get(connection.id);if(adapter&&view.capability.available&&(!connection.processingRegion||eligible(connection.id)))values.push({id:connection.id,label:connection.label,adapter,models:adapterCatalog(connection.catalog).flatMap(model=>{const available=adapter.describeModel(model.id);return available?[available]:[];}),privacy:view.privacy,...(view.regionalProcessing?{regionalProcessing:structuredClone(view.regionalProcessing)}:{})});}options.onChange(values);};
+  const publish=()=>{if(disposed)return;const values:ConfiguredConnection[]=[];for(const connection of connections){const view=state.connections.find(value=>value.id===connection.id)!;const adapter=adapters.get(connection.id);if(adapter&&(!connection.discoverModels || connection.processingRegion || discovered.get(connection.id)?.length)&&view.capability.available&&(!connection.processingRegion||eligible(connection.id)))values.push({id:connection.id,label:connection.label,adapter,models:(connection.discoverModels && !connection.processingRegion ? discovered.get(connection.id) ?? [] : adapterCatalog(connection.catalog)).flatMap(model=>{const available=adapter.describeModel(model.id);return available?[available]:[];}),privacy:view.privacy,...(view.regionalProcessing?{regionalProcessing:structuredClone(view.regionalProcessing)}:{})});}options.onChange(values);};
   // One adapter per connection: its account health is the single record of
   // what the provider last answered, whether from a connection check here or
   // from a generation in chat. Only model-list probes are tracked for
@@ -38,7 +40,7 @@ export function createProviderSettingsController(options: ProviderSettingsOption
   const makeAdapter=(connectionId:string)=>{
     const connection=connections.find(value=>value.id===connectionId)!,credential=secrets.get(connectionId);
     if(!credential){adapters.delete(connectionId);return;}
-    let catalog=adapterCatalog(connection.catalog);
+    let catalog=discovered.get(connectionId) ?? adapterCatalog(connection.catalog);
     if(connection.processingRegion){
       const regional=state.connections.find(value=>value.id===connectionId)?.regionalProcessing;
       // A general catalog addition never enrolls that model in a regional route.
@@ -60,14 +62,52 @@ export function createProviderSettingsController(options: ProviderSettingsOption
     };
     const base=(connection.catalog.providerId==='anthropic'?createAnthropicAdapter:createOpenAICompatibleAdapter)({host:{...options.host,async startProviderHttp(request,beforeDispatch){
       // A user-requested operation takes priority over an automatic probe.
-      if(request.path!=='/v1/models')await stopBackground();
+      if(!['/v1/models','/api/tags','/api/show','/props','/api/v1/models'].includes(request.path))await stopBackground();
       assertCurrent(request.path!=='/v1/models');
-      if(request.path==='/v1/models')requests.add(request.requestId);
+      if(['/v1/models','/api/tags','/api/show','/props','/api/v1/models'].includes(request.path))requests.add(request.requestId);
       return options.host.startProviderHttp(request,async()=>{assertCurrent(request.path!=='/v1/models');await beforeDispatch?.();assertCurrent(request.path!=='/v1/models');});
-    }},binding:connection.binding,credential,catalog,accountLabel:connection.label,nextId:()=>crypto.randomUUID(),now});
+    }},...(connection.modelListing ? {modelListing:connection.modelListing} : {}),...(connection.setup?.wire ? {wire:connection.setup.wire} : {}),providerType:connection.providerType ?? connection.id,binding:connection.binding,credential,catalog,accountLabel:connection.label,nextId:()=>crypto.randomUUID(),now});
     adapter=connection.processingRegion?{...base,prepare(input){assertCurrent();return base.prepare(input);},stream(input,beforeDispatch){assertCurrent();return base.stream(input,beforeDispatch);},countTokens(input,beforeDispatch){assertCurrent();return base.countTokens(input,beforeDispatch);}}:base;
     adapters.set(connectionId,adapter);return adapter;
   };
+  async function discover(connectionId: string, signal?: AbortSignal) {
+    const connection = connections.find(value => value.id === connectionId)!;
+    const scope = await options.credentialScope?.(connection.binding);
+    if (!discovered.has(connectionId) && scope && !connection.processingRegion) {
+      const cached=options.modelCache?.read(scope);
+      if(cached){discovered.set(connectionId,cached.models);row(connectionId,{discovery:{total:cached.models.length,reviewed:cached.models.map(m=>m.id),unreviewed:[],complete:false,pages:0,stale:true,savedAt:cached.savedAt}});makeAdapter(connectionId);publish();}
+    }
+    const adapter = adapters.get(connectionId) ?? makeAdapter(connectionId);
+    if (!adapter) throw new Error('Connect a provider first.');
+    const previousDiscovery=state.connections.find(v=>v.id===connectionId)?.discovery;
+    if(previousDiscovery)row(connectionId,{discovery:{...previousDiscovery,stale:true}});
+    const found = new Map<string, ModelDescription>();
+    let cursor: string | null = null, pages = 0, complete = false, truncated = false;
+    do {
+      const page = await adapter.listModels(cursor, signal);
+      pages++;
+      for (const model of page.models) { if (found.size >= LIMITS.models && !found.has(model.id)) { truncated = true; break; } found.set(model.id, model); }
+      complete = page.complete && !truncated;
+      cursor = !page.complete && page.nextCursor && pages < LIMITS.modelPages && found.size < LIMITS.models ? page.nextCursor : null;
+    } while (cursor);
+    const models = [...found.values()].flatMap(model => { const value = discoveredModel(model, connection.providerType ?? connection.id); return value ? [value] : []; });
+    const health = adapter.accountHealth();
+    if(signal?.aborted||disposed)return;
+    discovered.set(connectionId, models);
+    if(scope && !connection.processingRegion)options.modelCache?.write(scope,models,now());
+    row(connectionId, { health, discovery: { total: models.length, reviewed: models.map(value => value.id), unreviewed: [], complete, pages, stale:false, savedAt:now() }, error: null });
+    makeAdapter(connectionId); publish();
+  }
+  async function applyConfiguration(connectionId: string, settings: import('./registry.ts').ProviderEndpointSettings) {
+    if (!options.configureConnection) throw new Error('Endpoint configuration is not available on this host yet.');
+    if (secrets.has(connectionId)) throw new Error('Disconnect before changing this connection.');
+    const updated = await options.configureConnection(connectionId, settings);
+    const index = connections.findIndex(value => value.id === connectionId);
+    if (index < 0 || updated.id !== connectionId) throw new Error('Invalid connection configuration.');
+    connections[index] = structuredClone(updated); discovered.delete(connectionId); adapters.delete(connectionId);
+    row(connectionId, { label: updated.label, setup: updated.setup, oauth: updated.oauth, catalog: updated.catalog, error: null, health: null, discovery: null });
+    await refreshCapabilities(); publish();
+  }
   const refreshCapabilities=async()=>{
     const caps:HostCapabilities=await options.host.capabilities();
     patch({persistence:caps.secretPersistence,connections:state.connections.map(view=>{
@@ -126,6 +166,12 @@ export function createProviderSettingsController(options: ProviderSettingsOption
         await refreshCapabilities();
         publish();
         if (abort.signal.aborted || disposed || adapters.get(next.connectionId) !== adapter || !canRefresh(next.connectionId)) return;
+        const configured=connections.find(c=>c.id===next.connectionId)!;
+        if(configured.discoverModels&&!configured.processingRegion) {
+          await discover(next.connectionId,abort.signal);
+          attempt.adapter=adapters.get(next.connectionId)!;
+          attempt.failures=0;return;
+        }
         await adapter.authenticate(abort.signal);
         if (abort.signal.aborted || disposed || adapters.get(next.connectionId) !== adapter) return;
         const health = adapter.accountHealth();
@@ -157,6 +203,62 @@ export function createProviderSettingsController(options: ProviderSettingsOption
   }
   const controller={
     getSnapshot:()=>state,
+    vaultStatus: () => options.vault?.status(),
+    async vaultAction(action: 'enable'|'unlock'|'lock'|'forget', password = '') {
+      await work(null, async () => {
+        if (!options.vault) return;
+        if(action==='enable'||action==='unlock') await options.vault[action](password); else await options.vault[action]();
+        if(action==='lock') { secrets.clear(); adapters.clear(); discovered.clear(); for(const connection of connections)row(connection.id,{connected:false,discovery:null});publish(); }
+        if(action==='unlock') for(const connection of connections) {
+          const handle=await options.host.openSecret(id(),connection.binding);if(!handle)continue;
+          secrets.set(connection.id,handle);makeAdapter(connection.id);row(connection.id,{connected:true});
+          try { if(connection.discoverModels)await discover(connection.id); } catch(error){row(connection.id,{error:error instanceof Error?error.message:'Could not load models.'});}
+        }
+        patch({});publish();
+      });
+    },
+    canConfigure: !!options.configureConnection,
+    canAddLocal: !!options.addLocalConnection,
+    async addLocal(settings: import('./registry.ts').ProviderEndpointSettings) {
+      await work(null, async () => {
+        if (!options.addLocalConnection) throw new Error('Additional endpoints are unavailable on this host.');
+        if (connections.length >= 32) throw new Error('You can configure up to 32 provider connections.');
+        const connection = await options.addLocalConnection(settings);
+        if (connections.some(value => value.id === connection.id)) throw new Error('Duplicate connection ID.');
+        connections.push(structuredClone(connection));
+        patch({ connections: [...state.connections, { ...connection, connected: false, busy: false, health: null, discovery: null, error: null, capability: unavailable('Connect to load models.'), privacy: null, origin: null, relayIdentity: null, regionalProcessing: null, regionalEligibility: { confirmed: false, images: false } }] });
+        await refreshCapabilities();
+      });
+    },
+    async removeLocal(connectionId: string) {
+      await work(connectionId, async () => {
+        if (!connectionId.startsWith('local-') || !options.removeLocalConnection) throw new Error('This provider cannot be removed.');
+        const connection = connections.find(value => value.id === connectionId)!;
+        const credential = await options.host.openSecret(id(), connection.binding);
+        if (credential) await options.host.deleteSecret(id(), credential);
+        secrets.delete(connectionId); discovered.delete(connectionId); adapters.delete(connectionId);
+        row(connectionId, { connected: false }); publish();
+        await options.removeLocalConnection(connectionId);
+        connections.splice(connections.indexOf(connection), 1);
+        patch({ connections: state.connections.filter(value => value.id !== connectionId) });
+      });
+    },
+    async configure(connectionId: string, settings: import('./registry.ts').ProviderEndpointSettings) {
+      await work(connectionId, () => applyConfiguration(connectionId, settings));
+    },
+    async signIn(connectionId: string) {
+      await work(connectionId, async () => {
+        const connection = connections.find(value => value.id === connectionId);
+        if (!connection?.oauth) throw new Error('OAuth is not configured for this provider yet. Use an API key.');
+        if (secrets.has(connectionId)) throw new Error('Disconnect before signing in with another account.');
+        const result = await options.host.startOAuth({ requestId: id(), providerId: connection.binding.providerId, configurationId: connection.oauth.configurationId, scopes: connection.oauth.scopes });
+        if (key(result.binding) !== key(connection.binding) || key(result.credential.binding) !== key(connection.binding)) throw new Error('OAuth returned a credential for another connection.');
+        secrets.set(connectionId, result.credential); makeAdapter(connectionId);
+        row(connectionId, { connected: true, health: null, discovery: null });
+        await refreshCapabilities(); publish();
+        if (connection.discoverModels && !connection.processingRegion) await discover(connectionId);
+      });
+    },
     /** The shared UI owns visibility/connectivity; background probes never own chat. */
     setActivity(value: { online: boolean; visible: boolean; busy: boolean }) {
       activity = { online: value.online === true, visible: value.visible === true, busy: value.busy === true };
@@ -164,17 +266,17 @@ export function createProviderSettingsController(options: ProviderSettingsOption
       scheduleRefresh();
     },
     subscribe(listener:()=>void){listeners.add(listener);return()=>{listeners.delete(listener);};},
-    async initialize(){if(initialized)return;initialized=true;await work(null,async()=>{await refreshCapabilities();for(const connection of connections){if(!options.credentialCapability.available)break;if(!state.connections.find(view=>view.id===connection.id)?.origin)continue;try{const handle=await options.host.openSecret(id(),connection.binding);if(handle){if(key(handle.binding)!==key(connection.binding))throw new Error('Host returned a credential for another connection.');secrets.set(connection.id,handle);makeAdapter(connection.id);row(connection.id,{connected:true});}}catch(error){row(connection.id,{error:(error as {message?:string})?.message??'Could not reopen this credential.'});}}patch({loading:false});publish();});},
-    async reopen(connectionId:string){await work(connectionId,async()=>{const connection=connections.find(value=>value.id===connectionId);if(!connection)throw new Error('Unknown provider connection.');const handle=await options.host.openSecret(id(),connection.binding);clearEligibility(connectionId);adapters.delete(connectionId);publish();if(handle){if(key(handle.binding)!==key(connection.binding))throw new Error('Host returned a credential for another connection.');secrets.set(connectionId,handle);}else secrets.delete(connectionId);makeAdapter(connectionId);row(connectionId,{connected:!!handle,health:null,discovery:null});await refreshCapabilities();publish();});},
-    async connect(connectionId:string,value:Uint8Array){
-      try{await work(connectionId,async()=>{const connection=connections.find(value=>value.id===connectionId);if(!connection)throw new Error('Unknown provider connection.');if(!options.credentialCapability.available)throw new Error(options.credentialCapability.reason??'Credential storage is unavailable.');if(!(value instanceof Uint8Array)||!value.length||value.length>HOST_BOUNDARIES.maxSecretBytes)throw new Error('Enter a credential within the supported length.');
+    async initialize(){if(initialized)return;initialized=true;await work(null,async()=>{await refreshCapabilities();for(const connection of connections){if(!options.credentialCapability.available)break;if(!state.connections.find(view=>view.id===connection.id)?.origin)continue;try{const handle=await options.host.openSecret(id(),connection.binding);if(handle){if(key(handle.binding)!==key(connection.binding))throw new Error('Host returned a credential for another connection.');secrets.set(connection.id,handle);makeAdapter(connection.id);row(connection.id,{connected:true});if(connection.discoverModels&&!connection.processingRegion)await discover(connection.id);}}catch(error){row(connection.id,{error:(error as {message?:string})?.message??'Could not reopen this credential.'});}}patch({loading:false});publish();});},
+    async reopen(connectionId:string){await work(connectionId,async()=>{const connection=connections.find(value=>value.id===connectionId);if(!connection)throw new Error('Unknown provider connection.');const handle=await options.host.openSecret(id(),connection.binding);clearEligibility(connectionId);adapters.delete(connectionId);publish();if(handle){if(key(handle.binding)!==key(connection.binding))throw new Error('Host returned a credential for another connection.');secrets.set(connectionId,handle);}else secrets.delete(connectionId);makeAdapter(connectionId);row(connectionId,{connected:!!handle,health:null,discovery:null});await refreshCapabilities();publish();if(handle&&connection.discoverModels&&!connection.processingRegion)await discover(connectionId);});},
+    async connect(connectionId:string,value:Uint8Array,settings?:import('./registry.ts').ProviderEndpointSettings){
+      try{await work(connectionId,async()=>{if(settings)await applyConfiguration(connectionId,settings);const connection=connections.find(value=>value.id===connectionId);if(!connection)throw new Error('Unknown provider connection.');discovered.delete(connectionId);if(!options.credentialCapability.available)throw new Error(options.credentialCapability.reason??'Credential storage is unavailable.');if(!(value instanceof Uint8Array)||!value.length||value.length>HOST_BOUNDARIES.maxSecretBytes)throw new Error('Enter a credential within the supported length.');
         // Reopen before replacement, including after a previous unknown outcome. Never resend an uncertain secret write.
         const previous=await options.host.openSecret(id(),connection.binding);
         if(disposed)throw new Error('Provider settings session is closed.');
         clearEligibility(connectionId);adapters.delete(connectionId);publish();
-        const handle=await options.host.storeSecret(id(),connection.binding,value,previous);if(key(handle.binding)!==key(connection.binding))throw new Error('Host returned a credential for another connection.');secrets.set(connectionId,handle);makeAdapter(connectionId);row(connectionId,{connected:true,health:null,discovery:null});await refreshCapabilities();publish();});}finally{value.fill(0);}
+        const handle=await options.host.storeSecret(id(),connection.binding,value,previous);if(key(handle.binding)!==key(connection.binding))throw new Error('Host returned a credential for another connection.');secrets.set(connectionId,handle);makeAdapter(connectionId);row(connectionId,{connected:true,health:null,discovery:null});await refreshCapabilities();publish();if(connection.discoverModels&&!connection.processingRegion)await discover(connectionId);});}finally{value.fill(0);}
     },
-    async disconnect(connectionId:string){await work(connectionId,async()=>{const connection=connections.find(value=>value.id===connectionId);if(!connection)throw new Error('Unknown provider connection.');const handle=await options.host.openSecret(id(),connection.binding);clearEligibility(connectionId);adapters.delete(connectionId);publish();if(handle)await options.host.deleteSecret(id(),handle);secrets.delete(connectionId);adapters.delete(connectionId);row(connectionId,{connected:false,health:null,discovery:null});publish();});},
+    async disconnect(connectionId:string){await work(connectionId,async()=>{const connection=connections.find(value=>value.id===connectionId);if(!connection)throw new Error('Unknown provider connection.');const handle=await options.host.openSecret(id(),connection.binding);clearEligibility(connectionId);adapters.delete(connectionId);publish();const scope=await options.credentialScope?.(connection.binding);if(scope)options.modelCache?.remove(scope);if(handle)await options.host.deleteSecret(id(),handle);secrets.delete(connectionId);discovered.delete(connectionId);adapters.delete(connectionId);row(connectionId,{connected:false,health:null,discovery:null});publish();});},
     /** Session-only account confirmation, bound to the exact opaque credential
      * and host configuration. Neither model discovery nor a keychain reopen confirms it. */
     async setRegionalEligibility(connectionId:string, confirmed:boolean, images=false){await work(connectionId,async()=>{
@@ -191,7 +293,7 @@ export function createProviderSettingsController(options: ProviderSettingsOption
     /** A connection check lists the provider's models, following Anthropic
      * cursors up to the page bound, and records health from that probe. Only
      * reviewed catalog models are selectable; the rest are shown by name. */
-    async check(connectionId:string){await work(connectionId,async()=>{await refreshCapabilities();publish();const adapter=adapters.get(connectionId)??makeAdapter(connectionId);if(!adapter)throw new Error('Connect a credential first.');const connection=connections.find(value=>value.id===connectionId)!;
+    async check(connectionId:string){await work(connectionId,async()=>{await refreshCapabilities();publish();const discoveredConnection=connections.find(value=>value.id===connectionId);if(discoveredConnection?.discoverModels&&!discoveredConnection.processingRegion){await discover(connectionId);return;}const adapter=adapters.get(connectionId)??makeAdapter(connectionId);if(!adapter)throw new Error('Connect a credential first.');const connection=connections.find(value=>value.id===connectionId)!;
       const reviewed=new Set(adapterCatalog(connection.catalog).filter(model=>adapter.describeModel(model.id)!==null).map(model=>model.id)),found=new Map<string,string>();let cursor:string|null=null,pages=0,complete=false,discovery:ConnectionView['discovery']=null;
       try{do{const page=await adapter.listModels(cursor);pages++;for(const model of page.models){if(found.size>=LIMITS.models)break;found.set(model.id,model.name);}complete=page.complete;cursor=!page.complete&&page.nextCursor&&pages<LIMITS.modelPages?page.nextCursor:null;}while(cursor);
         discovery={total:found.size,reviewed:[...found.keys()].filter(id=>reviewed.has(id)),unreviewed:[...found.keys()].filter(id=>!reviewed.has(id)),complete,pages};}

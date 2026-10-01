@@ -1,3 +1,5 @@
+import { portableToolHistory } from './history-projection.ts';
+import { nativeRequest } from './native-wire.ts';
 import {
   CompatibilityError,
   IMAGE_MEDIA_TYPES,
@@ -130,6 +132,7 @@ function map(
       },
     ]);
   validateBoundedInput(input);
+  if(model?.requestProfile)input=portableToolHistory(input);
   if (
     model.capabilities.streaming !== "supported" ||
     !model.capabilities.inputModalities.includes("text")
@@ -570,16 +573,17 @@ function map(
     if (input.systemPrompt) body.system = input.systemPrompt;
     if (budget !== undefined) body.thinking = { type: "enabled", budget_tokens: budget };
   } else {
-    body.max_completion_tokens = input.parameters.maxOutputTokens;
-    body.store = false;
+    body[model.requestProfile?.maxTokensField ?? "max_completion_tokens"] = input.parameters.maxOutputTokens;
+    if (model.requestProfile?.sendStore !== false) body.store = false;
     if (model.capabilities.inputModalities.includes("audio") || model.capabilities.outputModalities.includes("audio")) body.modalities = ["text"];
-    body.stream_options = { include_usage: true };
+    if (model.requestProfile?.streamingUsage !== false) body.stream_options = { include_usage: true };
     if (input.systemPrompt)
       messages.unshift({
         role: model.capabilities.systemPromptMode,
         content: input.systemPrompt,
       });
   }
+  if(input.parameters.reasoningEffort!==undefined){if(!['low','medium','high'].includes(input.parameters.reasoningEffort))issue('reasoning_effort','Choose low, medium, or high reasoning effort.');else if(!model.requestProfile?.reasoningField)issue('reasoning_effort','This provider does not advertise a reasoning-effort format.');else body[model.requestProfile.reasoningField]=model.requestProfile.reasoningField==='reasoning'?{effort:input.parameters.reasoningEffort}:input.parameters.reasoningEffort;}
   if (input.parameters.temperature !== undefined)
     body.temperature = input.parameters.temperature;
   if (input.parameters.topP !== undefined) body.top_p = input.parameters.topP;
@@ -610,6 +614,12 @@ function map(
             },
           };
     }) as JsonValue;
+  if (model.requestProfile?.stringContent) for (const message of messages) {
+    if (Array.isArray(message.content)) {
+      if (message.content.every(block => block && typeof block === 'object' && !Array.isArray(block) && block.type === 'text')) message.content = message.content.map(block => (block as JsonObject).text).join('');
+      else issue('typed_content_unsupported', 'This server does not accept structured message content.');
+    }
+  }
   const requestBytes = new TextEncoder().encode(JSON.stringify(body)).length;
   if (requestBytes > LIMITS.requestBytes)
     issue("request_limit", "Encoded provider request exceeds 4 MiB.");
@@ -617,7 +627,7 @@ function map(
     issues,
     preserved,
     requestBytes,
-    prepared: {
+    prepared: nativeRequest({
       requestId: input.requestId,
       model,
       path: protocol === "anthropic" ? "/v1/messages" : "/v1/chat/completions",
@@ -628,7 +638,7 @@ function map(
           : {}),
       },
       body,
-    },
+    }, model.requestProfile?.wire ?? "chat-completions"),
   };
 }
 

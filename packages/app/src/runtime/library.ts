@@ -1,3 +1,4 @@
+import type { StorageOperations } from "@quixi/core/contracts";
 import { describeStorageError } from "./storage-error.ts";
 import type {
   CanonicalMutation,
@@ -77,6 +78,8 @@ export interface LibrarySnapshot {
   archived: boolean;
   titleFilter: string;
   libraryDirty: boolean;
+  libraryHasPrevious: boolean;
+  viewingOlder: boolean;
   thread: ThreadView | null;
   messages: DisplayMessage[];
   /** Recorded switches, compactions and fallbacks for the open conversation (bounded page). */
@@ -117,6 +120,8 @@ export function createLibraryController(services: AppServices) {
     archived: false,
     titleFilter: "",
     libraryDirty: false,
+    libraryHasPrevious: false,
+    viewingOlder: false,
     thread: null,
     messages: [],
     events: [],
@@ -148,6 +153,22 @@ export function createLibraryController(services: AppServices) {
   let errorRevision = 0;
   let pending: MutationBatch | null = null,
     currentListCursor: string | null = null;
+  let activeSearch: StorageOperations["searchArchive"]["args"] | null = null;
+  let searchRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  function scheduleSearchRefresh() {
+    if (searchRefreshTimer || disposed || archiveSelectionChanged || !activeSearch || !state.search?.index.pendingSources) return;
+    const epoch = searchEpoch, args = activeSearch;
+    searchRefreshTimer = setTimeout(async () => {
+      searchRefreshTimer = null;
+      if (disposed || archiveSelectionChanged || epoch !== searchEpoch) return;
+      try {
+        const result = await storage.request(id(), "searchArchive", args);
+        if (disposed || epoch !== searchEpoch) return;
+        patch({ search: result });
+        scheduleSearchRefresh();
+      } catch { /* Keep existing results; the next explicit search can retry. */ }
+    }, 750);
+  }
   const previousListCursors: (string | null)[] = [];
   let currentWindowCursor: string | null = null;
   let viewTarget: {
@@ -226,7 +247,7 @@ export function createLibraryController(services: AppServices) {
     const library = await storage.request(id(), "listLibrary", args);
     if (disposed || epoch !== listEpoch) return;
     currentListCursor = cursor;
-    patch({ library, libraryDirty: false });
+    patch({ library, libraryDirty: false, libraryHasPrevious: previousListCursors.length > 0 });
   }
   async function loadView(
     threadId: string,
@@ -355,6 +376,7 @@ export function createLibraryController(services: AppServices) {
       events: events.items as unknown as ThreadEvent[],
       origin,
       older: messages.nextCursor,
+      viewingOlder: cursor !== null,
       leaf: selected,
       ...(branchesEpoch === branchEpoch
         ? { branches, branchParent: parent }
@@ -705,20 +727,30 @@ export function createLibraryController(services: AppServices) {
      * local runtime turns Best into hybrid RRF and enables Semantic. */
     async search(query: string, cursor: string | null = null, options: { mode?: "exact" | "best" | "semantic"; queryVector?: number[]; portability?: "fully_portable" | "transformed" | "provider_dependent" | "blocked" } = {}) {
       const epoch = ++searchEpoch;
+      if (searchRefreshTimer) clearTimeout(searchRefreshTimer);
+      searchRefreshTimer = null;
+      activeSearch = null;
       await perform(async () => {
-        const result = await storage.request(id(), "searchArchive", {
+        const args: StorageOperations["searchArchive"]["args"] = {
           query,
           mode: options.mode ?? "best",
           filters: options.portability ? { portability: options.portability } : {},
           page: { ...budget, cursor },
           ...(options.queryVector ? { queryVector: options.queryVector } : {}),
-        });
-        if (epoch === searchEpoch)
+        };
+        const result = await storage.request(id(), "searchArchive", args);
+        if (epoch === searchEpoch) {
+          activeSearch = cursor === null ? args : null;
           patch({ search: result, query, error: null });
+          scheduleSearchRefresh();
+        }
       });
     },
     clearSearch() {
       searchEpoch++;
+      activeSearch = null;
+      if (searchRefreshTimer) clearTimeout(searchRefreshTimer);
+      searchRefreshTimer = null;
       patch({ search: null, query: "" });
     },
     async moreParts(messageId: string, first = false) {
@@ -761,6 +793,9 @@ export function createLibraryController(services: AppServices) {
       listEpoch++;
       searchEpoch++;
       branchEpoch++;
+      activeSearch = null;
+      if (searchRefreshTimer) clearTimeout(searchRefreshTimer);
+      searchRefreshTimer = null;
       unsubscribe?.();
       unsubscribeSelection?.();
       if (timer) clearTimeout(timer);

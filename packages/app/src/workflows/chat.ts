@@ -1,3 +1,6 @@
+import { TEXT_FILE_MEDIA_TYPES, textFilePart } from "../features/attachments/text-files.ts";
+import { chatDocuments } from "../features/attachments/document-indexing.ts";
+import type { Document } from "@quixi/core/model";
 import { jsonByteLength } from "@quixi/core/contracts";
 import type { CanonicalMutation, EntityPage, ViewPage } from "@quixi/core/contracts";
 import type { Attachment, ContentPart, ContextSnapshot, Generation, JsonObject, Message, RawObject, ThreadEvent } from "@quixi/core/model";
@@ -25,6 +28,11 @@ import type {
 import { startCoordinatedGeneration } from "./generation.ts";
 const id = () => crypto.randomUUID(),
   page = { maxItems: 64, maxBytes: 900_000, cursor: null };
+/** A local title makes new chats recognizable without an extra provider request. */
+function firstTurnTitle(text: string, files: readonly ComposerAttachment[]): string {
+  const characters = Array.from((text.trim() || files[0]?.filename || "New conversation").replace(/\s+/g, " "));
+  return characters.length > 72 ? characters.slice(0, 72).join("") + "…" : characters.join("");
+}
 /** Product §39: answers compared at once (ADR 0042 bound). */
 export const COMPARE_LIMIT = 4;
 /** Product §40: the review instruction sent after the reviewed answer. */
@@ -108,6 +116,7 @@ function requestParameters(
   const parameters: ProviderInput["parameters"] = {
     maxOutputTokens: settings.maxOutputTokens,
   };
+  if(settings.reasoningEffort!==undefined)parameters.reasoningEffort=settings.reasoningEffort;
   if (settings.temperature !== undefined)
     parameters.temperature = settings.temperature;
   if (settings.topP !== undefined) parameters.topP = settings.topP;
@@ -120,6 +129,7 @@ function requestParameters(
 export function createChatController(
   library: LibraryController,
   services: AppServices,
+  onDocumentsCommitted: (documents: readonly Document[]) => void = () => {},
 ) {
   /** Concurrent compare attempts; `run` stays the single ordinary attempt. */
   const runs = new Set<GenerationRun>();
@@ -264,7 +274,7 @@ export function createChatController(
       !attachment.blobSha256 ||
       attachment.sizeBytes === null ||
       !attachment.mimeType ||
-      !(kind === "Image" ? IMAGE_MEDIA_TYPES : kind === "Audio" ? AUDIO_MEDIA_TYPES : FILE_MEDIA_TYPES).includes(attachment.mimeType) ||
+      !(kind === "Image" ? IMAGE_MEDIA_TYPES : kind === "Audio" ? AUDIO_MEDIA_TYPES : [...FILE_MEDIA_TYPES, ...TEXT_FILE_MEDIA_TYPES]).includes(attachment.mimeType) ||
       !Number.isSafeInteger(attachment.sizeBytes) || attachment.sizeBytes <= 0 ||
       attachment.sizeBytes > (kind === "Image" ? PROVIDER_LIMITS.imageBytes : kind === "Audio" ? PROVIDER_LIMITS.audioBytes : PROVIDER_LIMITS.fileBytes)
     )
@@ -464,7 +474,10 @@ export function createChatController(
             const image = await attachmentBytes(part.data.attachmentId, part.kind, PROVIDER_LIMITS.attachmentBytes - attachmentByteLength);
             if (image?.bytes) {
               attachmentByteLength += image.bytes.length;
-              attachments[part.data.attachmentId] = {
+              if (part.kind === "File" && TEXT_FILE_MEDIA_TYPES.includes(image.attachment.mimeType!)) {
+                part = textFilePart(part, image.bytes, image.attachment.filename ?? "Attached text");
+                transformed.inlinedBlobText++;
+              } else attachments[part.data.attachmentId] = {
                 mediaType: image.attachment.mimeType!,
                 bytes: image.bytes,
                 ...(image.attachment.filename ? { filename: image.attachment.filename } : {}),
@@ -899,7 +912,15 @@ export function createChatController(
         filename: image.filename,
       };
     });
-    return { messageId, parts, attachments, requestAttachments };
+    const requestParts = parts.map(part => {
+      if (part.kind !== "File") return part;
+      const attachment = requestAttachments[part.data.attachmentId];
+      if (!attachment || !TEXT_FILE_MEDIA_TYPES.includes(attachment.mediaType)) return part;
+      const result = textFilePart(part, attachment.bytes, attachment.filename ?? "Attached text");
+      delete requestAttachments[part.data.attachmentId];
+      return result;
+    });
+    return { messageId, parts, requestParts, attachments, requestAttachments };
   }
   return {
     /** What switching the active path to another connection or model would
@@ -923,7 +944,7 @@ export function createChatController(
         requestId: id(),
         modelId,
         systemPrompt: current.thread.context.systemPrompt,
-        messages: turn ? [...prior.messages, { role: "user", parts: turn.parts }] : prior.messages,
+        messages: turn ? [...prior.messages, { role: "user", parts: turn.requestParts }] : prior.messages,
         parameters: requestParameters(parameters),
         reasoning: prior.reasoning,
         ...(Object.keys(requestAttachments).length
@@ -989,7 +1010,7 @@ export function createChatController(
         requestId: id(),
         modelId,
         systemPrompt: current.thread.context.systemPrompt,
-        messages: [...prior.messages, { role: "user", parts: turn.parts }],
+        messages: [...prior.messages, { role: "user", parts: turn.requestParts }],
         parameters: requestParameters(parameters),
         reasoning: prior.reasoning,
         ...(Object.keys(turn.requestAttachments).length
@@ -1052,7 +1073,7 @@ export function createChatController(
         const prior = await context(threadId, parentId, view.context);
         const now = Date.now();
         // Text first, then each staged image as a first-class attachment part.
-        const { messageId, parts, attachments, requestAttachments } =
+        const { messageId, parts, requestParts, attachments, requestAttachments } =
           composeTurn(text, images, prior);
         const message: Message = {
           id: messageId,
@@ -1070,7 +1091,7 @@ export function createChatController(
           requestId: id(),
           modelId,
           systemPrompt: view.context.systemPrompt,
-          messages: [...prior.messages, { role: "user", parts }],
+          messages: [...prior.messages, { role: "user", parts: requestParts }],
           parameters: requestParameters(parameters),
           reasoning: prior.reasoning,
           ...(Object.keys(requestAttachments).length
@@ -1102,12 +1123,18 @@ export function createChatController(
               details: switching as unknown as JsonObject,
             }
           : null;
+        const documents = chatDocuments(attachments, view.thread.workspaceId, now);
+        const autoTitle = parentId === null && view.state.title === "New conversation" && !view.thread.importSourceId;
         await library.commit(
           [
             ...attachments.map((attachment) =>
               library.mutation("RegisterAttachment", { attachment }),
             ),
+            ...documents.map(document => library.mutation("RegisterDocument", { document })),
             library.mutation("CreateMessage", { message, parts }),
+            ...(autoTitle
+              ? [library.mutation("SetTitle", { threadId, value: firstTurnTitle(text, images) })]
+              : []),
             ...(switchEvent
               ? [library.mutation("CreateThreadEvent", { event: switchEvent })]
               : []),
@@ -1120,8 +1147,10 @@ export function createChatController(
           images.map((image) => image.transferId),
         );
         saved = true;
+        onDocumentsCommitted(documents);
         if (library.getSnapshot().thread?.thread.id === threadId)
           await library.loadView(threadId, message.id);
+        if (autoTitle) await library.refresh();
         const outcome = await attempt(
           provider,
           modelId,
@@ -1129,7 +1158,7 @@ export function createChatController(
           message,
           input,
           view.context.id,
-          view.state.revision + 1,
+          view.state.revision + 1 + Number(autoTitle),
           routed ? routedEvent(routed, provider, modelId, threadId, message.id) : undefined,
           requirements,
         );
@@ -1177,14 +1206,14 @@ export function createChatController(
         const view = current.thread, threadId = view.thread.id, parentId = current.leaf;
         const prior = await context(threadId, parentId, view.context);
         const now = Date.now();
-        const { messageId, parts, attachments, requestAttachments } = composeTurn(text, images, prior);
+        const { messageId, parts, requestParts, attachments, requestAttachments } = composeTurn(text, images, prior);
         const message: Message = { id: messageId, threadId, parentId, role: "user", createdAt: now, recordedAt: now, generationId: null, editedFromMessageId: null, partCount: parts.length, sealed: true };
         const requirements = routingRequirements(view.state.routingProfile);
         // Every candidate's request is prepared and checked before anything is committed.
         const prepared = candidates.map(({ provider, modelId }) => {
           const unshaped: ProviderInput = {
             requestId: id(), modelId, systemPrompt: view.context.systemPrompt,
-            messages: [...prior.messages, { role: "user", parts }],
+            messages: [...prior.messages, { role: "user", parts: requestParts }],
             parameters: requestParameters(parameters), reasoning: prior.reasoning,
             ...(Object.keys(requestAttachments).length ? { attachments: requestAttachments } : {}),
           };
@@ -1198,6 +1227,8 @@ export function createChatController(
           if (!cost.allowed) throw new Error(`Request cost limit for ${item.provider.label} ${item.modelId}: ${cost.reason}.`);
         }
         if (cancelled || disposed) throw new Error("Generation cancelled before sending.");
+        const documents = chatDocuments(attachments, view.thread.workspaceId, now);
+        const autoTitle = parentId === null && view.state.title === "New conversation" && !view.thread.importSourceId;
         const event: ThreadEvent = {
           id: id(), threadId, type: "Compare", createdAt: now, recordedAt: now, messageId: message.id, generationId: null,
           details: { version: 1, candidates: prepared.map((item) => ({ generationId: item.ids.generationId, outputId: item.ids.outputId, provider: item.provider.adapter.binding.providerId, connection: item.provider.id, model: item.modelId })) } as unknown as JsonObject,
@@ -1205,7 +1236,11 @@ export function createChatController(
         await library.commit(
           [
             ...attachments.map((attachment) => library.mutation("RegisterAttachment", { attachment })),
+            ...documents.map(document => library.mutation("RegisterDocument", { document })),
             library.mutation("CreateMessage", { message, parts }),
+            ...(autoTitle
+              ? [library.mutation("SetTitle", { threadId, value: firstTurnTitle(text, images) })]
+              : []),
             library.mutation("CreateThreadEvent", { event }),
             library.mutation("SetActiveBranch", { threadId, value: message.id }),
           ],
@@ -1213,9 +1248,11 @@ export function createChatController(
           images.map((image) => image.transferId),
         );
         saved = true;
+        onDocumentsCommitted(documents);
         if (library.getSnapshot().thread?.thread.id === threadId) await library.loadView(threadId, message.id);
+        if (autoTitle) await library.refresh();
         const outcomes = await Promise.allSettled(prepared.map((item) =>
-          attempt(item.provider, item.modelId, threadId, message, item.input, view.context.id, view.state.revision + 1, undefined, requirements, { ids: item.ids, select: false, expectRevision: false })));
+          attempt(item.provider, item.modelId, threadId, message, item.input, view.context.id, view.state.revision + 1 + Number(autoTitle), undefined, requirements, { ids: item.ids, select: false, expectRevision: false })));
         outcomes.forEach((outcome, index) => {
           const item = prepared[index]!;
           if (outcome.status === "rejected") failures.push({ provider: item.provider.label, model: item.modelId, reason: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason) });

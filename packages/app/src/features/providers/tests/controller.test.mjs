@@ -157,3 +157,34 @@ test('reviewed model additions reject duplicate identities and unbounded model l
     assert.throws(()=>createProviderSettingsController(f.options),/Reviewed models/);
   }
 });
+
+test('OAuth hook publishes only the matching host credential and keeps unavailable methods disconnected', async () => {
+  const f = fixture();
+  f.options.connections[0].oauth = { configurationId: 'test-oauth', scopes: ['chat'] };
+  const requests = [];
+  f.host.startOAuth = async request => { requests.push(request); return { requestId: request.requestId, binding, credential: { id: crypto.randomUUID(), binding, persistence: 'session' } }; };
+  const c = createProviderSettingsController(f.options);
+  await c.initialize(); await c.signIn('openai');
+  assert.equal(requests[0].configurationId, 'test-oauth');
+  assert.equal(c.getSnapshot().connections[0].connected, true);
+  assert.equal(f.changes.at(-1).length, 1);
+  await c.dispose();
+  const wrong = fixture();
+  wrong.options.connections[0].oauth = { configurationId: 'test-oauth', scopes: [] };
+  wrong.host.startOAuth = async () => ({ binding: { ...binding, accountId: 'other' }, credential: { id: 'wrong', binding } });
+  const rejected = createProviderSettingsController(wrong.options);
+  await rejected.initialize(); await rejected.signIn('openai');
+  assert.equal(rejected.getSnapshot().connections[0].connected, false);
+  assert.match(rejected.getSnapshot().connections[0].error, /another connection/);
+  await rejected.dispose();
+});
+
+test('editing a connected endpoint is refused before the host configuration changes', async () => {
+ const f = fixture(); let configured = 0;
+ const c = createProviderSettingsController({ ...f.options, configureConnection: async () => { configured++; return f.options.connections[0]; } });
+ await c.initialize(); await c.connect('openai', new TextEncoder().encode('synthetic'));
+ await c.configure('openai', { baseUrl: 'https://example.test/v1', modelId: 'test' });
+ assert.equal(configured, 0);
+ assert.match(c.getSnapshot().connections[0].error, /Disconnect/);
+ await c.dispose();
+});

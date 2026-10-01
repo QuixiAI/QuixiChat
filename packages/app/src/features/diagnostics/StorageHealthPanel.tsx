@@ -27,9 +27,7 @@ export function StorageHealthPanel({ controller, cleanup, disabled = false }: { 
   useEffect(() => { if (running && document.activeElement === start.current) stop.current?.focus(); }, [running]);
   const page = async (first: boolean) => { await controller.page(first); results.current?.focus(); };
   return <section className="storage-health" aria-label="Storage health">
-    <h1>Storage health</h1>
-    <p>Check whether saved records and stored files agree. The scan checks references, file presence and sizes; it does not verify the contents of every file.</p>
-    <p>This runs on your device and leaves files and saved history unchanged. Findings show managed storage identifiers, never message content or original filenames. The only deletion offered is of unreferenced stored files you tick and review below.</p>
+    <p>Find missing files, size mismatches and unused storage. Use file-content verification to check for corrupted contents.</p>
     <div className="storage-health-actions">
       <button ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Start a new scan' : 'Start storage scan'}</button>
       {running && <button ref={stop} disabled={state.loading} onClick={() => void controller.stop()}>Stop scan</button>}

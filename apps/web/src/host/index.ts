@@ -24,6 +24,8 @@ export interface WebDestination {
   baseUrl: string;
   routes: {
     path: string;
+    upstreamPath?: string;
+    modelPath?: boolean;
     methods: ProviderHttpRequest["method"][];
     headers: string[];
     /** Query parameter names this route accepts; none by default. */
@@ -35,6 +37,8 @@ export interface WebDestination {
   relayDestinationId?: string;
   /** Explicitly configured device-local endpoints may use loopback HTTP. */
   allowInsecureLoopback?: boolean;
+  omitCredential?: boolean;
+  fixedHeaders?: Record<string, string>;
 }
 export interface WebHostConfig {
   destinations: WebDestination[];
@@ -84,6 +88,7 @@ const encoder = new TextEncoder();
 
 /** A composition-root-owned browser session. Configuration is trusted, requests are not. */
 export function createWebHost(config: WebHostConfig): HostClient & {
+  registerDestination(destination: WebDestination): void;
   dispose(): Promise<void>;
   setRelayAuthorization(
     destinationId: string,
@@ -97,7 +102,7 @@ export function createWebHost(config: WebHostConfig): HostClient & {
   const destinations = structuredClone(config.destinations);
   const registry = new Map<string, WebDestination>();
   if (destinations.length > 128) throw new Error('Too many registered provider destinations.');
-  for (const destination of destinations) {
+  const validateDestination = (destination: WebDestination) => {
     const url = new URL(destination.baseUrl);
     const loopback = ["127.0.0.1", "[::1]", "localhost"].includes(url.hostname);
     const regional = destination.transport.regionalProcessing;
@@ -186,23 +191,28 @@ export function createWebHost(config: WebHostConfig): HostClient & {
         route.query !== undefined &&
         (!Array.isArray(route.query) ||
           route.query.length > HOST_BOUNDARIES.maxQueryParameters ||
-          route.query.some((name) => !/^[a-z][a-z0-9_]{0,31}$/.test(name)))
+          route.query.some((name) => !/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name)))
       )
         throw new Error(
-          "Host route query names must be short lower-case identifiers.",
+          "Host route query names must be short identifiers.",
         );
     for (const route of destination.routes)
       if (
         route.query !== undefined &&
         (!Array.isArray(route.query) ||
           route.query.length > HOST_BOUNDARIES.maxQueryParameters ||
-          route.query.some((name) => !/^[a-z][a-z0-9_]{0,31}$/.test(name)))
+          route.query.some((name) => !/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name)))
       )
         throw new Error(
-          "Host route query names must be short lower-case identifiers.",
+          "Host route query names must be short identifiers.",
         );
+    if (destination.transport.regionalProcessing && destination.routes.some(route => route.upstreamPath)) throw new Error('Regional routes cannot be remapped.');
+    for (const route of destination.routes) if(route.modelPath && (!route.upstreamPath?.includes('/models/__model__:') || destination.transport.kind!=='browser_direct'))throw new Error('Invalid model path registration.');
+    for (const route of destination.routes) if (route.upstreamPath && (!route.upstreamPath.startsWith('/') || route.upstreamPath.startsWith('//') || /[\\?#]/.test(route.upstreamPath) || new URL(route.upstreamPath, url).pathname !== route.upstreamPath)) throw new Error('Invalid upstream route.');
+    if (destination.fixedHeaders && Object.entries(destination.fixedHeaders).some(([name, value]) => name !== 'anthropic-dangerous-direct-browser-access' || value !== 'true')) throw new Error('Unsupported fixed header.');
     registry.set(bindingKey(destination.binding), destination);
-  }
+  };
+  destinations.forEach(validateDestination);
   const transfers = new WebTransfers(config.fileStagingNamespace);
   const secrets = new Map<string, Secret>();
   const relaySecrets = new Map<string, Uint8Array>();
@@ -390,9 +400,10 @@ export function createWebHost(config: WebHostConfig): HostClient & {
     secrets.set(handle.id, { handle, bytes: bytes.slice() });
     return structuredClone(handle);
   };
-  const oauth = new WebOAuth(config.oauthConfigurations ?? [], destinations, { ensure, begin, finish, connected, publish });
+  const oauth = new WebOAuth(config.oauthConfigurations ?? [], destinations, { ensure, begin, finish, connected, publish, replace(binding,bytes){const secret=[...secrets.values()].find(value=>bindingKey(value.handle.binding)===bindingKey(binding));if(!secret)throw new Error('Provider connection changed.');validateSecret(bytes,crypto.randomUUID());secret.bytes.fill(0);secret.bytes=bytes.slice();} });
   const invalidateSession = (): void => {
     lifecycleEpoch++;
+    oauth.clear();
     for (const secret of secrets.values()) secret.bytes.fill(0);
     secrets.clear();
     for (const bytes of relaySecrets.values()) bytes.fill(0);
@@ -437,6 +448,7 @@ export function createWebHost(config: WebHostConfig): HostClient & {
     }).catch(() => { /* Reconnection requires a fresh document after cleanup failure. */ });
   };
   const host: HostClient & {
+    registerDestination(destination: WebDestination): void;
     dispose(): Promise<void>;
     setRelayAuthorization(
       destinationId: string,
@@ -447,6 +459,17 @@ export function createWebHost(config: WebHostConfig): HostClient & {
     listTemporaryDownloads(): Promise<RetainedDownload[]>;
     clearTemporaryDownload(requestId: string, id: string): Promise<void>;
   } = {
+    registerDestination(value: WebDestination) {
+      if (closed || suspended) throw new Error('Host is closed.');
+      const destination = structuredClone(value);
+      const previous = registry.get(bindingKey(destination.binding));
+      if (previous) {
+        if (JSON.stringify(previous) === JSON.stringify(destination)) return;
+        throw new Error('A connection binding cannot change destination.');
+      }
+      if (destinations.length >= 128) throw new Error('Too many registered destinations. Reopen the app.');
+      validateDestination(destination); destinations.push(destination);
+    },
     limits: WEB_HOST_LIMITS,
     async fileSaveCapability() {
       return transfers.disk.capabilities();
@@ -612,7 +635,10 @@ export function createWebHost(config: WebHostConfig): HostClient & {
       const queryProblem = providerQueryProblem(request.query, route.query ?? []);
       if (queryProblem)
         throw failure("INVALID_REQUEST", queryProblem, request.requestId);
-      const query = new URLSearchParams(request.query ?? {}).toString();
+      const parameters=new URLSearchParams(request.query ?? {});
+      let upstreamPath=route.upstreamPath ?? request.path;
+      if(route.modelPath){const model=parameters.get('model');if(!model||! /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/.test(model))throw failure('INVALID_REQUEST','Invalid model path.',request.requestId);upstreamPath=upstreamPath.replace('__model__',encodeURIComponent(model));parameters.delete('model');}
+      const query = parameters.toString();
       if (
         Object.keys(request.headers).length > 64 ||
         encoder.encode(JSON.stringify(request.headers)).byteLength > 16_384
@@ -654,7 +680,7 @@ export function createWebHost(config: WebHostConfig): HostClient & {
             "Timeouts must be positive and bounded.",
             request.requestId,
           );
-      let url = new URL(request.path, destination.baseUrl);
+      let url = new URL(upstreamPath, destination.baseUrl);
       let method: string = request.method;
       if (url.origin !== new URL(destination.baseUrl).origin)
         throw failure(
@@ -689,12 +715,13 @@ export function createWebHost(config: WebHostConfig): HostClient & {
           );
         url = new URL("/v1/provider-http", destination.baseUrl);
         method = "POST";
-      } else if (request.credential)
+      } else if (request.credential && !(destination.omitCredential && secretValue(request.credential, request.binding, request.requestId) === "__quixi_no_auth__"))
         headers.set(
           destination.credential.header,
           destination.credential.prefix +
             secretValue(request.credential, request.binding, request.requestId),
         );
+      for (const [name, value] of Object.entries(destination.fixedHeaders ?? {})) headers.set(name, value);
       if (request.method === "GET" && request.bodyTransferId)
         throw failure(
           "INVALID_REQUEST",
@@ -720,6 +747,8 @@ export function createWebHost(config: WebHostConfig): HostClient & {
       operation.timers.push(headerTimer);
       try {
         const dispatch = async (bytes?: Uint8Array): Promise<Response> => {
+          await oauth.refresh(request.binding,operation.controller.signal);
+          if(destination.transport.kind==='browser_direct'&&request.credential&&!(destination.omitCredential&&secretValue(request.credential,request.binding,request.requestId)==='__quixi_no_auth__'))headers.set(destination.credential.header,destination.credential.prefix+secretValue(request.credential,request.binding,request.requestId));
           const regional = destination.transport.regionalProcessing;
           if (regional) {
             const token = relaySecrets.get(destination.binding.destinationId);

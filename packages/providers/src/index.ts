@@ -26,3 +26,5 @@ export {
   THINKING_RECEIPT_KIND,
 } from "./reasoning.ts";
 export type { ThinkingBlock, ThinkingReceipt, ReasoningBinding, ReasoningEntry } from "./reasoning.ts";
+
+export { discoveredModel, providerProfile } from "./profiles.ts";

@@ -925,3 +925,47 @@ test("retained download admission stays capped across host disposal and explicit
   });
   expect(result).toEqual({ overloaded: "OVERLOADED", before: 4, after: 4 });
 });
+
+test('dynamic provider registration keeps bindings immutable and refuses escaping upstream paths', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const w = window as any;
+    const destination = { ...w.destination, binding: { ...w.binding, destinationId: 'user-setup', transportId: 'user-setup' }, routes: [{ path: '/v1/models', upstreamPath: '/fixture/echo', methods: ['GET'], headers: [] }] };
+    w.host.registerDestination(destination);
+    w.host.registerDestination(destination);
+    const rejected: string[] = [];
+    for (const value of [
+      { ...destination, baseUrl: 'https://other.example' },
+      { ...destination, binding: { ...destination.binding, destinationId: 'bad' }, routes: [{ path: '/v1/models', upstreamPath: '//other.example/models', methods: ['GET'], headers: [] }] },
+      { ...destination, binding: { ...destination.binding, destinationId: 'bad-headers' }, fixedHeaders: { Authorization: 'unexpected' } },
+    ]) {
+      try { w.host.registerDestination(value); } catch (error) { rejected.push(String(error)); }
+    }
+    const caps = await w.host.capabilities();
+    await w.host.dispose();
+    let closed = false;
+    try { w.host.registerDestination(destination); } catch { closed = true; }
+    return { rejected, count: caps.providerTransports.filter((value: any) => value.id === 'user-setup').length, closed };
+  });
+  expect(result.rejected).toHaveLength(3);
+  expect(result.count).toBe(1);
+  expect(result.closed).toBe(true);
+});
+
+test('native model routes encode valid IDs and reject path or query injection before dispatch', async ({page}) => {
+  const sent:string[]=[];
+  await page.route('**/v1beta/models/**', async route => {sent.push(route.request().url());await route.fulfill({json:{ok:true}});});
+  const result=await page.evaluate(async()=>{
+    const w=window as any;
+    const binding={...w.binding,destinationId:'native-model',transportId:'native-model'};
+    w.host.registerDestination({...w.destination,binding,routes:[{path:'/v1/gemini/stream',upstreamPath:'/v1beta/models/__model__:streamGenerateContent',modelPath:true,methods:['GET'],headers:[],query:['model','alt']}]});
+    const good=await w.host.startProviderHttp(w.request('unused',{binding,path:'/v1/gemini/stream',query:{model:'gemini-2.5-pro',alt:'sse'}}));
+    await w.read(good.bodyTransferId);
+    const rejected:string[]=[];
+    for(const model of ['../secrets','a/b','a?key=x','a#fragment','%2e%2e','a'.repeat(257)]){
+      try{await w.host.startProviderHttp(w.request('unused',{binding,path:'/v1/gemini/stream',query:{model,alt:'sse'}}));rejected.push('dispatched');}catch(error){rejected.push((error as any).code);}
+    }
+    return rejected;
+  });
+  expect(result).toHaveLength(6);expect(result).not.toContain('dispatched');
+  expect(sent).toEqual(['http://127.0.0.1:4196/v1beta/models/gemini-2.5-pro:streamGenerateContent?alt=sse']);
+});

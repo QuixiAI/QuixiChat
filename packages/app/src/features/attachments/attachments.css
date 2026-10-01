@@ -49,3 +49,8 @@
   outline: 2px dashed #4f7a55;
   outline-offset: 2px;
 }
+.composer-attachment-list li { border-color: var(--border-strong); }
+.composer-attachment-file, .composer-attachment-list img { background: var(--surface-alt); color: var(--text); }
+.composer.dropping { outline-color: var(--accent); }
+.attachment-formats { font-size: .8rem; color: var(--text-muted); }
+.attachment-formats[open] { flex-basis: 100%; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-md); }

@@ -1,5 +1,7 @@
 # First-run onboarding and storage status qualification
 
+> The five-step UI described below is historical. See [the 2026-09-17 UX revision and live Edge verification](onboarding-ux-2026-09-17.md) for the current flow.
+
 Date: 2026-09-12. Plan: [13](../plans/13_complete_onboarding_appearance_and_accessibility.md)
 (onboarding and storage-status tasks) and [21](../plans/21_integrate_semantic_and_hybrid_search.md)
 (step 5 semantic enrolment). Decision: [ADR 0018 addendum](../decisions/0018-local-preferences-and-routing-presets.md#onboarding-state--2026-09-12).

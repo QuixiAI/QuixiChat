@@ -1,2 +1,38 @@
 .quixi-providers{max-width:58rem;margin-inline:auto;padding:1rem}.quixi-providers h2{margin-top:0}.quixi-provider-card{border:1px solid #cac8c3;border-radius:12px;padding:1.1rem;margin-block:1rem;background:#fff}.quixi-provider-card h3{margin-top:0}.quixi-provider-card form{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap;margin-block:1rem}.quixi-provider-card label{display:grid;gap:.35rem;flex:1;min-width:12rem}.quixi-provider-card input,.quixi-provider-card button{font:inherit;padding:.6rem .75rem;border:1px solid #9caaa1;border-radius:6px}.quixi-provider-card button{background:#e5f1e7;cursor:pointer}.quixi-provider-card button:disabled{opacity:.5;cursor:default}.quixi-provider-actions{display:flex;gap:.6rem;flex-wrap:wrap}.quixi-provider-card :focus-visible{outline:3px solid #327457;outline-offset:2px}.quixi-provider-card [role=alert]{color:#8a2424}.quixi-provider-card details{margin-block-start:1rem}.quixi-provider-card p{line-height:1.5;overflow-wrap:anywhere}
 .quixi-regional-processing label{display:flex;align-items:flex-start;gap:.6rem;min-width:0;margin-block:.8rem}.quixi-regional-processing input[type=checkbox]{flex:none;width:1rem;height:1rem;padding:0;margin-top:.2rem}.quixi-regional-processing{overflow-wrap:anywhere}
+
+.quixi-provider-card { background: var(--surface); border-color: var(--border); }
+.quixi-provider-card input, .quixi-provider-card button { background: var(--surface-alt); color: var(--text); border-color: var(--border-strong); }
+.quixi-provider-card :focus-visible { outline-color: var(--focus); }
+.quixi-providers { padding: 0; }
+.provider-setup-entry > summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;cursor:pointer;list-style:none;padding:.2rem 0}
+.provider-setup-entry > summary::after{content:'+';font-size:1.25rem;color:var(--muted)}
+.provider-setup-entry[open] > summary::after{content:'−'}
+.provider-entry-name{font-weight:650;font-size:1.1rem}
+.provider-entry-method{margin-left:auto;color:var(--muted);font-size:.9rem}
+.quixi-provider-card .provider-setup-entry{margin:0}
+.quixi-provider-card select{font:inherit;padding:.6rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)}
+@media(max-width:600px){.provider-entry-method{font-size:.8rem}.quixi-provider-card label{min-width:0;width:100%}}
+.provider-setup-entry > summary h3{margin:0}
+/* Provider choice is a visual grid; only the selected connection opens a form. */
+.provider-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:start}
+.provider-grid .quixi-provider-card{margin:0;padding:1.2rem;border-radius:16px;min-width:0;transition:border-color .15s,box-shadow .15s}
+.provider-grid .quixi-provider-card:hover{border-color:var(--border-strong);box-shadow:0 3px 12px #00000008}
+.provider-grid .provider-setup-entry > summary{display:flex;flex-direction:column;justify-content:center;gap:.8rem;min-height:140px;text-align:center;position:relative}
+.provider-grid .provider-setup-entry > summary::after{position:absolute;right:0;top:0;font-size:1.15rem}
+.provider-grid .provider-entry-method{margin:0;font-size:.8rem;color:var(--text-muted)}
+.provider-logo{display:block;flex:none;width:42px;height:42px;background:currentColor;mask-repeat:no-repeat;mask-position:center;mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:contain}
+.provider-logo-local{color:#ed684b}.provider-logo-lmstudio{color:#8861dd}.provider-logo-deepseek{color:#4d6bfe}.provider-logo-qwen{color:#7657da}.provider-logo-anthropic{color:#b67a61}
+.provider-grid .quixi-provider-card:has(.provider-setup-entry[open]){grid-column:1/-1;border-color:var(--border-strong)}
+.provider-grid .provider-setup-entry[open] > summary{min-height:48px;flex-direction:row;justify-content:flex-start;text-align:left;padding-right:2rem;margin-bottom:1.2rem}
+.provider-grid .provider-setup-entry[open] .provider-entry-method{margin-left:auto}
+.provider-grid .provider-setup-entry[open] > summary::after{top:12px}
+.provider-grid .quixi-provider-card form label{min-width:min(15rem,100%)}
+.provider-model-status{margin-block:1rem;color:var(--text-muted)}
+@media(max-width:1050px){.provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.provider-grid{gap:.6rem}.provider-grid .quixi-provider-card{padding:.85rem}.provider-grid .provider-setup-entry>summary{min-height:125px}.provider-entry-name{font-size:1rem}.provider-grid .provider-setup-entry[open] .provider-entry-method{display:none}.provider-grid .provider-setup-entry[open]>summary{flex-wrap:wrap}.provider-logo{width:36px;height:36px}}
+
+/* Official 262×96 lockup sprite: show its 64×48 mark, without duplicating the tile label. */
+.provider-logo-openrouter{display:flex;align-items:center;background:transparent}
+.provider-logo-openrouter-mark{display:block;width:100%;aspect-ratio:4/3;background-repeat:no-repeat;background-size:409.375% 200%;background-position:left top}
+:root[data-theme="terminal"] .provider-logo-openrouter-mark{background-position:left bottom}

@@ -235,3 +235,15 @@ test('MP3 frame admission rejects reserved version, layer, bitrate and sample-ra
     assert.equal(audioMediaType(bytes), null);
   }
 });
+
+test('chat stages UTF-8 text with original bytes and refuses binary masquerading as text', async () => {
+  const bytes = new TextEncoder().encode('A tiny note: jade compass 🧭');
+  const f = fixture([file(bytes, null, 'note.md'), file(new Uint8Array([0, 1, 2]), 'text/plain', 'binary.txt')], null, 0, 2);
+  await f.controller.choose(['text/markdown', 'text/plain']);
+  assert.equal(f.controller.staged().length, 1);
+  assert.equal(f.controller.staged()[0]!.kind, 'File');
+  assert.equal(f.controller.staged()[0]!.mediaType, 'text/markdown');
+  assert.deepEqual(f.controller.staged()[0]!.bytes, bytes);
+  assert.match(f.controller.getSnapshot().notice!, /binary data/);
+  await f.controller.dispose();
+});

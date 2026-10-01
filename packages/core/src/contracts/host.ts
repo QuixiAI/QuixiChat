@@ -96,7 +96,7 @@ export interface OAuthRequest {
  * and token responses never cross this result boundary. */
 export interface OAuthResult { requestId: QuixiId; binding: ProviderBinding; credential: SecretHandle }
 export const HOST_BOUNDARIES = Object.freeze({ maxSecretBytes:16_384,maxSelectedFiles:256,maxTimeoutMs:3_600_000,maxQueryParameters:8,maxQueryValueLength:256,maxClipboardChars:262_144 });
-const QUERY_NAME = /^[a-z][a-z0-9_]{0,31}$/;
+const QUERY_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
 /** Shared validation of a request's query against a route's permitted names;
  * returns the reason it is refused, or null. Hosts still enforce their own. */
 export function providerQueryProblem(query: ProviderHttpRequest["query"], permitted: readonly string[]): string | null {

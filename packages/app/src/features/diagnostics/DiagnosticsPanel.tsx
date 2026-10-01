@@ -36,8 +36,7 @@ export function DiagnosticsPanel({ controller, semantic, semanticState, disabled
       : 'Semantic index rebuild started: vectors were dropped and a new generation is enrolled; embedding resumes in the background.';
   });
   return <section className="diagnostics" aria-label="Diagnostics">
-    <h2>Diagnostics</h2>
-    <p>Check SQLite, the schema, persistence, search capabilities, attachment references and the derived indexes. The report holds counts, versions and states, never message text, filenames or secrets.</p>
+    <p>Check storage, search and attachment health.</p>
     <div className="storage-health-actions">
       <button disabled={busy} onClick={() => void controller.run()}>{report ? 'Run diagnostics again' : 'Run diagnostics'}</button>
     </div>
@@ -52,14 +51,11 @@ export function DiagnosticsPanel({ controller, semantic, semanticState, disabled
       </dl>
       <p className="muted" data-testid="diagnostic-report-meta">SQLite {report.sqliteVersion} · schema {report.schemaVersion} · {report.checks.find(check => check.id === 'persistence')?.measured.usage === null ? 'usage not reported' : `${sizes(Number(report.checks.find(check => check.id === 'persistence')?.measured.usage))} used`} · report produced {new Date(report.producedAt).toLocaleTimeString()}</p>
     </>}
-    <h3>Save report</h3>
-    <p>Saves the storage report and the inference self-test above as one JSON file: counts, versions, states and managed identifiers only. It never contains provider credentials or conversation text.</p>
-    <div className="storage-health-actions">
+    {report && <div className="storage-health-actions">
       <button disabled={busy || !report} onClick={() => void controller.save(semanticState.selfTest, { inferenceOmitted: hostless ? 'This host does not provide the local embedding model.' : semanticState.selfTest ? null : 'The inference self-test was not run.' })}>Save diagnostics report</button>
-    </div>
-    {!report && <p className="muted">Run diagnostics first; the file is built from the report shown here.</p>}
+    </div>}
     <h3>Repair actions</h3>
-    <p>These recreate derived data only. Saved conversations, import provenance, branches and attachment bytes are never changed by them.</p>
+    <p>Rebuilding search leaves your messages and files unchanged.</p>
     <div className="storage-health-actions" aria-label="Repair actions">
       <button disabled={busy} onClick={() => void controller.rebuildSearchIndex()}>Rebuild search index</button>
       <button disabled={busy} onClick={() => void semanticAction('delete')}>Delete semantic index</button>
@@ -68,7 +64,7 @@ export function DiagnosticsPanel({ controller, semantic, semanticState, disabled
     {hostless && <p className="muted">Rebuilding the semantic index needs the local embedding model, which this host does not provide.</p>}
     {state.notice && <p role="status" data-testid="diagnostic-notice">{state.notice}</p>}
     <h3>Inference</h3>
-    <p>Re-verifies the local embedding model against its pinned hash and runs three frozen reference cases through the tokenizer and every backend available here. Loads the model if it is not loaded; nothing is indexed or sent anywhere.</p>
+    <p>Test whether the local search model works on this device.</p>
     <div className="storage-health-actions">
       <button disabled={disabled || semanticState.busy || hostless} onClick={() => void semantic.selfTest()}>{semanticState.selfTest ? 'Run inference self-test again' : 'Run inference self-test'}</button>
     </div>

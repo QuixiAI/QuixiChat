@@ -48,7 +48,15 @@ class ThreadNormalizer {
   if(Array.isArray(this.group.metadata.truncated)&&this.group.metadata.truncated.length)records.push(await this.warning('thread-metadata',null,'metadata_display_truncated',{fields:this.group.metadata.truncated}));
   await this.stage(this.control,'initialSequence',records);plan.initialized=true;await this.control.save({...this.control.data,plan});
  }
- async resolve(item:ImportWorkItem,canonicalId:string|null,data:JsonObject):Promise<void>{await this.session.request('importWorkResolve',{operationId:await this.operation('resolve',item.key),runId:this.session.run.runId,groupKey:this.group.groupKey,key:item.key,result:{canonicalId,data}});}
+ async resolve(item:ImportWorkItem,canonicalId:string|null,data:JsonObject):Promise<void>{
+  // Claude exports do not specify an active branch. Keep a local reading
+  // default, distinct from source metadata. Dependencies are resolved before
+  // descendants, so the last real message resolved is a leaf even when the
+  // export array is out of order. Save before resolving for crash-safe resume.
+  if(this.session.run.provider==='anthropic'&&item.payload.kind==='node'&&item.payload.messageObject&&canonicalId&&!data.structural)
+   await this.control.save({...this.control.data,readingLeaf:canonicalId});
+  await this.session.request('importWorkResolve',{operationId:await this.operation('resolve',item.key),runId:this.session.run.runId,groupKey:this.group.groupKey,key:item.key,result:{canonicalId,data}});
+ }
  async node(item:ImportWorkItem):Promise<void>{
   const payload=item.payload,fields=object(payload.fields),parentId=item.parentResult?.canonicalId??null;
   if(!payload.messageObject){await this.resolve(item,parentId,{structural:true});return;}
@@ -148,8 +156,10 @@ class ThreadNormalizer {
   if(this.plan.skip){await this.session.request('importGroupFinish',{operationId:await this.operation('skip-enriched'),runId:this.session.run.runId,groupKey:this.group.groupKey,outcome:'skipped',normalizedImportId:null,report:{reason:'same_source_observation',threadId:this.plan.threadId,attachments:'missing_bytes_reconciled_by_exact_path',existingPublishedBytes:'retained_immutable'}});return;}
   if(this.plan.mode==='create'){
    const fields=object(this.group.metadata.fields),activeNode=text(fields.current_node),active=activeNode?await this.session.request('importWorkGet',{runId:this.session.run.runId,groupKey:this.group.groupKey,key:chatgptNodeWorkKey(activeNode)}):null;
-   const state:ThreadState={threadId:this.plan.threadId,title:typeof fields.title==='string'?fields.title:'Imported conversation',tags:[],pinned:fields.is_starred===true,archived:fields.is_archived===true,activeLeafMessageId:active?.result?.canonicalId??null,contextSnapshotId:this.plan.contextId,routingProfile:null,revision:0};
+   const readingLeaf=this.session.run.provider==='anthropic'&&!activeNode?text(this.control.data.readingLeaf):null;
+   const state:ThreadState={threadId:this.plan.threadId,title:typeof fields.title==='string'?fields.title:'Imported conversation',tags:[],pinned:fields.is_starred===true,archived:fields.is_archived===true,activeLeafMessageId:active?.result?.canonicalId??readingLeaf,contextSnapshotId:this.plan.contextId,routingProfile:null,revision:0};
    const records:RecordInput[]=[{collection:'threadStates',record:state}];
+   if(readingLeaf)records.push(await this.warning('reading-branch',readingLeaf,'reading_branch_selected',{reason:'The export does not name an active branch. Quixi selected a local reading branch; all branches are retained.'}));
    if(activeNode&&!active?.result?.canonicalId)records.push(await this.warning('active-node',null,'active_branch_unresolved',{nativeId:activeNode}));
    await this.stage(this.control,'finalSequence',records);
   }

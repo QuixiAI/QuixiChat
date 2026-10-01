@@ -32,9 +32,7 @@ export function DoctorAuditPanel({ controller, disabled = false }: { controller:
   useEffect(() => { if (running && document.activeElement === start.current) stop.current?.focus(); }, [running]);
   const page = async (first: boolean) => { await controller.page(first); results.current?.focus(); };
   return <section className="storage-health doctor-audit" aria-label="Doctor audit">
-    <h2>Doctor audit</h2>
-    <p>Validate branches, import provenance and sync coverage: every message's parent, parts and generation link, every conversation's selection and context chain, every provenance record's source and target, and every recorded operation's affected records.</p>
-    <p>This runs on your device in bounded steps and changes nothing. Findings show record identifiers and counts, never message content or titles.</p>
+    <p>Check for broken conversations, branches and import records.</p>
     <div className="storage-health-actions">
       <button ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Start a new audit' : 'Start Doctor audit'}</button>
       {running && <button ref={stop} disabled={state.loading} onClick={() => void controller.stop()}>Stop audit</button>}

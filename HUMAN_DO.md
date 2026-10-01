@@ -296,8 +296,9 @@ These need a decision, not work:
 
 ## What is not on you
 
-Everything else open is engineering the loop keeps doing on its own: the
-ninth 1M-message WebKit stress run producing the full-size scale record with
-every fix in one bundle, and the remaining loop-qualified gates named in each
-plan (plan 13's screen-reader session and plan 21's hardware-adapter run are
-items 8 and 7 above).
+Nothing, as of 2026-09-14. The ninth 1M-message WebKit stress run is
+recorded with every fix in one bundle (`docs/validation/storage-stress.md`,
+attempt 9), and every remaining open task or criterion in `docs/plans/`
+names one of the items above as its gate (plan 13's screen-reader session
+and plan 21's hardware-adapter run are items 8 and 7). The loop resumes the
+moment any item is answered.

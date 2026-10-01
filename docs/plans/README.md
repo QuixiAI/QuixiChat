@@ -50,7 +50,11 @@ implementable on desktop through the current helper; its scope decision is
 now HUMAN_DO item 10.3. State at stop: 14 of 23 in-scope plans complete,
 `npm run check` passes from a clean tree, every other plan's remaining work
 is named with its evidence in its file. The loop resumes when any HUMAN_DO
-item is answered.
+item is answered. A re-entry iteration later the same day re-verified this
+state (`npm run check` green, no HUMAN_DO answer, clean tree) and corrected
+the two claims the ninth stress run had outdated: HUMAN_DO's "not on you"
+paragraph still named that run as in flight, and the traceability row 17
+cited attempt 8 as the 1M evidence; both now point at attempt 9.
 
 Latest completed iteration (2026-09-14): **bidirectional cross-host
 restore; plan 24 criteria 2 and 4 ticked** (plans 09 and 24). The cross-host

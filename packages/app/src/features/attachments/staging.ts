@@ -1,13 +1,15 @@
+import { TEXT_FILE_MEDIA_TYPES, textFileMediaType, decodeTextFile } from "./text-files.ts";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { AdoptableFile, HostClient, HostFile, StorageClient, StorageOperations } from "@quixi/core/contracts";
 import { IMAGE_MEDIA_TYPES, FILE_MEDIA_TYPES, AUDIO_MEDIA_TYPES, normalizeAudioMediaType, LIMITS } from "@quixi/providers";
 import type { ComposerAttachment } from "../../workflows/chat.ts";
 
+const LOCAL_FILE_MEDIA_TYPES = [...FILE_MEDIA_TYPES, ...TEXT_FILE_MEDIA_TYPES];
 export const COMPOSER_IMAGE_LIMITS = Object.freeze({ imageBytes: LIMITS.imageBytes, imagesPerMessage: LIMITS.imagesPerRequest, mediaTypes: IMAGE_MEDIA_TYPES });
-export const COMPOSER_ATTACHMENT_LIMITS = Object.freeze({ attachmentBytes: LIMITS.attachmentBytes, attachmentsPerMessage: Math.min(LIMITS.imagesPerRequest, LIMITS.filesPerRequest, LIMITS.audioPerRequest), mediaTypes: Object.freeze([...IMAGE_MEDIA_TYPES, ...FILE_MEDIA_TYPES, ...AUDIO_MEDIA_TYPES]) });
+export const COMPOSER_ATTACHMENT_LIMITS = Object.freeze({ attachmentBytes: LIMITS.attachmentBytes, attachmentsPerMessage: Math.min(LIMITS.imagesPerRequest, LIMITS.filesPerRequest, LIMITS.audioPerRequest), mediaTypes: Object.freeze([...IMAGE_MEDIA_TYPES, ...LOCAL_FILE_MEDIA_TYPES, ...AUDIO_MEDIA_TYPES]) });
 export const IMAGE_REFUSAL = "Only PNG, JPEG, GIF or WebP images up to 2.5 MiB can be attached.";
-export const ATTACHMENT_REFUSAL = "Attach a supported PNG, JPEG, GIF, WebP, PDF, WAV or MP3 file, up to 2.5 MiB in total per message.";
+export const ATTACHMENT_REFUSAL = "Attach a supported image, PDF, UTF-8 text, Markdown, CSV, JSON, XML, WAV or MP3 file, up to 2.5 MiB in total per message.";
 
 /** Original bytes verified by the storage worker. PDF/audio have metadata only;
  * bounded header checks do not validate complete document or codec syntax. */
@@ -93,8 +95,8 @@ export async function stageAttachment(
   signal?: AbortSignal,
 ): Promise<StagedAttachment> {
   const mediaTypes = attachmentMediaTypes(requestedMediaTypes);
-  const declaredMediaType = normalizeAttachmentMediaType(file.mediaType);
-  const refusal = mediaTypes.some(type => FILE_MEDIA_TYPES.includes(type) || AUDIO_MEDIA_TYPES.includes(type)) ? ATTACHMENT_REFUSAL : IMAGE_REFUSAL;
+  const declaredMediaType = normalizeAttachmentMediaType(file.mediaType === null || file.mediaType === "application/octet-stream" ? textFileMediaType(file.name) ?? file.mediaType : file.mediaType);
+  const refusal = mediaTypes.some(type => LOCAL_FILE_MEDIA_TYPES.includes(type) || AUDIO_MEDIA_TYPES.includes(type)) ? ATTACHMENT_REFUSAL : IMAGE_REFUSAL;
   const current = () => { if (cancelled() || signal?.aborted) throw new Error("Attachment cancelled."); };
   const filename = () => { if (!file.name || file.name.length > 255 || /[\/\\\u0000-\u001f]/.test(file.name)) throw new ImageRefusal("PDF files require a filename of 1–255 characters without path separators or control characters."); };
   current();
@@ -150,7 +152,7 @@ export async function stageAttachment(
         const count = Math.min(chunk.bytes.length, prefix.length - prefixLength);
         prefix.set(chunk.bytes.subarray(0, count), prefixLength); prefixLength += count;
         if (prefixLength === prefix.length) {
-          mediaType = attachmentMediaType(prefix);
+          mediaType = declaredMediaType && TEXT_FILE_MEDIA_TYPES.includes(declaredMediaType) ? declaredMediaType : attachmentMediaType(prefix);
           if (!mediaType || !mediaTypes.includes(mediaType) || (declaredMediaType !== null && declaredMediaType !== mediaType) || !audioHeaderFits(prefix, byteLength, mediaType)) throw new ImageRefusal(refusal);
           if (mediaType === "application/pdf") filename();
           bytes = new Uint8Array(byteLength); bytes.set(prefix);
@@ -168,6 +170,7 @@ export async function stageAttachment(
       if (chunk.final) break;
     }
     if (received !== byteLength || written !== byteLength || !mediaType || !bytes || !transferId) throw new Error("The selected file ended before its declared size.");
+    if (TEXT_FILE_MEDIA_TYPES.includes(mediaType)) { filename(); decodeTextFile(bytes); }
     const final = await storage.sendChunk({ transferId, sequence, offset: written, bytes: new Uint8Array(), final: true });
     current();
     if (final.transferId !== transferId || final.sequence !== sequence || final.committedOffset !== written) throw new Error("The attachment stage returned an invalid acknowledgement.");
@@ -175,7 +178,7 @@ export async function stageAttachment(
     const verified = await request("finishBlobTransfer", { operationId: id(), transferId, expectedBytes: byteLength, expectedSha256: digest });
     current();
     if (verified.state !== "verified_staged" || verified.transferId !== transferId || verified.sha256 !== digest || verified.byteLength !== byteLength || !mediaTypes.includes(mediaType)) throw new Error("The attachment stage did not verify the original bytes.");
-    const kind = FILE_MEDIA_TYPES.includes(mediaType) ? "File" : AUDIO_MEDIA_TYPES.includes(mediaType) ? "Audio" : "Image";
+    const kind = LOCAL_FILE_MEDIA_TYPES.includes(mediaType) ? "File" : AUDIO_MEDIA_TYPES.includes(mediaType) ? "Audio" : "Image";
     if (kind === "Image") previewUrl = URL.createObjectURL(new Blob([bytes], { type: mediaType }));
     current();
     attachment = { id: id(), kind, transferId: verified.transferId, sha256: verified.sha256, byteLength: verified.byteLength, mediaType, filename: kind === "File" ? file.name : file.name.slice(0, 255), bytes, previewUrl };

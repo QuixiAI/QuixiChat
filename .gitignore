@@ -5,6 +5,8 @@ target/
 **/*.profdata
 lcov.info
 
+.reference/
+
 # Downloaded model weights
 *.gguf
 *.part

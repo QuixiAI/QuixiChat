@@ -9,3 +9,9 @@
 .document-text { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #bac6bd; border-radius: 7px; padding: 1rem; margin-bottom: 1rem; background: white; }
 .document-text mark { background: #fff1a3; color: #243b32; }
 @media (max-width: 760px) { .document-layout { grid-template-columns: minmax(0, 1fr); } }
+.document-layout:has(.empty-state) { grid-template-columns: 1fr; }
+.document-layout .empty-state { max-width: 38rem; }
+.document-page-form label { flex: 0 1 auto; }
+.document-text { background: var(--surface); color: var(--text); border-color: var(--border); }
+.document-list button[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.document-layout[data-reader="true"] { display: block; }

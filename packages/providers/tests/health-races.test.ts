@@ -25,7 +25,7 @@ function harness(protocol: Protocol, foregroundStatus = 200) {
   const host = {
     capabilities: unused, openSecret: unused, storeSecret: unused, deleteSecret: unused,
     startOAuth: unused, chooseFiles: unused, adoptFiles: unused, openFileTransfer: unused,
-    releaseFile: unused, saveFileTransfer: unused, notify: unused, writeClipboardText: unused,
+    releaseFile: unused, saveFileTransfer: unused, notify: unused, requestNotificationPermission: unused, writeClipboardText: unused,
     async startProviderHttp(request, beforeDispatch) {
       if (request.method === "GET") {
         guard = beforeDispatch;

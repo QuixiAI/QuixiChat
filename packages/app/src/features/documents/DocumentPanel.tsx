@@ -1,3 +1,5 @@
+import { ContentPartView } from "../content/ContentPartView.tsx";
+import type { ContentAccess } from "../content/access.ts";
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { createDocumentController } from './controller.ts';
 import type { ClearPdfExtractionTarget } from '@quixi/documents/storage';
@@ -37,18 +39,19 @@ function PageText({ controller }: { controller: Controller }) {
         {end > start && <mark>{window.text.slice(start, end)}</mark>}
         {window.text.slice(end)}
       </div>}
-    <div className="actions">
+    {(window.startUTF16 > 0 || window.endUTF16 < window.totalUTF16) && <div className="actions">
       <button disabled={state.loading || window.startUTF16 === 0}
         onClick={() => void controller.textWindow(0)}>Page text from start</button>
       <button disabled={state.loading || window.endUTF16 >= window.totalUTF16}
         onClick={() => void controller.textWindow(window.endUTF16)}>More page text</button>
-    </div>
+    </div>}
   </>;
 }
 
-export function DocumentPanel({ controller, workspaceId }: { controller: Controller; workspaceId: string | null }) {
+export function DocumentPanel({ controller, workspaceId, content, reader = false, onBack }: { controller: Controller; workspaceId: string | null; content?: ContentAccess; reader?: boolean; onBack?: () => void }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [pageNumber, setPageNumber] = useState('1');
+  const [hasPreviousDocuments, setHasPreviousDocuments] = useState(false);
   const [clearTarget, setClearTarget] = useState<ClearPdfExtractionTarget | null>(null);
   useEffect(() => { setClearTarget(null); }, [state.document?.id]);
   useEffect(() => { setPageNumber(String(state.pageRef?.page ?? 1)); }, [state.pageRef?.page, state.document?.id]);
@@ -61,6 +64,7 @@ export function DocumentPanel({ controller, workspaceId }: { controller: Control
   const clearPending = state.pending?.kind === 'extraction' && state.pending.operation.operation === 'clearDocumentExtraction';
   const interrupted = state.run?.state === 'interrupted';
   const retry = interrupted && !['user_cancelled', 'confirmed_producer_loss'].includes(state.run?.failure ?? '');
+  const isPdf = state.attachment?.mimeType === "application/pdf";
   const status = state.busy
     ? state.pending ? 'Checking document operation' : progress?.phase === 'indexing' ? 'Making page text searchable' : progress ? 'Extracting text' : 'Saving document'
     : state.run?.state === 'completed' ? 'Text extraction complete'
@@ -69,52 +73,52 @@ export function DocumentPanel({ controller, workspaceId }: { controller: Control
         : 'Ready to extract text';
   return <section className="documents-panel" aria-label="Documents">
     <header>
-      <h1>Documents</h1>
-      <p>Keep original PDFs in your archive and search their text alongside your conversations.</p>
+      <h1>{reader ? state.document?.title || "File" : "Documents"}</h1>
+      {reader && onBack && <button onClick={onBack}>← Back to search</button>}
+      {!reader && <>
       <div className="actions">
         <button className="primary" disabled={!workspaceId || locked}
           onClick={() => workspaceId && void controller.import(workspaceId)}>Import PDF</button>
         <button disabled={state.loading || clearPending} onClick={() => void controller.refresh()}>Refresh documents</button>
       </div>
-      <p className="muted">PDF files up to 32 MiB. Text extraction runs locally.</p>
+      <p className="muted">PDF files up to 32 MiB.</p></>}
     </header>
     {state.error && <p className="error" role="alert">{state.error}</p>}
     {state.notice && <p role="status">{state.notice}</p>}
     {state.pending && <button disabled={state.busy} onClick={() => void controller.reconcile()}>Check document operation</button>}
     {state.selectionChanged && <p role="status">The active archive changed. Document changes are paused in this view.</p>}
     {state.loading && <p role="status">Loading documents…</p>}
-    <div className="document-layout">
-      <nav aria-label="Document library">
+    <div className="document-layout" data-reader={reader}>
+      {!reader && <nav aria-label="Document library">
         <ul className="document-list">{state.documents.map(document => <li key={document.id}>
           <button aria-current={state.document?.id === document.id ? 'true' : undefined}
             disabled={clearPending || state.busy && state.document?.id !== document.id}
             onClick={() => void controller.open(document.id)}>{document.title || 'Untitled document'}</button>
         </li>)}</ul>
-        {!state.documents.length && !state.loading && <p>No documents in this view.</p>}
-        <div className="actions">
-          <button disabled={state.loading || clearPending} onClick={() => void controller.refresh()}>First documents</button>
-          <button disabled={state.loading || clearPending || !state.nextCursor} onClick={() => state.nextCursor && void controller.refresh(state.nextCursor)}>Next documents</button>
-        </div>
-      </nav>
+        {!state.documents.length && !state.document && !state.loading && <p className="muted">No documents yet.</p>}
+        {(state.nextCursor || hasPreviousDocuments) && <div className="actions">
+          <button disabled={state.loading || clearPending} onClick={() => { setHasPreviousDocuments(false); void controller.refresh(); }}>First documents</button>
+          <button disabled={state.loading || clearPending || !state.nextCursor} onClick={() => { if (state.nextCursor) { setHasPreviousDocuments(true); void controller.refresh(state.nextCursor); } }}>Next documents</button>
+        </div>}
+      </nav>}
       {state.document && <article className="document-detail">
-        <h2>{state.document.title || 'Untitled document'}</h2>
-        <p>{state.attachment?.filename}</p>
-        <div role="status" aria-live="polite">
+        {!reader && <h2>{state.document.title || 'Untitled document'}</h2>}
+        {state.attachment?.filename && state.attachment.filename !== state.document.title && <p>{state.attachment.filename}</p>}
+        {isPdf && <>{!reader && <div role="status" aria-live="polite">
           <p>{status}</p>
           {!state.busy && interrupted && <p>{interruptionMessage(state.run!.failure)}</p>}
           {(progress || state.run && state.run.state !== 'cleared') && <p>{displayedPage > 0
             ? `Page ${displayedPage}${pages ? ` / ${pages}` : ''}` : 'No pages saved yet.'}</p>}
           {indexed > 0 && <p>Text search available through page {indexed}.</p>}
-        </div>
-        <p className="muted">Semantic search is unavailable.</p>
-        <div className="actions">
+        </div>}
+        {!reader && <div className="actions">
           <button disabled={locked || !!state.extractionUnavailableReason} onClick={() => void controller.extract()}>
             {state.run?.state === 'completed' ? 'Check text search' : retry ? 'Retry extraction' : state.run && state.run.state !== 'cleared' ? 'Resume extraction' : 'Extract text'}
           </button>
           {state.busy && <button onClick={() => controller.stop()}>Stop document work</button>}
-        </div>
+        </div>}
         {state.extractionUnavailableReason && <p>{state.extractionUnavailableReason}</p>}
-        {state.run && state.run.state !== 'cleared' && <div className="document-recovery">
+        {!reader && state.run && state.run.state !== 'cleared' && <div className="document-recovery">
           <button disabled={locked || state.loading} onClick={() => setClearTarget({ documentId: state.document!.id,
             expectedRunId: state.run!.runId, expectedDocumentRevision: state.run!.documentRevision })}>Clear saved text…</button>
           {clearTarget && <div role="region" aria-label="Clear saved document text">
@@ -125,14 +129,15 @@ export function DocumentPanel({ controller, workspaceId }: { controller: Control
             </div>
           </div>}
         </div>}
-        <form className="document-page-form" onSubmit={event => { event.preventDefault(); void controller.page(page); }}>
+        {(state.run?.completedPage ?? 0) > 0 && <form className="document-page-form" onSubmit={event => { event.preventDefault(); void controller.page(page); }}>
           <label>Page number<input type="number" min={1} max={pages ?? undefined} step={1} value={pageNumber}
             onChange={event => setPageNumber(event.target.value)} /></label>
           <button disabled={state.loading || clearPending || !Number.isSafeInteger(page) || page < 1 || (!!pages && page > pages)}>Open page</button>
-        </form>
+        </form>}
+        </>}
+        {!isPdf && content && state.attachment?.blobSha256 && state.attachment.sizeBytes !== null && <ContentPartView access={content} part={{ id: state.document.id, messageId: state.document.id, order: 0, kind: "Text", data: { textBlob: { encoding: "utf-8", sha256: state.attachment.blobSha256, byteLength: state.attachment.sizeBytes } } }} />}
         {state.pageRef && <section aria-label={`Document page ${state.pageRef.page}`}>
           <h3>Page {state.pageRef.page}</h3>
-          <p className="muted">Extracted text from this page of the original PDF.</p>
           <PageText controller={controller} />
         </section>}
       </article>}

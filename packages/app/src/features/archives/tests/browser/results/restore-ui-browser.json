@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "startedAt": "2026-09-14T08:48:22.163Z",
+  "startedAt": "2026-09-15T07:48:55.493Z",
   "selectedEngines": [
     "chromium",
     "webkit"
@@ -15,8 +15,8 @@
     "package-lock.json": "aadb456e2a567a2b91cbb81a502650ebac93541f0a59d54035bdde2cacd97672",
     "apps/web/src/main.ts": "156aa02138dbf9ca41fb973134fe352f0feb598f9048e34eccb85bcad91bbfa3",
     "apps/web/src/host/index.ts": "6f67af4e8bcb0154d1cd81d58e7ccca52525d851059a1788994c73afe4d52910",
-    "packages/app/src/AppRoot.tsx": "69e8c7edb9f96a999c12625b25552e0af7321c64ee94bb8e4598cb8bf49741b1",
-    "packages/app/src/styles.css": "8d2e383a73c437ada4c4e3d6cf248b2382f74a9621b1e68002bf405a2f10f396",
+    "packages/app/src/AppRoot.tsx": "cca925d6a432164990b4b479e4fe51dab4d2927c54545d4c1b3d709cfc1cd741",
+    "packages/app/src/styles.css": "c4f107a28fc17ee42774f674a342a081b391f81ac4057f4c80a10f89f63ab18d",
     "apps/web/src/host/transfers.ts": "5718b2743caeffb00f4e736393ddff691b94fd896453aafbd696ac50d2e618f1",
     "packages/core/src/contracts/transfer.ts": "73563a59e5d0964657a88c025a1b0935a1ae7eb77161e96404a4d37b375d6a6f",
     "packages/app/src/runtime/library.ts": "b800c70d72f4b36dde9e5d6dc734a5b29705380feef826724027eab4ed8befb5",
@@ -48,10 +48,10 @@
       "externalRequests": [],
       "pageErrors": [],
       "raw": {
-        "rawId": "99309064-c312-429d-b484-8c815f8b3336",
+        "rawId": "7484d54f-42af-4198-ab48-b5d965cd8682",
         "digest": "b057f26faa652e9916aa08eed7e50906151f83de0e878173e9d06e359c0dd75e",
         "byteLength": 2097169,
-        "messageId": "6bf12cfe-13ac-4ebf-b36d-1110bd36f25e",
+        "messageId": "142dff13-6ff6-4616-a4a6-f6ad67a9500d",
         "text": "Saved archive message 🧪\nSecond preserved line."
       },
       "originalSelection": {
@@ -67,16 +67,16 @@
       },
       "schemaVersion": 13,
       "export": {
-        "name": "quixi-portable-2d92ba41-9fb7-470c-b3dd-dc1ec582519f.tar",
+        "name": "quixi-portable-9bf87e13-ebe4-4320-a350-1c3480ffb104.tar",
         "byteLength": 2833920,
-        "sha256": "11ffc1489acb8537ccadf8bd166acba15a42ee5e18dca167d90103bcd06e5a28"
+        "sha256": "47d0998e8cdd11d60b25b709f49cb39423c32a6dce4264585a75ecd52c78225e"
       },
       "resumedJob": {
-        "jobId": "dfaca58e-3982-4b9b-8c0f-8f9938af4b5d",
-        "candidateArchiveId": "90da04aa-cfe2-49e6-b5c6-a2426275a502"
+        "jobId": "fb54f5c6-c977-4cdd-adc0-b040735bdae1",
+        "candidateArchiveId": "51b8f4ca-8912-4eb6-90fc-227de852716c"
       },
       "selected": {
-        "archiveId": "90da04aa-cfe2-49e6-b5c6-a2426275a502",
+        "archiveId": "51b8f4ca-8912-4eb6-90fc-227de852716c",
         "selectionRevision": 1
       },
       "verifiedRaw": {
@@ -103,10 +103,10 @@
       "externalRequests": [],
       "pageErrors": [],
       "raw": {
-        "rawId": "34eea638-a709-489a-97dc-c1cb2790b1d6",
+        "rawId": "5a48ab72-e13b-43dc-b984-8e6fabb0d4fa",
         "digest": "b057f26faa652e9916aa08eed7e50906151f83de0e878173e9d06e359c0dd75e",
         "byteLength": 2097169,
-        "messageId": "6f29146a-ae81-408a-8fdc-b1526d96bf7f",
+        "messageId": "f1885a7a-53b8-44f3-b07f-c5480f857be3",
         "text": "Saved archive message 🧪\nSecond preserved line."
       },
       "originalSelection": {
@@ -122,16 +122,16 @@
       },
       "schemaVersion": 13,
       "export": {
-        "name": "quixi-portable-f09d119d-c37b-4a4d-857d-1e1da6efa81b.tar",
+        "name": "quixi-portable-89b1053e-ee87-4598-ac54-324f79076ab3.tar",
         "byteLength": 2833920,
-        "sha256": "4b4637434f6586b083501d65f68772bc01e8ae37bad932a8e71d6b19d77fd2e7"
+        "sha256": "b64a2813e5127c02d06e2d936b283e16f09d0c968375095e6e20f81be9c378e6"
       },
       "resumedJob": {
-        "jobId": "cc572ea2-f93e-48c1-b2c7-f1a2a9047a7f",
-        "candidateArchiveId": "01d9192b-ba1b-458d-b1a6-37fe9e454298"
+        "jobId": "b2754f8a-e4c2-47f1-8292-ab74f63b9ffe",
+        "candidateArchiveId": "52ef7958-7b5a-4d84-b751-615e7602e779"
       },
       "selected": {
-        "archiveId": "01d9192b-ba1b-458d-b1a6-37fe9e454298",
+        "archiveId": "52ef7958-7b5a-4d84-b751-615e7602e779",
         "selectionRevision": 1
       },
       "verifiedRaw": {
@@ -144,7 +144,7 @@
     }
   ],
   "qualification": "Actual production web main/shared UI, managed selection client and OPFS; optional showSaveFilePicker disabled to select the production browser-download path. No provider requests.",
-  "origin": "http://127.0.0.1:58844/",
+  "origin": "http://127.0.0.1:64585/",
   "sourceStable": true,
-  "finishedAt": "2026-09-14T08:48:40.718Z"
+  "finishedAt": "2026-09-15T07:49:12.540Z"
 }

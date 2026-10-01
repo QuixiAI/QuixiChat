@@ -190,10 +190,11 @@ export function createExportController(services: AppServices) {
       if (abort) patch({ cancellable: false });
     },
     async enableNotifications() {
-      await work(async () => {
-        await notifications.optIn();
-        patch({ notifications: notifications.read() });
-      });
+      if (disposed || notifications.read().busy) return;
+      const optingIn = notifications.optIn();
+      patch({ notifications: notifications.read() });
+      await optingIn;
+      patch({ notifications: notifications.read() });
     },
     async save() {
       if (!prepared) return;
@@ -205,6 +206,7 @@ export function createExportController(services: AppServices) {
           prepared = null;
           patch({
             prepared: false,
+            job: null,
             notice:
               "Save request handed to your host. Check the saved file before clearing any temporary download.",
           });

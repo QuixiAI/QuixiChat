@@ -1,11 +1,12 @@
 /** Onboarding step 2 reports what the configured model URL actually answers. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DEFAULT_LOCAL_PREFERENCES } from '@quixi/core/contracts';
 import type { HostClient, StorageClient } from '@quixi/core/contracts';
 import { createOnboardingController, probeModelUrl } from '../../src/features/onboarding/controller.ts';
 import type { ModelAvailability } from '../../src/features/onboarding/controller.ts';
 
-const preferences = { version: 3, revision: 1, onboardingCompletedAt: null, sendKey: 'enter', interaction: { showTimestamps: true, showModelBadges: true, composerLayout: 'comfortable', modelSwitcherStyle: 'menu' }, theme: { mode: 'system', accent: 'default', presentation: 'normal' } };
+const preferences = { ...DEFAULT_LOCAL_PREFERENCES, revision: 1 };
 const storage = {
   async request(_id: string, operation: string) {
     if (operation === 'readLocalPreferences') return preferences;
@@ -39,4 +40,47 @@ test('the capability check reports the probe outcome and leaves a host without a
   await failing.refresh();
   assert.equal(failing.getSnapshot().semantic.modelAvailability, 'unknown');
   await failing.dispose();
+});
+
+
+test('finishing setup after a preference change saves against the current revision', async () => {
+  let saved = { ...preferences };
+  const changedStorage = { async request(_id: string, operation: string, input: any) {
+    if (operation === 'readLocalPreferences') return saved;
+    if (operation === 'setOnboardingState') {
+      assert.equal(input.expectedRevision, saved.revision);
+      saved = { ...saved, revision: saved.revision + 1, onboardingCompletedAt: input.onboardingCompletedAt };
+      return saved;
+    }
+    return (storage.request as Function)(_id, operation, input);
+  } } as unknown as StorageClient;
+  const controller = createOnboardingController({ storage: changedStorage, host, hostProvidesModel: false });
+  await controller.initialize();
+  // A separate Preferences controller changes the same stored row.
+  saved = { ...saved, revision: 7 };
+  await controller.complete();
+  assert.equal(controller.getSnapshot().error, null);
+  assert.equal(controller.getSnapshot().revision, 8);
+  assert.equal(typeof controller.getSnapshot().completedAt, 'number');
+  await controller.dispose();
+  const reopened = createOnboardingController({ storage: changedStorage, host, hostProvidesModel: false });
+  await reopened.initialize();
+  assert.equal(reopened.getSnapshot().completedAt, saved.onboardingCompletedAt);
+  await reopened.reset();
+  assert.equal(reopened.getSnapshot().completedAt, null);
+  await reopened.dispose();
+});
+
+test('a failed completion keeps setup available with a visible error', async () => {
+  const failingStorage = { async request(id: string, operation: string, input: unknown) {
+    if (operation === 'setOnboardingState') throw new Error('Save failed');
+    return (storage.request as Function)(id, operation, input);
+  } } as unknown as StorageClient;
+  const controller = createOnboardingController({ storage: failingStorage, host, hostProvidesModel: false });
+  await controller.initialize();
+  await controller.complete();
+  assert.equal(controller.getSnapshot().completedAt, null);
+  assert.ok(controller.getSnapshot().error);
+  assert.equal(controller.getSnapshot().busy, false);
+  await controller.dispose();
 });

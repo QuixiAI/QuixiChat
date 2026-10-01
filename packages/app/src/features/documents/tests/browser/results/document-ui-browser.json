@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "startedAt": "2026-09-14T10:30:51.147Z",
+  "startedAt": "2026-09-15T07:47:43.585Z",
   "selectedEngines": [
     "chromium",
     "webkit"
@@ -16,7 +16,7 @@
     "apps/web/src/main.ts": "156aa02138dbf9ca41fb973134fe352f0feb598f9048e34eccb85bcad91bbfa3",
     "apps/web/src/host/index.ts": "6f67af4e8bcb0154d1cd81d58e7ccca52525d851059a1788994c73afe4d52910",
     "apps/web/src/host/transfers.ts": "5718b2743caeffb00f4e736393ddff691b94fd896453aafbd696ac50d2e618f1",
-    "packages/app/src/AppRoot.tsx": "69e8c7edb9f96a999c12625b25552e0af7321c64ee94bb8e4598cb8bf49741b1",
+    "packages/app/src/AppRoot.tsx": "cca925d6a432164990b4b479e4fe51dab4d2927c54545d4c1b3d709cfc1cd741",
     "packages/app/src/features/documents/DocumentPanel.tsx": "f1965fa97331d89ac7e00246a96ae011c8d0684c03055ab200f962f70f8f327a",
     "packages/app/src/features/documents/controller.ts": "cff8884653d50d393591ef03b0269b19c5f08ebd6dd4d73e94f6506182d87e00",
     "packages/app/src/features/documents/import-pdf.ts": "651d2d52b8ff770d05a7e01b918ca4311e8df5cbd588782acee76e0f5e9d26bc",
@@ -108,8 +108,8 @@
     }
   ],
   "qualification": "Production web main, shared app, actual host file picker, PDF.js, managed StorageClient and OPFS. One real page-index reply is deliberately held/released to make cancellation and early navigation deterministic. No provider calls.",
-  "origin": "http://127.0.0.1:60403",
+  "origin": "http://127.0.0.1:64469",
   "changedSources": [],
   "sourceStable": true,
-  "finishedAt": "2026-09-14T10:31:45.919Z"
+  "finishedAt": "2026-09-15T07:48:35.117Z"
 }

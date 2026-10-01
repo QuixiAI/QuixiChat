@@ -152,3 +152,12 @@ test('history navigation clears the old credential and reconnects in the returne
   expect(await page.evaluate(() => (window as any).oauthProof.hasCredential())).toBe(false);
   const authorization = await openAuthorization(page, context); await approve(authorization); await outcome(page, true); expect(await page.evaluate(() => (window as any).oauthProof.consume())).toBe(200); validToken(await evidence(page, run));
 });
+
+
+test('expiring OAuth credentials refresh once before concurrent provider requests and remain opaque',async({page,context})=>{
+ const run=await setup(page,'refresh');const authorization=await openAuthorization(page,context);await approve(authorization);await outcome(page,true);
+ expect(await page.evaluate(()=>Promise.all([(window as any).oauthProof.consume(),(window as any).oauthProof.consume()]))).toEqual([200,200]);
+ const wire=await stats(page,run);expect(wire.tokens.filter(t=>t.mode==='refresh-token')).toHaveLength(1);
+ expect(await page.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]))).not.toContain('synthetic-refresh');
+ await page.evaluate(()=>(window as any).oauthProof.clearCredential());expect(await page.evaluate(()=>(window as any).oauthProof.hasCredential())).toBe(false);
+});

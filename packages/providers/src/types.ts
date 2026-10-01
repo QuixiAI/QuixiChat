@@ -36,7 +36,7 @@ export interface ModelCapabilities {
   systemPromptMode:
     "system" | "developer" | "top_level" | "unsupported" | "unknown";
   parameters: readonly (
-    "maxOutputTokens" | "temperature" | "topP" | "stopSequences" | "thinkingBudgetTokens"
+    "maxOutputTokens" | "temperature" | "topP" | "stopSequences" | "thinkingBudgetTokens" | "reasoningEffort"
   )[];
 }
 export interface Pricing {
@@ -49,6 +49,8 @@ export interface Pricing {
   verifiedAt: number;
 }
 export interface ModelDescription {
+  requestProfile?: import("./profiles.ts").RequestProfile;
+  availability?: string;
   id: string;
   name: string;
   protocol: Protocol;
@@ -169,6 +171,7 @@ export interface ProviderInput {
     topP?: number;
     stopSequences?: readonly string[];
     thinkingBudgetTokens?: number;
+    reasoningEffort?: "low" | "medium" | "high";
   };
   tools?: readonly {
     name: string;
@@ -201,6 +204,7 @@ export interface CompatibilityReport {
   pricing: Pricing | null;
 }
 export interface PreparedRequest {
+  query?: Record<string,string>;
   requestId: QuixiId;
   model: ModelDescription;
   path: string;
@@ -212,6 +216,9 @@ export interface ProviderStream {
   cancel(): Promise<HostCancellationResult>;
 }
 export interface ProviderOptions {
+  providerType?: string;
+  wire?: import("./native-wire.ts").Wire;
+  modelListing?: { path: string; format: 'openai' | 'ollama' };
   host: HostClient;
   binding: ProviderBinding;
   credential: SecretHandle | null;
@@ -314,7 +321,7 @@ export const LIMITS = Object.freeze({
   modelPageSize: 1000,
   /** Pages a discovery pass follows before reporting the listing incomplete. */
   modelPages: 8,
-  modelResponseBytes: 1024 * 1024,
+  modelResponseBytes: 8 * 1024 * 1024,
 });
 export const unknownCapabilities: ModelCapabilities = Object.freeze({
   inputModalities: [],

@@ -22,57 +22,43 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
     void controller.initialize();
   }, [controller]);
   return (
-    <section aria-labelledby="exports-title" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
-      <p className="eyebrow">Keep a copy</p>
+    <section className="page-card export-page" aria-labelledby="exports-title" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
       <h1 id="exports-title" ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Export your history</h1>
-      <p>
-        A portable archive contains your conversations, branches, original
-        sources and available attachments. Open export includes JSONL and
-        Markdown you can read without Quixi.
-      </p>
-      <p>
-        Credentials, downloaded models and derived search indexes are excluded.
-      </p>
-      <div className="actions">
-        <button
+      <div className="actions export-formats">
+        <div><h2>Quixi backup</h2><p>Conversations and available files, ready to restore in Quixi. API keys are not included.</p><button
           className="primary"
           disabled={state.busy || state.saving}
           onClick={() => void controller.prepare("portable")}
         >
           Prepare Quixi archive
-        </button>
+        </button></div>
+        <div><h2>Readable files</h2><p>Use Markdown and JSONL outside Quixi.</p>
         <button
           disabled={state.busy || state.saving}
           onClick={() => void controller.prepare("open")}
         >
           Prepare open export
-        </button>
+        </button></div>
         {state.cancellable && (
           <button onClick={() => controller.cancel()}>
             Cancel preparation
           </button>
         )}
       </div>
-      {state.notifications.capability && !state.notifications.optedIn && (state.notifications.capability.available || state.notifications.capability.permission === "prompt") && (
+      {state.busy && state.notifications.capability && !state.notifications.optedIn && (state.notifications.capability.available || state.notifications.capability.permission === "prompt") && (
         <p>
           <button
             data-testid="export-notify-optin"
-            disabled={state.busy || state.saving || state.notifications.busy}
+            disabled={state.notifications.busy}
             onClick={() => void controller.enableNotifications()}
           >
             Notify me when the export finishes
-          </button>{" "}
-          Posts one notification while this page is hidden.
+          </button>
         </p>
       )}
-      {state.notifications.capability?.permission === "denied" && !state.notifications.optedIn && (
-        <p data-testid="export-notify-denied">
-          The host refused notification permission, so finish notifications stay off.
-        </p>
-      )}
-      {state.notifications.optedIn && (
+      {state.busy && state.notifications.optedIn && (
         <p data-testid="export-notify-armed" role="status">
-          A notification will be posted when the export finishes while this page is hidden.
+          You’ll be notified when the export finishes.
         </p>
       )}
       {state.notifications.error && (
@@ -115,11 +101,10 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
         </p>
       )}
       {state.notice && <p role="status">{state.notice}</p>}
-      <section aria-label="Saved archive work">
+      {(state.jobs.length > 0 || state.error) && <section aria-label="Saved archive work">
         <h2>Saved archive work</h2>
         <p>
-          Prepared exports and interrupted work remain available here after
-          reopening Quixi.
+          Resume unfinished exports or restore a saved backup.
         </p>
         <button
           disabled={state.busy || state.saving}
@@ -167,7 +152,7 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
             Next archive work
           </button>
         )}
-      </section>
+      </section>}
       {state.retained.length > 0 && (
         <section aria-label="Temporary browser downloads">
           <h2>Temporary browser downloads</h2>
