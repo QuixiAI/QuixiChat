@@ -12,7 +12,7 @@ applicable repository instructions. Treat `product.md` as the requirements
 baseline and the numbered plans as the implementation roadmap. Inspect the
 current implementation and existing validation evidence before deciding what
 remains; continue completed work rather than rebuilding it. Preserve unrelated
-changes and keep `legacy/prototype/` as independent reference material. You may
+changes. You may
 consult `~/embeddinggemma.c` and index relevant directories with zvec-grep.
 
 ## Scope and sequencing

@@ -17,10 +17,6 @@ See [application evidence](docs/validation/shared-app.md), the
 [implementation roadmap](docs/plans/README.md), and the
 [platform matrix](docs/validation/storage-proof.md) for remaining gates.
 
-The original runnable Gemma/Metal application is preserved intact in
-[legacy/prototype](legacy/prototype/README.md), with its own Cargo workspace,
-lockfile, kernels, vendor patch, build script, and documentation.
-
 ## Develop
 
 Use Node.js 22.13 or newer and npm. Building the pinned SQLite distribution also
@@ -110,17 +106,3 @@ runtime's current coverage and optimization work still outstanding.
 | `tests` | Cross-package integration, host tests, shared fixtures |
 | `perf` | Product-scale benchmarks |
 | `tooling` | Build and release orchestration |
-| `legacy/prototype` | Original Gemma application, outside the active workspaces |
-
-## Run the original prototype
-
-On Apple silicon with the Metal toolchain:
-
-```sh
-cd legacy/prototype
-cargo test --workspace --locked
-cargo run --locked
-```
-
-The prototype still downloads its pinned model on first launch. Its history and
-inference behavior are unchanged. It is not the implementation of the new spec.

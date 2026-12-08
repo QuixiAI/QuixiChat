@@ -81,7 +81,7 @@ state where `npm run check` fails at the end of an iteration.
 - Do not commit, push, deploy, publish, spend money, or transmit private data
   unless the user has explicitly authorized it. Use synthetic or redistributable
   fixtures only.
-- Preserve unrelated changes and keep `legacy/prototype/` as reference material.
+- Preserve unrelated changes.
 - When credentials, hardware or external services block a gate, record exactly
   what remains unverified and pick other in-scope work. Do not idle.
 - When a decision is genuinely the user's, write the exact question and the
