@@ -40,10 +40,10 @@ test("an interrupted first run shows a typed outcome, and retry recovers it", as
   // was written, and the application mounts on the fresh archive.
   await context.unroute("**/assets/*.js");
   await retry.click();
-  await expect(page.getByRole("heading", { name: "Pick up where you left off." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Provider connections", exact: true })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New conversation", exact: true })).toBeEnabled();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Pick up where you left off." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Provider connections", exact: true })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

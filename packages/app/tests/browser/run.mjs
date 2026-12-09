@@ -320,15 +320,33 @@ const records = (page, collection) =>
     (collection) => window.appAcceptance.records(collection),
     collection,
   );
+const openChatDetails = async (page) => {
+  const settings = page.getByText("Conversation settings", { exact: true });
+  if (!(await settings.isVisible())) {
+    await page.getByText("Chat details", { exact: true }).click();
+  }
+};
+const openProviderCard = async (card) => {
+  if (!(await card.locator("details.provider-setup-entry").evaluate((el) => el.open))) {
+    await card.locator("details.provider-setup-entry > summary").click();
+  }
+};
+const openProviderDetails = async (card) => {
+  await openProviderCard(card);
+  if (!(await card.locator("details.provider-details").evaluate((el) => el.open))) {
+    await card.locator("details.provider-details > summary").click();
+  }
+};
 const connect = async (page, label) => {
   await page.getByRole("button", { name: "Providers", exact: true }).click();
   const card = page
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: label, exact: true }) });
+  await openProviderCard(card);
   await card.getByLabel("API key", { exact: true }).fill("synthetic-secret");
-  await keyboardActivate(card.getByRole("button", { name: "Connect credential", exact: true }));
+  await keyboardActivate(card.getByRole("button", { name: "Connect", exact: true }));
   await expect(
-    card.getByText("Credential connected · Connection not checked", {
+    card.getByText("Connected", {
       exact: true,
     }),
   ).toBeVisible();
@@ -569,7 +587,7 @@ try {
       page.on("pageerror", (error) => console.error(name, error));
       await page.goto(url);
       await expect(
-        page.getByRole("heading", { name: "Pick up where you left off." }),
+        page.getByRole("heading", { name: "Provider connections", exact: true }),
       ).toBeVisible();
       evidence.audits = { welcome: await auditView(page, "welcome", { focusSamples: 6 }) };
       await exercisePreferenceFocus({ page, name });
@@ -595,6 +613,7 @@ try {
       // Empty state: a conversation with no messages says so above the composer.
       await expect(page.getByTestId("messages-empty")).toHaveText(/No messages yet/);
       evidence.checks.push("a new conversation shows an explicit empty state above the composer until the first message is saved");
+      await openChatDetails(page);
       await page.getByText("Conversation settings", { exact: true }).click();
       await page.getByLabel("Title", { exact: true }).fill("Comet notebook");
       await page.getByRole("button", { name: "Rename", exact: true }).click();
@@ -745,10 +764,10 @@ try {
       await page.getByRole("button", { name: "Reload preferences", exact: true }).click();
       await expect(page.getByLabel("Send key", { exact: true })).toHaveValue("enter");
       await expect(page.getByRole("alert")).toHaveCount(0);
-      await expect(page.getByText("Preferences are saved on this device.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
       const peer = await context.newPage();
       await peer.goto(url);
-      await expect(peer.getByRole("heading", { name: "Pick up where you left off." })).toBeVisible();
+      await expect(peer.getByRole("heading", { name: "Provider connections", exact: true })).toBeVisible();
       const sharedPreferences = await peer.evaluate(() => window.appAcceptance.preferences());
       expect(sharedPreferences).toEqual({ version: 4, revision: oldPreferences.revision + 1, sendKey: "enter", ...defaultInteractions, onboardingCompletedAt: sharedPreferences.onboardingCompletedAt, theme: "warm-reading" });
       expect(typeof sharedPreferences.onboardingCompletedAt === "number" || sharedPreferences.onboardingCompletedAt === null).toBe(true);
@@ -761,7 +780,7 @@ try {
       const themeEvidence = [];
       for (const theme of ["cool-minimal", "compact-ops", "terminal", "bubbles", "focus", "warm-reading"]) {
         await page.getByLabel("Theme", { exact: true }).selectOption(theme);
-        await expect(page.getByText("Preferences are saved on this device.", { exact: true })).toBeVisible();
+        await expect(page.getByText("Saved", { exact: true })).toBeVisible();
         await expect(page.getByLabel("Theme", { exact: true })).toHaveValue(theme);
         const sample = await page.evaluate(() => { const root = document.documentElement, body = getComputedStyle(document.body), muted = document.querySelector(".muted, small"); return { theme: root.dataset.theme, text: body.color, background: getComputedStyle(root).backgroundColor, muted: muted ? getComputedStyle(muted).color : null, font: body.fontFamily.split(",")[0] }; });
         expect(sample.theme).toBe(theme);
@@ -1204,6 +1223,7 @@ try {
       await expect(page.locator(".message.user").first()).toContainText(
         "Keyboard comet question edited by keyboard",
       );
+      await openChatDetails(page);
       await page
         .locator("summary", { hasText: "Conversation settings" })
         .focus();
@@ -1526,10 +1546,11 @@ try {
       const anthropicCard = page
         .getByRole("article")
         .filter({ has: page.getByRole("heading", { name: "Anthropic", exact: true }) });
-      await expect(anthropicCard.getByText("Credential connected · authentication expired", { exact: true })).toBeVisible();
+      await openProviderDetails(anthropicCard);
+      await expect(anthropicCard.getByText("Connected · authentication expired", { exact: true })).toBeVisible();
       await expect(anthropicCard.getByText("Synthetic expired key (from the last chat response)", { exact: true })).toBeVisible();
       await keyboardActivate(anthropicCard.getByRole("button", { name: "Check connection", exact: true }));
-      await expect(anthropicCard.getByText("Credential connected · healthy", { exact: true })).toBeVisible();
+      await expect(anthropicCard.getByText("Connected · healthy", { exact: true })).toBeVisible();
       await expect(anthropicCard.getByRole("button", { name: "Check connection", exact: true })).toBeFocused();
       evidence.checks.push("provider connect and connection-check buttons work by keyboard and retain focus across asynchronous disabled states and the Connect-to-Replace label change");
       await page.getByRole("button", { name: "Library", exact: true }).click();
@@ -1968,8 +1989,9 @@ try {
       const routingAnthropicCard = page
         .getByRole("article")
         .filter({ has: page.getByRole("heading", { name: "Anthropic", exact: true }) });
+      await openProviderDetails(routingAnthropicCard);
       await routingAnthropicCard.getByRole("button", { name: "Check connection", exact: true }).click();
-      await expect(routingAnthropicCard.getByText("Credential connected · healthy", { exact: true })).toBeVisible();
+      await expect(routingAnthropicCard.getByText("Connected · healthy", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Library", exact: true }).click();
       await page.getByRole("button", { name: /Comet notebook/ }).click();
       await expect(page.getByRole("heading", { name: "Comet notebook" })).toBeVisible();
@@ -2537,6 +2559,7 @@ try {
       // A known refusal has no pending mutation and can be dismissed safely.
       const beforeRefusal = await page.evaluate(() => window.appAcceptance.sync());
       const titleForRefusal = page.getByLabel("Title", { exact: true });
+      await openChatDetails(page);
       if (!await titleForRefusal.isVisible()) await page.getByText("Conversation settings", { exact: true }).click();
       await expect(titleForRefusal).toBeVisible();
       const titleBeforeRefusal = await titleForRefusal.inputValue();
@@ -2627,6 +2650,7 @@ try {
         await page.getByRole("button", { name: "Refresh library", exact: true }).click();
         await page.getByRole("button", { name: "Branch notebook", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Branch notebook", exact: true })).toBeVisible();
+        await openChatDetails(page);
         await page.getByText("Conversation settings", { exact: true }).click();
         const readState = async () => (await records(page, "threadStates")).items.find(value => value.threadId === seed.threadId);
         await page.getByLabel("System prompt", { exact: true }).fill("Retain exact branch instruction B-17.");
@@ -2943,6 +2967,7 @@ try {
       // characters in all) must wrap in the library, the heading and the
       // settings form at 320px and 200% text, then the original name returns.
       const longTitle = `${"Unbrokenidentifier".repeat(4)}0123456789 followed by a long descriptive phrase about a comet observation notebook kept over several nights`;
+      await openChatDetails(page);
       await page.getByText("Conversation settings", { exact: true }).click();
       await page.getByLabel("Title", { exact: true }).fill(longTitle);
       await page.getByRole("button", { name: "Rename", exact: true }).click();
@@ -3293,7 +3318,7 @@ try {
         .getByRole("button", { name: "Providers", exact: true })
         .click();
       for (const button of await page
-        .getByRole("button", { name: "Connect credential", exact: true })
+        .getByRole("button", { name: "Connect", exact: true })
         .all())
         await expect(button).toBeDisabled();
       expect(requests.length).toBe(requestsBeforeInvalidConfiguration);

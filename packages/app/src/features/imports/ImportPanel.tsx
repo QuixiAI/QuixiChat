@@ -16,6 +16,8 @@ export function ImportPanel(props:ImportPanelProps){
  const controller=useMemo(()=>createImportController({...props,onImportComplete:runId=>callbacks.current.onImportComplete?.(runId)}),[props.storage,props.host,props.archiveId,props.workspaceId]);
  const state=useSyncExternalStore(controller.subscribe,controller.getSnapshot,controller.getSnapshot),mounted=useRef<ImportController|null>(null);
  const [provider,setProvider]=useState<'openai'|'anthropic'>('openai'),[account,setAccount]=useState('');
+ const [extensionOpen,setExtensionOpen]=useState(false);
+ useEffect(()=>{if(state.extension.offer)setExtensionOpen(true);},[state.extension.offer]);
  useEffect(()=>{mounted.current=controller;void controller.initialize();return()=>{if(mounted.current===controller)mounted.current=null;queueMicrotask(()=>{if(mounted.current!==controller)void controller.dispose();});};},[controller]);
  const selected=state.selectedRun,progress=state.progress;
  const phase=state.discarding?'':state.busy?(progress?phaseNames[progress.phase]??'Importing':'Starting import'):selected?.state==='complete'?'Complete':selected?.state==='paused'?'Paused':'';
@@ -34,7 +36,7 @@ export function ImportPanel(props:ImportPanelProps){
   {state.busy&&state.notifications.capability&&!state.notifications.optedIn&&(state.notifications.capability.available||state.notifications.capability.permission==='prompt')&&<p className="import-notifications"><button type="button" data-testid="import-notify-optin" disabled={state.notifications.busy} onClick={()=>void controller.enableNotifications()}>Notify me when the import finishes</button></p>}
   {state.busy&&state.notifications.optedIn&&<p data-testid="import-notify-armed" role="status">You’ll be notified when the import finishes.</p>}
   {state.notifications.error&&<p role="alert">{state.notifications.error}</p>}
-  <details className="import-extension"><summary id="import-extension-title">Import from an installed browser extension</summary>
+  <details className="import-extension" open={extensionOpen} onToggle={event=>setExtensionOpen(event.currentTarget.open)}><summary id="import-extension-title">Import from an installed browser extension</summary>
    {state.extension.capability===null?<p className="import-muted">Checking whether this host can receive extension transfers…</p>
    :!state.extension.capability.available?<p className="import-muted">{state.extension.capability.reason??'Extension transfers are unavailable on this host.'}</p>
    :<>

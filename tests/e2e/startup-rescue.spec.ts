@@ -10,8 +10,9 @@ test("an archive that cannot be opened is rescued byte-exactly from the startup 
   test.setTimeout(180_000);
   // First run: a normal archive with one conversation.
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Pick up where you left off." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Provider connections", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "New conversation", exact: true }).click();
+  await page.getByText("Chat details", { exact: true }).click();
   await page.getByText("Conversation settings", { exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Rescue me");
   await page.getByRole("button", { name: "Rename", exact: true }).click();
@@ -89,7 +90,6 @@ test("an archive that cannot be opened is rescued byte-exactly from the startup 
   // Lifting the denial: the untouched archive opens with its conversation.
   await context.unroute("**/assets/*.js");
   await failed.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(failed.getByRole("heading", { name: "Pick up where you left off." })).toBeVisible();
   await expect(failed.getByRole("button", { name: /Rescue me/ })).toBeVisible();
   await expect(failed.getByRole("alert")).toHaveCount(0);
 });

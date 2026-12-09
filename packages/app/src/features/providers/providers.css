@@ -13,7 +13,7 @@
 .quixi-provider-card .provider-setup-entry{margin:0}
 .quixi-provider-card select{font:inherit;padding:.6rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)}
 @media(max-width:600px){.provider-entry-method{font-size:.8rem}.quixi-provider-card label{min-width:0;width:100%}}
-.provider-setup-entry > summary h3{margin:0}
+.provider-setup-entry > summary h2, .provider-setup-entry > summary h3{margin:0}
 /* Provider choice is a visual grid; only the selected connection opens a form. */
 .provider-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:start}
 .provider-grid .quixi-provider-card{margin:0;padding:1.2rem;border-radius:16px;min-width:0;transition:border-color .15s,box-shadow .15s}

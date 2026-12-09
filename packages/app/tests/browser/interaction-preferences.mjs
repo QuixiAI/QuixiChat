@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 export const defaultInteractions = { showTimestamps: false, showModelBadges: true, composerLayout: 'comfortable', modelSwitcherStyle: 'select' };
 export const alternateInteractions = { showTimestamps: true, showModelBadges: false, composerLayout: 'compact', modelSwitcherStyle: 'list' };
 const preferenceValue = value => Object.fromEntries(Object.keys(defaultInteractions).map(key => [key, value[key]]));
-const saved = page => expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+const saved = page => expect(page.getByText('Saved', { exact: true })).toBeVisible();
 async function choose(page, value) {
   for (const [label, key] of [['Show message timestamps', 'showTimestamps'], ['Show model badges', 'showModelBadges']]) {
     const control = page.getByLabel(label, { exact: true });

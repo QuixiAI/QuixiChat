@@ -41,13 +41,26 @@ try {
     try {
       await page.goto(`http://127.0.0.1:4196/?fixture=${encodeURIComponent(`http://127.0.0.1:${fixture.address().port}`)}`);
       await expect(page.getByText('Credentials stay in memory for this browser session. Reloading requires reconnecting.')).toBeVisible();
+      const openCard = async (card) => {
+        if (!(await card.locator('details.provider-setup-entry').evaluate(el => el.open))) {
+          await card.locator('details.provider-setup-entry > summary').click();
+        }
+      };
+      const openDetails = async (card) => {
+        await openCard(card);
+        if (!(await card.locator('details.provider-details').evaluate(el => el.open))) {
+          await card.locator('details.provider-details > summary').click();
+        }
+      };
       for (const label of ['OpenAI', 'Anthropic']) {
         const card = cardFor(label);
-        await card.getByLabel('API key', { exact: true }).fill('synthetic-secret'); await card.getByRole('button', { name: 'Connect credential', exact: true }).click();
-        await expect(card.getByText('Credential connected · Connection not checked', { exact: true })).toBeVisible();
+        await openCard(card);
+        await card.getByLabel('API key', { exact: true }).fill('synthetic-secret'); await card.getByRole('button', { name: 'Connect', exact: true }).click();
+        await expect(card.getByText('Connected', { exact: true })).toBeVisible();
         await expect(card.getByLabel('API key', { exact: true })).toHaveValue('');
+        await openDetails(card);
         await card.getByRole('button', { name: 'Check connection', exact: true }).click();
-        await expect(card.getByText('Credential connected · healthy', { exact: true })).toBeVisible();
+        await expect(card.getByText('Connected · healthy', { exact: true })).toBeVisible();
         await expect(card.locator('.quixi-provider-discovery')).toHaveText('Provider lists 3 models · 1 reviewed and selectable · 2 unreviewed: synthetic-model, unknown-model. Unreviewed models are not selectable until their capabilities and pricing are reviewed.');
         const stream = await page.evaluate(id => window.providerSetup.stream(id), label === 'OpenAI' ? 'openai' : 'anthropic');
         expect(stream.terminal).toBe('complete'); expect(stream.text).toContain('Hello 🧪');
@@ -55,20 +68,24 @@ try {
       evidence.checks.push('shared React settings connects both opaque session credentials and clears password inputs', 'actual production HostClient model probes and streams use the configured adapter instances', 'a connection check follows the Anthropic listing cursor to a second page and reports reviewed versus unreviewed models for both providers');
       expect(await page.evaluate(() => window.providerSetup.count())).toBe(2);
       const globalCard = cardFor('OpenAI'); const before = await page.evaluate(() => window.providerSetup.reopen('openai'));
+      await openCard(globalCard);
       await globalCard.getByLabel('API key', { exact: true }).fill('synthetic-secret'); await globalCard.getByRole('button', { name: 'Replace credential' }).click();
-      await expect(globalCard.getByText('Credential connected · Connection not checked', { exact: true })).toBeVisible();
+      await expect(globalCard.getByText('Connected', { exact: true })).toBeVisible();
       const after = await page.evaluate(() => window.providerSetup.reopen('openai')); expect(after.id).not.toBe(before.id);
+      await openDetails(globalCard);
       await globalCard.getByRole('button', { name: 'Disconnect', exact: true }).click();
-      await expect(globalCard.getByText('No credential connected · Connection not checked', { exact: true })).toBeVisible(); expect(await page.evaluate(() => window.providerSetup.reopen('openai'))).toBeNull();
+      await expect(globalCard.getByRole('button', { name: 'Connect', exact: true })).toBeVisible(); expect(await page.evaluate(() => window.providerSetup.reopen('openai'))).toBeNull();
       evidence.checks.push('credential replacement rotates the handle; disconnect revokes its host association');
 
       for (const region of ['us', 'eu']) {
         const id = `openai-${region}`, card = cardFor(region === 'us' ? 'OpenAI · US' : 'OpenAI · Europe (EEA + Switzerland)');
-        await card.getByLabel('API key', { exact: true }).fill('synthetic-secret'); await card.getByRole('button', { name: 'Connect credential', exact: true }).click();
-        await expect(card.getByText('Credential connected · Connection not checked', { exact: true })).toBeVisible();
+        await openCard(card);
+        await card.getByLabel('API key', { exact: true }).fill('synthetic-secret'); await card.getByRole('button', { name: 'Connect', exact: true }).click();
+        await expect(card.getByText('Connected', { exact: true })).toBeVisible();
         await expect(eligibility(card)).not.toBeChecked(); await expect(images(card)).toBeDisabled(); await expectPublished(id, false);
         const probeStart = wire.length;
-        await card.getByRole('button', { name: 'Check connection', exact: true }).click(); await expect(card.getByText('Credential connected · healthy', { exact: true })).toBeVisible();
+        await openDetails(card);
+        await card.getByRole('button', { name: 'Check connection', exact: true }).click(); await expect(card.getByText('Connected · healthy', { exact: true })).toBeVisible();
         expect(wire.slice(probeStart).map(entry => [entry.method, entry.path])).toEqual([['GET', '/v1/models']]);
         await expect(eligibility(card)).not.toBeChecked(); await expectPublished(id, false);
         await eligibility(card).check(); await expectPublished(id, true);
@@ -107,7 +124,7 @@ try {
         await page.evaluate(id => window.providerSetup.setInvalidMetadata(id, false), id);
         await card.getByRole('button', { name: 'Reopen connection', exact: true }).click(); await expect(eligibility(card)).toBeEnabled(); await eligibility(card).check(); await expectPublished(id, true);
         await images(card).check(); await expect(images(card)).toBeChecked();
-        await card.locator('summary').click(); await expect(card.getByText(/Reviewed model: gpt-4.1-mini-2025-04-14/)).toBeVisible();
+        await card.locator('details.provider-details details > summary').click(); await expect(card.getByText(/Reviewed model: gpt-4.1-mini-2025-04-14/)).toBeVisible();
       }
       evidence.checks.push('US and EU credentials remain unpublished until explicit eligibility confirmation; successful model probes cannot confirm eligibility', 'confirmed regional text streams preserve exact reviewed model and regional binding; images refuse until separately confirmed and then reach the synthetic wire', 'revoking eligibility invalidates retained adapter prepare, count and stream methods before any HTTP request', 'reopening and replacing either regional credential clear confirmation and invalidate old adapter references', 'a mismatched regional capability binding disables the connection and refuses publication before HTTP');
       await page.screenshot({ path: `test-results/provider-settings-regions-${name}-desktop.png`, fullPage: true });
@@ -117,9 +134,9 @@ try {
       await page.screenshot({ path: `test-results/provider-settings-regions-${name}-mobile.png`, fullPage: true });
       await cardFor('OpenAI · Europe (EEA + Switzerland)').screenshot({ path: `test-results/provider-settings-regions-${name}-detail-mobile.png` });
       evidence.checks.push('expanded regional details, eligibility controls and provider limits fit desktop and 390-pixel viewports without horizontal overflow');
-      await page.reload(); await expect(page.getByText('No credential connected · Connection not checked', { exact: true })).toHaveCount(4);
+      await page.reload(); await expect(page.getByText(' · Connected')).toHaveCount(0);
       expect(await page.evaluate(() => window.providerSetup.count())).toBe(0);
-      for (const label of ['OpenAI · US', 'OpenAI · Europe (EEA + Switzerland)']) { const card = cardFor(label); await expect(eligibility(card)).not.toBeChecked(); await expect(images(card)).not.toBeChecked(); await expect(eligibility(card)).toBeDisabled(); }
+      for (const label of ['OpenAI · US', 'OpenAI · Europe (EEA + Switzerland)']) { const card = cardFor(label); await openCard(card); await expect(eligibility(card)).not.toBeChecked(); await expect(images(card)).not.toBeChecked(); await expect(eligibility(card)).toBeDisabled(); }
       evidence.checks.push('actual reload loses all browser credentials, regional eligibility confirmations and configured adapters');
       await page.screenshot({ path: `test-results/provider-settings-${name}.png`, fullPage: true });
       evidence.userAgent = await page.evaluate(() => navigator.userAgent); evidence.httpRequests = wire.slice(wireStart).length;

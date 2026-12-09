@@ -44,7 +44,7 @@ async function exerciseWindowFocusReturn(page, control, name) {
     await page.evaluate(() => window.appAcceptance.releasePreferenceReply());
     await expect(control).toBeEnabled();
     await expect(control).toHaveValue('enter');
-    await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await capture('saved-while-document-unfocused');
     expect(await preferenceFocusState(page)).toMatchObject({ documentFocused: false, controlFocused: false, activeTag: 'BODY', disabled: false, value: 'enter' });
     const saved = await page.evaluate(() => window.appAcceptance.preferences());
@@ -106,7 +106,7 @@ async function exerciseWindowFocusReturn(page, control, name) {
   await expect(control).toBeFocused();
   await control.selectOption('mod-enter');
   await expect(control).toHaveValue('mod-enter');
-  await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await expect(control).toBeFocused();
 }
 
@@ -158,12 +158,12 @@ export async function exercisePreferenceFocus({ page, name }) {
     // arrow keys. Keep focus explicit and use the browser's option action.
     await control.selectOption('enter');
     await expect(control).toHaveValue('enter');
-    await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(control).toBeEnabled();
     await expect(control).toBeFocused();
     await control.selectOption('mod-enter');
     await expect(control).toHaveValue('mod-enter');
-    await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(control).toBeFocused();
     const checkbox = page.getByLabel('Show message timestamps', { exact: true });
     await expect(checkbox).toBeEnabled();
@@ -171,12 +171,12 @@ export async function exercisePreferenceFocus({ page, name }) {
     await expect(checkbox).toBeFocused();
     await checkbox.press('Space');
     await expect(checkbox).toBeChecked();
-    await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(checkbox).toBeEnabled();
     await expect(checkbox).toBeFocused();
     await checkbox.press('Space');
     await expect(checkbox).not.toBeChecked();
-    await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(checkbox).toBeFocused();
     await exerciseWindowFocusReturn(page, control, name);
     await exerciseParkedHeadingBlur(page, control, name);
@@ -200,7 +200,7 @@ export async function exercisePreferenceFocus({ page, name }) {
       expect(await external.evaluate(node => node !== document.body && !document.querySelector('section[aria-label="Preferences"]')?.contains(node))).toBe(true);
       await page.evaluate(() => window.appAcceptance.releasePreferenceReply());
       await expect(control).toBeEnabled();
-      await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
       expect(await external.evaluate(node => document.activeElement === node)).toBe(true);
       await external.dispose();
     } finally { await page.evaluate(() => window.appAcceptance.releasePreferenceReply()); }
@@ -258,7 +258,7 @@ async function exerciseParkedHeadingBlur(page, control, name) {
     await page.evaluate(() => window.appAcceptance.releasePreferenceReply());
     await expect(control).toBeEnabled();
     await expect(control).toHaveValue('enter');
-    await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await capture('save-completed-after-heading-blur');
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
     const saved = await page.evaluate(() => window.appAcceptance.preferences());
@@ -278,6 +278,6 @@ async function exerciseParkedHeadingBlur(page, control, name) {
   await expect(control).toBeFocused();
   await control.selectOption('mod-enter');
   await expect(control).toHaveValue('mod-enter');
-  await expect(page.getByText('Preferences are saved on this device.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await expect(control).toBeFocused();
 }
