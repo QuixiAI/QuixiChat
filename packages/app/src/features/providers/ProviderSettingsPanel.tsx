@@ -111,7 +111,7 @@ export function ProviderSettingsPanel({controller,onImport,onStartChat}:{control
         <button className="provider-btn-secondary" disabled={busy} type="button" onClick={() => setAddingFromHeader(false)}>Cancel</button>
       </div>
     </form>}
-    {vault && <details ref={vaultRef} className="provider-vault"><summary>{vault.enabled ? vault.locked ? 'Unlock saved connections' : 'Saved connections' : 'Remember API keys'}</summary>
+    {vault && <details ref={vaultRef} className="provider-vault" open={vault.enabled && vault.locked ? true : undefined}><summary>{vault.enabled ? vault.locked ? 'Unlock saved connections' : 'Saved connections' : 'Remember API keys'}</summary>
       <p>{vault.enabled ? 'API keys are encrypted with your passphrase on this device.' : 'Save API keys encrypted with a passphrase, so you can reconnect after reopening. Without it, keys last for this session.'}</p>
       {(!vault.enabled || vault.locked) && <form onSubmit={event=>{event.preventDefault();const field=event.currentTarget.elements.namedItem('passphrase') as HTMLInputElement;const password=field.value;field.value='';void controller.vaultAction(vault.enabled?'unlock':'enable',password);}}><label>Passphrase<input name="passphrase" type="password" required minLength={12} maxLength={1024} autoComplete={vault.enabled?'current-password':'new-password'}/></label><button className="provider-btn-primary" disabled={busy}>{vault.enabled?'Unlock connections':'Save encrypted keys'}</button></form>}
       {vault.enabled && !vault.locked && <button className="provider-btn-secondary" disabled={busy} onClick={()=>void controller.vaultAction('lock')}>Lock connections</button>}

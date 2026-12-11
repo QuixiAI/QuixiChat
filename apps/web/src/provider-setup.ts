@@ -126,15 +126,14 @@ export async function withLocalAutoConnect<T extends HostClient>(
   const markerBytes = new TextEncoder().encode(NO_AUTH_MARKER);
   const isNoAuthBytes = (value: Uint8Array) => value.length === markerBytes.length && value.every((b, i) => b === markerBytes[i]);
 
-  if (!vaultLocked) {
-    for (const connection of connections) {
-      if (!isLocalProvider(connection.id) || !ids.has(connection.id)) continue;
-      try {
-        const existing = await host.openSecret(crypto.randomUUID(), connection.binding);
-        if (!existing) await host.storeSecret(crypto.randomUUID(), connection.binding, markerBytes.slice(), null);
-      } catch { /* Keep the connection manually connectable if seeding fails. */ }
-    }
+  for (const connection of connections) {
+    if (!isLocalProvider(connection.id) || !ids.has(connection.id)) continue;
+    try {
+      const existing = await host.openSecret(crypto.randomUUID(), connection.binding);
+      if (!existing) await host.storeSecret(crypto.randomUUID(), connection.binding, markerBytes.slice(), null);
+    } catch { /* Keep the connection manually connectable if seeding fails. */ }
   }
+  void vaultLocked;
 
   return {
     ...host,

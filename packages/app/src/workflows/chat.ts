@@ -229,6 +229,12 @@ export function createChatController(
       : null;
     const model = generation?.model ?? null;
     if (!generation || !model) return {};
+    if (
+      generation.provider !== "anthropic" &&
+      !parts.some((p) => p.kind === "ProviderArtifact" && p.data.providerKind === THINKING_RECEIPT_KIND)
+    ) {
+      return {};
+    }
     const rawObject = async (rawObjectId: string) =>
       (await services.storage.request(id(), "readEntity", { collection: "rawObjects", id: rawObjectId })) as unknown as RawObject | null;
     const receipts: ThinkingReceipt[] = [];

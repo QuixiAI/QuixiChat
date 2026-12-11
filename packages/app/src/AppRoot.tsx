@@ -806,9 +806,40 @@ export function AppRoot({
     await library.create();
     focusComposer();
   };
-  const open = (threadId: string, leaf: string | null = null) => {
+  const open = (threadId: string, leaf: string | null = null, options?: { pushHistory?: boolean; fromMemory?: boolean }) => {
     if (openingArchive || selectionChanged) return;
     if (threadId !== state.thread?.thread.id && !canLeaveConversation()) return;
+    const pushHistory = options?.pushHistory !== false;
+    if (pushHistory && typeof window !== "undefined" && window.history) {
+      const currentThreadId = state.thread?.thread.id ?? null;
+      if (currentThreadId && currentThreadId !== threadId) {
+        if (window.history.state?.quixiThreadId !== currentThreadId) {
+          try {
+            window.history.replaceState(
+              { quixiThreadId: currentThreadId, quixiLeaf: state.leaf },
+              "",
+              `#thread=${encodeURIComponent(currentThreadId)}`,
+            );
+          } catch { /* Ignore history API restrictions in sandboxed frames. */ }
+        }
+        try {
+          window.history.pushState(
+            { quixiThreadId: threadId, quixiLeaf: leaf },
+            "",
+            `#thread=${encodeURIComponent(threadId)}${leaf ? `&message=${encodeURIComponent(leaf)}` : ""}`,
+          );
+        } catch { /* Ignore history API restrictions in sandboxed frames. */ }
+      }
+    }
+    if (options?.fromMemory && state.thread && state.thread.thread.id !== threadId) {
+      setMemoryReturnTo({
+        threadId: state.thread.thread.id,
+        title: state.thread.state.title || "Previous conversation",
+        leaf: state.leaf,
+      });
+    } else if (!options?.fromMemory) {
+      setMemoryReturnTo(null);
+    }
     conversationSearch.clear();
     setShowSetup(false);
     setLibraryHome(false);
@@ -816,6 +847,98 @@ export function AppRoot({
     setSection("library");
     void library.open(threadId, leaf);
   };
+  const [hoveredMemoryKey, setHoveredMemoryKey] = useState<string | null>(null);
+  const [memoryReturnTo, setMemoryReturnTo] = useState<{ threadId: string; title: string; leaf: string | null } | null>(null);
+  const [memoryContexts, setMemoryContexts] = useState<
+    Record<string, { loading: boolean; title: string; turns: { id: string; role: string; text: string; isMatch: boolean }[] }>
+  >({});
+  const memoryContextInFlight = useRef(new Set<string>());
+  const loadMemoryContext = async (mem: RecalledMemory) => {
+    const key = `${mem.threadId}:${mem.messageId ?? ""}`;
+    if (memoryContexts[key] && !memoryContexts[key]!.loading) return;
+    if (memoryContextInFlight.current.has(key)) return;
+    memoryContextInFlight.current.add(key);
+    setMemoryContexts((prev) => ({
+      ...prev,
+      [key]: { loading: true, title: mem.title, turns: [] },
+    }));
+    try {
+      const view = await services.storage.request(crypto.randomUUID(), "readThreadView", { threadId: mem.threadId });
+      const leafId = view.state.activeLeafMessageId ?? mem.messageId ?? null;
+      const win = await services.storage.request(crypto.randomUUID(), "readConversationWindow", {
+        threadId: mem.threadId,
+        leafMessageId: leafId,
+        page: { maxItems: 12, maxBytes: 200_000, cursor: null },
+      });
+      const items = win.items as unknown as Message[];
+      let matchIdx = mem.messageId ? items.findIndex((m) => m.id === mem.messageId) : -1;
+      if (matchIdx < 0) matchIdx = Math.max(0, items.length - 2);
+      const start = Math.max(0, matchIdx - 1);
+      const end = Math.min(items.length, matchIdx + 2);
+      const slice = items.slice(start, end);
+      const turns: { id: string; role: string; text: string; isMatch: boolean }[] = [];
+      for (const msg of slice) {
+        const partPage = await services.storage.request(crypto.randomUUID(), "readMessageParts", {
+          messageId: msg.id,
+          page: { maxItems: 16, maxBytes: 64_000, cursor: null },
+        });
+        const text = (partPage.items as unknown as ContentPart[])
+          .filter((p): p is Extract<ContentPart, { kind: "Text" | "Note" }> => (p.kind === "Text" || p.kind === "Note") && typeof p.data.text === "string")
+          .map((p) => p.data.text)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const fallback = msg.id === mem.messageId ? mem.snippet : "";
+        const display = (text || fallback).slice(0, 260);
+        if (display) {
+          turns.push({
+            id: msg.id,
+            role: msg.role === "user" ? "You" : msg.role === "assistant" ? "Assistant" : msg.role,
+            text: text.length > 260 ? `${display}…` : display,
+            isMatch: msg.id === mem.messageId || (matchIdx >= 0 && items[matchIdx]?.id === msg.id),
+          });
+        }
+      }
+      setMemoryContexts((prev) => ({
+        ...prev,
+        [key]: { loading: false, title: view.state.title || mem.title, turns },
+      }));
+    } catch {
+      setMemoryContexts((prev) => ({
+        ...prev,
+        [key]: {
+          loading: false,
+          title: mem.title,
+          turns: [{ id: mem.messageId ?? "snippet", role: "Memory", text: mem.snippet, isMatch: true }],
+        },
+      }));
+    } finally {
+      memoryContextInFlight.current.delete(key);
+    }
+  };
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const popState = event.state as { quixiThreadId?: string; quixiLeaf?: string | null } | null;
+      let targetThreadId = popState?.quixiThreadId ?? null;
+      let targetLeaf = popState?.quixiLeaf ?? null;
+      if (!targetThreadId && typeof window !== "undefined" && window.location.hash.startsWith("#thread=")) {
+        const params = new URLSearchParams(window.location.hash.slice(1));
+        targetThreadId = params.get("thread");
+        targetLeaf = params.get("message");
+      }
+      if (targetThreadId) {
+        setMemoryReturnTo(null);
+        conversationSearch.clear();
+        setShowSetup(false);
+        setLibraryHome(false);
+        setNavigationOpen(false);
+        setSection("library");
+        void library.open(targetThreadId, targetLeaf);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [conversationSearch, library]);
   const openImportedThread = (threadId: string) => {
     if (openingArchive || selectionChanged) return;
     if (threadId !== state.thread?.thread.id && !canLeaveConversation()) return;
@@ -1749,7 +1872,24 @@ export function AppRoot({
             {state.thread && !libraryHome && !(showSetup && onboardingState.completedAt === null) && (
               <>
                 <header className="chat-topbar">
-                  <h1 ref={conversationHeadingRef} data-thread-id={state.thread.thread.id} tabIndex={-1} className="focus-anchor chat-topbar-title">{state.thread.state.title || "Untitled conversation"}</h1>
+                  <div className="chat-topbar-left">
+                    {memoryReturnTo && memoryReturnTo.threadId !== state.thread.thread.id && (
+                      <button
+                        type="button"
+                        className="memory-back-btn"
+                        onClick={() => {
+                          if (typeof window !== "undefined" && window.history.length > 1) {
+                            window.history.back();
+                          } else {
+                            open(memoryReturnTo.threadId, memoryReturnTo.leaf, { pushHistory: false });
+                          }
+                        }}
+                      >
+                        ← Back to {memoryReturnTo.title.length > 28 ? `${memoryReturnTo.title.slice(0, 27)}…` : memoryReturnTo.title}
+                      </button>
+                    )}
+                    <h1 ref={conversationHeadingRef} data-thread-id={state.thread.thread.id} tabIndex={-1} className="focus-anchor chat-topbar-title">{state.thread.state.title || "Untitled conversation"}</h1>
+                  </div>
                   <div className="chat-topbar-actions">
                     <button
                       type="button"
@@ -1968,18 +2108,63 @@ export function AppRoot({
                                 </span>
                               </summary>
                               <ul className="memory-recall-list">
-                                {recalledByMessage[item.message.id]!.map((mem) => (
-                                  <li key={`${mem.threadId}:${mem.messageId ?? ""}`}>
-                                    <button
-                                      type="button"
-                                      className="memory-recall-item"
-                                      onClick={() => open(mem.threadId, mem.messageId)}
+                                {recalledByMessage[item.message.id]!.map((mem) => {
+                                  const memKey = `${mem.threadId}:${mem.messageId ?? ""}`;
+                                  const preview = memoryContexts[memKey];
+                                  const isHovered = hoveredMemoryKey === memKey;
+                                  const href = `#thread=${encodeURIComponent(mem.threadId)}${mem.messageId ? `&message=${encodeURIComponent(mem.messageId)}` : ""}`;
+                                  return (
+                                    <li
+                                      key={memKey}
+                                      className="memory-recall-entry"
+                                      onMouseEnter={() => {
+                                        setHoveredMemoryKey(memKey);
+                                        void loadMemoryContext(mem);
+                                      }}
+                                      onMouseLeave={() => setHoveredMemoryKey((cur) => (cur === memKey ? null : cur))}
                                     >
-                                      <strong>{mem.title}</strong>
-                                      <span>{mem.snippet}</span>
-                                    </button>
-                                  </li>
-                                ))}
+                                      <a
+                                        href={href}
+                                        className="memory-recall-item"
+                                        onFocus={() => {
+                                          setHoveredMemoryKey(memKey);
+                                          void loadMemoryContext(mem);
+                                        }}
+                                        onBlur={() => setHoveredMemoryKey((cur) => (cur === memKey ? null : cur))}
+                                        onClick={(event) => {
+                                          event.preventDefault();
+                                          setHoveredMemoryKey(null);
+                                          open(mem.threadId, mem.messageId, { pushHistory: true, fromMemory: true });
+                                        }}
+                                      >
+                                        <strong>{mem.title}</strong>
+                                        <span>{mem.snippet}</span>
+                                      </a>
+                                      {isHovered && (
+                                        <div className="memory-hover-popover" role="tooltip" data-testid="memory-hover-popover">
+                                          <div className="memory-hover-head">
+                                            <strong>{preview?.title ?? mem.title}</strong>
+                                            <span>Click to open original chat</span>
+                                          </div>
+                                          {preview?.loading ? (
+                                            <p className="memory-hover-loading">Loading conversation context…</p>
+                                          ) : preview?.turns.length ? (
+                                            <div className="memory-hover-turns">
+                                              {preview.turns.map((turn) => (
+                                                <div key={turn.id} className={`memory-hover-turn${turn.isMatch ? " is-match" : ""}`}>
+                                                  <span className="memory-hover-role">{turn.role}</span>
+                                                  <p>{turn.text}</p>
+                                                </div>
+                                              ))}
+                                            </div>
+                                          ) : (
+                                            <p className="memory-hover-loading">{mem.snippet}</p>
+                                          )}
+                                        </div>
+                                      )}
+                                    </li>
+                                  );
+                                })}
                               </ul>
                             </details>
                           ) : null}
