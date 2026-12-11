@@ -173,13 +173,15 @@ async function connectLocalAndReload(page, endpointUrl) {
   // Verify auto-reconnect across reload
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(800);
-  const openChatBtn = page
-    .getByRole("button", { name: /New conversation|Open chat|Start chatting/i })
-    .first();
-  if (await openChatBtn.isVisible().catch(() => false)) {
-    await openChatBtn.click();
-  }
   const composer = page.locator("textarea").first();
+  if (!(await composer.isVisible().catch(() => false))) {
+    const openChatBtn = page
+      .getByRole("button", { name: /New conversation|Open chat|Start chatting/i })
+      .first();
+    if (await openChatBtn.isVisible().catch(() => false)) {
+      await openChatBtn.click();
+    }
+  }
   await composer.waitFor({ state: "visible", timeout: 10_000 });
   const modelText = await page
     .locator("select")

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { InteractionPreferences, ThemeName } from "@quixi/core/contracts";
 import { THEME_NAMES } from "@quixi/core/contracts";
-const THEME_LABELS: Record<ThemeName, string> = { "warm-reading": "Warm Reading", "cool-minimal": "Cool Minimal", "compact-ops": "Compact Ops", terminal: "Terminal", bubbles: "Bubbles", focus: "Focus" };
+const THEME_LABELS: Record<ThemeName, string> = { "warm-reading": "Warm Dark", "cool-minimal": "Slate", "compact-ops": "Compact", terminal: "Terminal", bubbles: "Bubbles", focus: "Focus" };
 import type { PreferenceController, PreferenceSnapshot } from "./controller.ts";
 import { useFocusRecovery } from '../accessibility/useFocusRecovery.ts';
 import "./preferences.css";
@@ -23,7 +23,7 @@ export function PreferencesPanel({ controller, snapshot, onboarding }: { control
     <div className="settings-header">
       <div className="settings-header-copy">
         <h1 ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Preferences</h1>
-        <p className="settings-subtitle">Customize appearance, reading ergonomics, and composer controls.</p>
+        <p className="settings-subtitle">Choose your theme and how messages appear.</p>
       </div>
       <p role="status" className={`settings-status-pill ${statusTone}`}>{statusText}</p>
     </div>
@@ -69,10 +69,16 @@ export function PreferencesPanel({ controller, snapshot, onboarding }: { control
               onChange={event => update({ showModelBadges: event.target.checked })} />
           </div>
         </div>
+      </div>
+    </div>
+
+    <div className="settings-group is-secondary">
+      <h2 className="settings-group-title">Layout options</h2>
+      <div className="settings-card settings-card-compact">
         <div className="settings-row">
           <div className="settings-row-copy">
             <label className="settings-row-label" htmlFor="composer-layout-preference">Composer layout</label>
-            <p className="settings-row-desc">Adjust spacing and density inside the message composer.</p>
+            <p className="settings-row-desc">Choose comfortable or compact spacing in the message box.</p>
           </div>
           <div className="settings-row-control">
             <select id="composer-layout-preference" value={snapshot.value.composerLayout} disabled={disabled}
@@ -85,7 +91,7 @@ export function PreferencesPanel({ controller, snapshot, onboarding }: { control
         <div className="settings-row">
           <div className="settings-row-copy">
             <label className="settings-row-label" htmlFor="model-switcher-preference">Model switcher style</label>
-            <p className="settings-row-desc">Switch models using a compact dropdown or inline list.</p>
+            <p className="settings-row-desc">Pick models from a dropdown or an inline list.</p>
           </div>
           <div className="settings-row-control">
             <select id="model-switcher-preference" value={snapshot.value.modelSwitcherStyle} disabled={disabled}

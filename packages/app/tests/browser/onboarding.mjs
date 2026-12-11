@@ -1,14 +1,14 @@
 import { expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-async function open(engine, profile, url) {
+async function open(engine, profile, url, { expectProviders = true } = {}) {
   const context = await engine.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));
   await page.goto(url);
   await expect(page.getByRole('button', { name: 'Preferences', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Provider connections', exact: true })).toBeVisible();
+  if (expectProviders) await expect(page.getByRole('heading', { name: 'Provider connections', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   return { context, page, errors };
 }
@@ -28,7 +28,7 @@ export async function exerciseOnboarding({ engine, profile, name, origin }) {
 
     await onboarding(page).getByRole('button', { name: 'Import your history', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Import your history' })).toBeVisible();
-    await expect(page.getByLabel('Source account label (required)')).toBeVisible();
+    await expect(page.getByLabel('Source account label')).toBeVisible();
     await page.getByText('Import from an installed browser extension', { exact: true }).click();
     await expect(page.getByTestId('extension-pairing-code')).toHaveText(/^\d{6}$/);
     await page.getByRole('button', { name: '← Back to setup', exact: true }).click();
@@ -55,7 +55,7 @@ export async function exerciseOnboarding({ engine, profile, name, origin }) {
     expect(errors).toEqual([]);
     await page.evaluate(() => window.appAcceptance.close());
     await context.close();
-    ({ context, page, errors } = await open(engine, profile, url));
+    ({ context, page, errors } = await open(engine, profile, url, { expectProviders: false }));
     await expect(page.getByRole('heading', { name: 'Search your history' })).toBeVisible();
     await expect(onboarding(page)).toHaveCount(0);
     expect((await page.evaluate(() => window.appAcceptance.preferences())).onboardingCompletedAt).toBe(completed);

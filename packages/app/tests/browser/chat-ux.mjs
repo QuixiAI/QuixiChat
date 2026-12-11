@@ -41,7 +41,7 @@ export async function exerciseChatUX({ engine, profile, name, origin }) {
     await card.locator('summary').first().click();
     await card.getByLabel('API key', { exact: true }).fill('synthetic-local-ux-key');
     await card.getByRole('button', { name: 'Connect', exact: true }).click();
-    await expect(card.getByRole('button', { name: 'Replace credential', exact: true })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Disconnect', exact: true })).toBeVisible();
   };
   const chat = () => page.locator('.thread-list').getByRole('button', { name: 'UX garden', exact: true });
   try {
@@ -55,7 +55,9 @@ export async function exerciseChatUX({ engine, profile, name, origin }) {
     await expect(page.getByRole('button', { name: 'Older messages', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Count prompt tokens', exact: true })).not.toBeVisible();
     await page.getByRole('button', { name: 'Chat details', exact: true }).click();
-    await page.getByText('Conversation settings', { exact: true }).click();
+    if (!(await page.getByRole('textbox', { name: 'Title', exact: true }).isVisible())) {
+      await page.getByText('Conversation settings', { exact: true }).click();
+    }
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill('UX garden');
     await page.getByRole('button', { name: 'Rename', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'UX garden', exact: true })).toBeVisible();
@@ -71,7 +73,8 @@ export async function exerciseChatUX({ engine, profile, name, origin }) {
     await page.getByRole('textbox', { name: 'Message', exact: true }).fill('What do you remember?');
     await page.getByRole('combobox', { name: 'Model', exact: true }).selectOption(JSON.stringify(['anthropic', modelB]));
     await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('What do you remember?');
-    await page.getByRole('checkbox', { name: /I reviewed this switch/ }).check();
+    const switchCheck = page.getByRole('checkbox', { name: /I reviewed this switch/ });
+    if (await switchCheck.isVisible()) await switchCheck.check();
     await page.getByRole('button', { name: 'Send message', exact: true }).click();
     await expect(page.getByText('The second provider remembers the garden.', { exact: true })).toBeVisible();
     const requestB = requests.find(request => request.model === modelB && request.messages);

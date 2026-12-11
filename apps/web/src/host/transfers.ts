@@ -62,7 +62,7 @@ type Source = Base & {
   idleMs: number;
 };
 const COALESCE_BYTES = 16_384;
-const COALESCE_MAX_MS = 100;
+const COALESCE_MAX_MS = 45;
 type Transfer = Stage | Source;
 
 /** Session-owned, bounded staging and pull/acknowledgement streaming. No persistence. */

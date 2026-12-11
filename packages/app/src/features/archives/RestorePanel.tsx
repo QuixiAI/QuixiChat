@@ -5,15 +5,15 @@ import { useFocusRecovery } from '../accessibility/useFocusRecovery.ts';
 import '../diagnostics/diagnostics.css';
 
 const phases = {
-  snapshot: "Preparing archive",
-  encoding: "Preparing archive",
+  snapshot: "Preparing backup",
+  encoding: "Preparing backup",
   receiving: "Reading selected file",
-  container_validation: "Checking archive files",
-  schema_validation: "Checking database format",
-  record_validation: "Checking history",
-  blob_validation: "Verifying available attachment bytes",
-  ready: "Candidate validated",
-  cleanup: "Cleaning temporary work",
+  container_validation: "Checking backup files",
+  schema_validation: "Checking backup format",
+  record_validation: "Checking conversations",
+  blob_validation: "Checking attachments",
+  ready: "Backup ready to review",
+  cleanup: "Cleaning up temporary files",
 };
 /** Opening belongs to the parent app session and runs after controller work has
  * ended. It may dispose this controller without awaiting its own active job. */
@@ -31,13 +31,27 @@ export function RestorePanel({
   );
   const candidate = state.review?.candidate ?? state.job?.candidate;
   const dispatched = state.activationArgs !== null;
+  const visibleNotice =
+    state.notice &&
+    state.notice !==
+      "Review the candidate below. Replacement requires the separate confirmation button."
+      ? state.notice
+      : null;
+  const hasBody = Boolean(
+    (state.job && !candidate) ||
+      candidate ||
+      (dispatched && !state.committedReceipt) ||
+      state.committedReceipt ||
+      state.error ||
+      visibleNotice,
+  );
   return (
     <section className="page-card restore-page" aria-labelledby="restore-title" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
       <div className="archive-section-card">
-        <div className="archive-section-head">
+        <div className="archive-section-head" style={hasBody ? undefined : { marginBottom: 0 }}>
           <div>
-            <h2 id="restore-title" ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Restore a Quixi archive</h2>
-            <p>Choose a Quixi backup. You’ll review it before replacing your current archive.</p>
+            <h2 id="restore-title" ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Restore a backup</h2>
+            <p>Select a Quixi backup file from your device. You’ll review what’s inside before anything changes.</p>
           </div>
           <div className="actions">
             <button
@@ -68,27 +82,27 @@ export function RestorePanel({
         {candidate && (
           <section className="archive-review-card" aria-label="Restore candidate review">
             <h3>{state.review ? "Review replacement" : "Validated candidate"}</h3>
-            <p>{state.sourceName ?? "Previously validated portable archive"}</p>
+            <p>{state.sourceName ?? "Previously checked Quixi backup"}</p>
             <dl className="archive-metrics">
               <div className="archive-metric-tile">
-                <dt>History records</dt>
+                <dt>Saved records</dt>
                 <dd>{candidate.canonicalRecords.toLocaleString()}</dd>
               </div>
               <div className="archive-metric-tile">
-                <dt>Available stored files</dt>
+                <dt>Attached files</dt>
                 <dd>{candidate.blobCount.toLocaleString()}</dd>
               </div>
               {candidate.streamingGenerations > 0 && (
                 <div className="archive-metric-tile">
-                  <dt>Unfinished responses</dt>
+                  <dt>Interrupted replies</dt>
                   <dd>{candidate.streamingGenerations.toLocaleString()}</dd>
                 </div>
               )}
             </dl>
-            {candidate.streamingGenerations > 0 && <p>Saved partial responses are kept. Provider requests are not resumed.</p>}
+            {candidate.streamingGenerations > 0 && <p>Saved partial replies are kept, and no new provider requests will be sent.</p>}
             {state.review && (
               <p>
-                This replaces your current archive. The previous archive will be kept. If your history changes before replacement, review it again.
+                This replaces your active workspace with the backup above. Your current copy stays safely preserved on this device.
               </p>
             )}
             {!dispatched && (
@@ -150,7 +164,7 @@ export function RestorePanel({
             {state.error}
           </p>
         )}
-        {state.notice && state.notice !== "Review the candidate below. Replacement requires the separate confirmation button." && <p className="archive-notice" role="status">{state.notice}</p>}
+        {visibleNotice && <p className="archive-notice" role="status">{visibleNotice}</p>}
       </div>
     </section>
   );

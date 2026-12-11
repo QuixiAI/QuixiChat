@@ -21,10 +21,10 @@ export function StorageStatus({ status, busy, onRequestPersistence, onExportBack
     <dt>Local storage</dt><dd>{status.usage === null || status.quota === null ? "Usage and quota are not reported by this browser." : `${sizes(status.usage)} used of about ${sizes(status.quota)} available`}</dd>
     <dt>Persistent storage</dt>
     <dd data-testid="storage-persistence">
-      {status.host === "desktop" ? "Not subject to browser eviction" : granted ? "✓ Granted" : status.persisted === false || status.persistence?.permission === "prompt" ? "⚠ Not granted — your browser may remove local Quixi data under storage pressure." : status.persistence?.reason ?? "Unknown"}
+      {status.host === "desktop" ? "Not subject to browser eviction" : granted ? "✓ Granted" : status.persisted === false || status.persistence?.permission === "prompt" ? "Standard browser storage — request persistent storage to protect history from browser cleanup." : status.persistence?.reason ?? "Unknown"}
       {requestable && <div className="actions"><button disabled={busy} onClick={onRequestPersistence}>Request persistent storage</button></div>}
     </dd>
-    <dt>Backup</dt><dd><span>Clearing browser data deletes this history. Keep a backup.</span> <button disabled={busy} onClick={onExportBackup}>Export backup</button></dd>
+    <dt>Backup</dt><dd><span>Export a backup file so you can restore your history if browser data is cleared.</span> <button disabled={busy} onClick={onExportBackup}>Export backup</button></dd>
     {notice && <><dt>Result</dt><dd role="status">{notice}</dd></>}
   </dl>;
 }
@@ -88,7 +88,7 @@ export function OnboardingPanel({ controller, snapshot, semantic, semanticState,
       </details>
       <details className="onboarding-options">
         <summary>Storage &amp; backups</summary>
-        <p>You can use Quixi even if your browser declines persistent storage. Keep a backup of history you want to preserve.</p>
+        <p>Your history stays on this device. Request persistent storage or export a backup anytime.</p>
         <StorageStatus status={storage} busy={snapshot.busy} onRequestPersistence={() => void controller.requestPersistentStorage()} onExportBackup={navigate.exports} notice={snapshot.notice} />
       </details>
     </div>

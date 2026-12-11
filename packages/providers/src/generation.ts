@@ -304,6 +304,7 @@ export function startGeneration(options: GenerationRunOptions): GenerationRun {
     }, PENDING_FLUSH_MS);
   };
   const withPending = (mutations: CanonicalMutation[]) => {
+    if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
     if (flushFailure) throw flushFailure;
     const batch = [...pending.splice(0), ...mutations];
     pendingBytes = 0;
@@ -569,7 +570,7 @@ export function startGeneration(options: GenerationRunOptions): GenerationRun {
             rawBytes += event.bytes.length;
           } else if (event.type === "reasoning") {
             reasoningBuf += event.text;
-            if (reasoningBuf.length >= 512 || options.now() - lastReasoningFlush >= 350) {
+            if (reasoningBuf.length >= 96 || options.now() - lastReasoningFlush >= 80) {
               await flushReasoning();
             }
           } else if (event.type === "text") {

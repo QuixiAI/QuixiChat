@@ -232,11 +232,11 @@ export function ImportPanel(props: ImportPanelProps) {
       >
         <div className="import-card-head">
           <h2>Import an export file</h2>
-          <p className="import-muted">Choose your source provider, label the account, and select your JSON or ZIP export.</p>
+          <p className="import-muted">Pick where your chats came from and drop in your export file.</p>
         </div>
 
         <div className="import-fields">
-          <label>
+          <label className="import-provider-field">
             Provider
             <select
               value={provider}
@@ -249,7 +249,7 @@ export function ImportPanel(props: ImportPanelProps) {
               <option value="grok">Grok</option>
             </select>
           </label>
-          <label>
+          <label className="import-account-field">
             Source account label (required)
             <input
               required
@@ -257,14 +257,10 @@ export function ImportPanel(props: ImportPanelProps) {
               maxLength={256}
               disabled={state.busy}
               onChange={(event) => setAccount(event.target.value)}
-              placeholder="For example, personal"
-              aria-describedby="import-account-help"
+              placeholder="Personal"
             />
           </label>
         </div>
-        <p id="import-account-help" className="import-muted import-field-help">
-          Reuse this label when importing from the same account.
-        </p>
 
         <div
           className={`import-dropzone${dragOver ? ' is-drag-over' : ''}${state.selectedFile ? ' has-file' : ''}`}
@@ -314,9 +310,9 @@ export function ImportPanel(props: ImportPanelProps) {
             </div>
           ) : (
             <div className="import-dropzone-empty">
-              <p className="import-dropzone-title">Select your exported archive</p>
+              <p className="import-dropzone-title">Choose your export file</p>
               <p className="import-muted import-dropzone-hint">
-                Supports official <code>.zip</code>, <code>conversations.json</code>, Takeout <code>MyActivity.json</code>, and <code>prod-grok-backend.json</code> — originals are preserved locally.
+                Drop your ChatGPT, Claude, Gemini, or Grok export (.zip or .json) — originals stay private on this device.
               </p>
               <div className="import-actions import-dropzone-actions">
                 <button
@@ -330,41 +326,45 @@ export function ImportPanel(props: ImportPanelProps) {
               </div>
             </div>
           )}
-        </div>
 
-        {state.selectedFile && !account.trim() && (
-          <p role="status" className="import-inline-hint">
-            Enter a source account label above to import this file.
-          </p>
-        )}
-
-        <div className="import-actions import-form-footer">
-          <button
-            className="primary import-btn-primary"
-            type="submit"
-            disabled={state.busy || state.choosing || !state.selectedFile || !account.trim()}
-          >
-            Import history
-          </button>
-          {state.busy && !state.discarding && (
-            <button type="button" className="import-btn-secondary" onClick={() => controller.pause()}>
-              Pause import
-            </button>
+          {state.selectedFile && !account.trim() && (
+            <p role="status" className="import-inline-hint">
+              Enter a source account label above to import this file.
+            </p>
           )}
-          {state.busy &&
-            state.notifications.capability &&
-            !state.notifications.optedIn &&
-            (state.notifications.capability.available || state.notifications.capability.permission === 'prompt') && (
-              <button
-                type="button"
-                className="import-btn-secondary import-notify-btn"
-                data-testid="import-notify-optin"
-                disabled={state.notifications.busy}
-                onClick={() => void controller.enableNotifications()}
-              >
-                Notify me when the import finishes
+
+          <div className="import-actions import-dropzone-footer">
+            <button
+              className={
+                !state.busy && !state.choosing && state.selectedFile && account.trim()
+                  ? 'primary import-btn-primary import-submit-btn is-ready'
+                  : 'import-submit-btn is-idle'
+              }
+              type="submit"
+              disabled={state.busy || state.choosing || !state.selectedFile || !account.trim()}
+            >
+              Import history
+            </button>
+            {state.busy && !state.discarding && (
+              <button type="button" className="import-btn-secondary" onClick={() => controller.pause()}>
+                Pause import
               </button>
             )}
+            {state.busy &&
+              state.notifications.capability &&
+              !state.notifications.optedIn &&
+              (state.notifications.capability.available || state.notifications.capability.permission === 'prompt') && (
+                <button
+                  type="button"
+                  className="import-btn-secondary import-notify-btn"
+                  data-testid="import-notify-optin"
+                  disabled={state.notifications.busy}
+                  onClick={() => void controller.enableNotifications()}
+                >
+                  Notify me when the import finishes
+                </button>
+              )}
+          </div>
         </div>
 
         {state.busy && state.notifications.optedIn && (
@@ -440,7 +440,7 @@ export function ImportPanel(props: ImportPanelProps) {
             </span>
           </div>
           <p className="import-muted">
-            Pull conversations directly from your logged-in ChatGPT or Claude browser tab without waiting for an email export.
+            Pull conversations directly from your logged-in ChatGPT, Claude, Gemini, or Grok browser tab without waiting for an email export.
           </p>
         </div>
         <div className="import-extension-body">

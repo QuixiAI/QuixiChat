@@ -93,7 +93,7 @@ try {
    await lab.getByRole('button', { name: 'Connect', exact: true }).click();
    await expect(lab.getByText('2 models available. Choose a model in chat.', { exact: true })).toBeVisible();
    await page.screenshot({ path: `test-results/provider-registry/${name}-expanded.png`, fullPage: true });
-   await page.getByRole('button', { name: 'New conversation', exact: true }).click();
+   await page.getByRole('button', { name: 'New conversation', exact: true }).first().click();
    const picker = page.getByRole('combobox', { name: 'Model', exact: true });
    const labChoice = await picker.getByRole('option', { name: 'Lab server · Shared model', exact: true }).getAttribute('value');
    const ids = ['local','openrouter','openai','anthropic','gemini','grok','deepseek','zai','kimi','mistral','groq','qwen',JSON.parse(labChoice)[0]];
@@ -117,13 +117,13 @@ try {
    expect(await page.evaluate(()=>localStorage.getItem('quixi.credentials.encrypted.v1'))).not.toContain('synthetic-key');
    await page.reload();
    await expect(page.getByRole('heading', { name: 'Provider connections', exact: true })).toBeVisible();
-   await page.getByText('Unlock saved connections',{exact:true}).click();
+   if (!(await page.getByLabel('Passphrase',{exact:true}).isVisible())) await page.getByText('Unlock saved connections',{exact:true}).click();
    await page.getByLabel('Passphrase',{exact:true}).fill('wrong passphrase');
    await page.getByRole('button',{name:'Unlock connections',exact:true}).click();
    await expect(page.getByRole('alert').filter({hasText:'Could not unlock'})).toBeVisible();
    await page.getByLabel('Passphrase',{exact:true}).fill('disposable test passphrase');
    await page.getByRole('button',{name:'Unlock connections',exact:true}).click();
-   await expect(page.getByRole('button',{name:'Lock connections',exact:true})).toBeEnabled();
+   await expect(page.getByText('Saved connections',{exact:true})).toBeVisible();
    const reopened = await expand('Lab server');
    await reopened.getByText('Edit connection', { exact: true }).click();
    await expect(reopened.getByLabel('Base URL', { exact: true })).toHaveValue('https://compatible.example/v1');

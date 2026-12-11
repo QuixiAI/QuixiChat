@@ -58,7 +58,9 @@ export function ProviderSettingsPanel({controller,onImport,onStartChat}:{control
     <div className="providers-header">
       <div>
         <h1 ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Provider connections</h1>
-        {!hasConnected ? (
+        {vault?.enabled && vault.locked ? (
+          <p className="providers-subtitle">Welcome back — unlock your saved connections to continue chatting.</p>
+        ) : !hasConnected ? (
           <p className="providers-subtitle">Your AI conversations, all in one place — owned by you. Connect an account to start chatting and bring your history with you.</p>
         ) : state.connections.some(connection => !!connection.origin) && (
           <p className="providers-subtitle">{state.persistence==='native'?'Credentials are kept in this device’s OS keychain.':state.persistence==='session'?vault?.enabled?'Unlock saved connections after reopening.':'Credentials stay in memory for this browser session. Local no-auth servers reconnect automatically.':'Checking credential storage…'}</p>
@@ -127,26 +129,34 @@ export function ProviderSettingsPanel({controller,onImport,onStartChat}:{control
       const isOffline = connection.connected && (health?.status === 'offline' || !!connection.error);
       const keyUrl = providerKeyUrls[connection.id];
       const canStartChat = !!onStartChat && connection.connected && !isOffline && (!connection.discoverModels || (connection.discovery?.total ?? 0) > 0);
-      const showVaultNudge = connection.connected && !isLocalProvider(connection.id) && !!vault && !vault.enabled;
+      const isLocal = isLocalProvider(connection.id);
+      const hasWireSetting = connection.id === 'openai' || connection.id === 'gemini' || connection.id === 'local' || connection.id.startsWith('local-');
+      const showVaultNudge = connection.connected && !isLocal && !!vault && !vault.enabled;
       const connectForm = <>
         {connection.oauth && <label>Sign-in method<select value={auth[connection.id] ?? 'api-key'} onChange={event => setAuth(current => ({ ...current, [connection.id]: event.target.value }))}><option value="api-key">API key</option><option value="oauth">OAuth</option></select></label>}
         {auth[connection.id] === 'oauth' && (connection.oauth ? <button className="provider-btn-primary" disabled={busy || connection.connected} onClick={() => void controller.signIn(connection.id)}>Sign in with {connection.label}</button> : <p role="status">OAuth isn’t available for {connection.label} in this build yet. Use an API key.</p>)}
         {auth[connection.id] !== 'oauth' && <form className="provider-connect-form" onSubmit={event=>{
           event.preventDefault(); const fields = new FormData(event.currentTarget);
           const field = event.currentTarget.elements.namedItem('apiKey') as HTMLInputElement;
-          const bytes = new TextEncoder().encode(field.value || (isLocalProvider(connection.id) ? '__quixi_no_auth__' : '')); field.value = '';
+          const bytes = new TextEncoder().encode(field.value || (isLocal ? '__quixi_no_auth__' : '')); field.value = '';
           const rawUrl = String(fields.get('baseUrl') ?? '');
-          const settings = controller.canConfigure && connection.setup && !connection.connected ? { baseUrl: isLocalProvider(connection.id) ? normalizeLocalUrl(rawUrl) : rawUrl, ...(fields.has('name') ? { name: String(fields.get('name')) } : {}), ...(fields.has('wire') ? {wire:String(fields.get('wire')) as 'chat-completions'|'responses'|'gemini'} : {}) } : undefined;
+          const settings = controller.canConfigure && connection.setup && !connection.connected ? { baseUrl: isLocal ? normalizeLocalUrl(rawUrl) : rawUrl, ...(fields.has('name') ? { name: String(fields.get('name')) } : {}), ...(fields.has('wire') ? {wire:String(fields.get('wire')) as 'chat-completions'|'responses'|'gemini'} : {}) } : undefined;
           void controller.connect(connection.id, bytes, settings);
         }}>
-          {connection.setup && controller.canConfigure && <>
-            {isLocalProvider(connection.id) && <label>Name<input name="name" defaultValue={connection.label} maxLength={80} disabled={busy || connection.connected}/></label>}
-            {isLocalProvider(connection.id) && !connection.connected && <label>Server preset<select aria-label="Server preset" defaultValue="" disabled={busy} onChange={event => { const preset = localServerPresets.find(item => item.id === event.target.value); const field = event.currentTarget.form?.elements.namedItem('baseUrl') as HTMLInputElement | null; if (preset && field) field.value = preset.baseUrl; }}><option value="">Custom OpenAI-compatible URL</option>{localServerPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.label}</option>)}</select></label>}
-            {(connection.id==='openai'||connection.id==='gemini'||connection.id==='local'||connection.id.startsWith('local-')) && <details className="provider-advanced"><summary>Advanced connection settings</summary><label>API format<select name="wire" aria-label="API format" defaultValue={connection.setup.wire??'chat-completions'} disabled={busy||connection.connected} onChange={event=>{const field=event.currentTarget.form?.elements.namedItem('baseUrl') as HTMLInputElement|null;if(field&&connection.id==='gemini')field.value=event.target.value==='gemini'?'https://generativelanguage.googleapis.com/v1beta':'https://generativelanguage.googleapis.com/v1beta/openai';}}><option value="chat-completions">Chat Completions</option><option value="responses">Responses</option>{connection.id==='gemini'&&<option value="gemini">Gemini native</option>}</select></label></details>}
-            <label>Base URL<input name="baseUrl" type={isLocalProvider(connection.id) ? 'text' : 'url'} inputMode="url" defaultValue={connection.setup.baseUrl} required disabled={busy || connection.connected}/></label>
+          {connection.setup && controller.canConfigure && isLocal && <>
+            <label>Name<input name="name" defaultValue={connection.label} maxLength={80} disabled={busy || connection.connected}/></label>
+            {!connection.connected && <label>Server preset<select aria-label="Server preset" defaultValue="" disabled={busy} onChange={event => { const preset = localServerPresets.find(item => item.id === event.target.value); const field = event.currentTarget.form?.elements.namedItem('baseUrl') as HTMLInputElement | null; if (preset && field) field.value = preset.baseUrl; }}><option value="">Custom OpenAI-compatible URL</option>{localServerPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.label}</option>)}</select></label>}
+            <label>Base URL<input name="baseUrl" type="text" inputMode="url" defaultValue={connection.setup.baseUrl} required disabled={busy || connection.connected}/></label>
           </>}
-          <label>{isLocalProvider(connection.id) ? 'API key (optional)' : 'API key'}<input name="apiKey" type="password" autoComplete="off" maxLength={16_384} required={!isLocalProvider(connection.id)} placeholder={isLocalProvider(connection.id) ? 'Optional' : 'Enter API key'} disabled={busy||!state.credentialCapability.available||(!connection.origin&&!controller.canConfigure)}/></label>
+          <label>{isLocal ? 'API key (optional)' : 'API key'}<input name="apiKey" type="password" autoComplete="off" maxLength={16_384} required={!isLocal} placeholder={isLocal ? 'Optional' : 'Enter API key'} disabled={busy||!state.credentialCapability.available||(!connection.origin&&!controller.canConfigure)}/></label>
           <button className="provider-btn-primary" disabled={busy||!state.credentialCapability.available||(!connection.origin&&!controller.canConfigure)} type="submit">{connection.busy ? 'Connecting…' : connection.connected?'Replace credential':'Connect'}</button>
+          {connection.setup && controller.canConfigure && (!isLocal || hasWireSetting) && <details className="provider-advanced">
+            <summary>Advanced connection settings</summary>
+            <div className="provider-advanced-fields">
+              {!isLocal && <label>Base URL<input name="baseUrl" type="url" inputMode="url" defaultValue={connection.setup.baseUrl} required disabled={busy || connection.connected}/></label>}
+              {hasWireSetting && <label>API format<select name="wire" aria-label="API format" defaultValue={connection.setup.wire??'chat-completions'} disabled={busy||connection.connected} onChange={event=>{const field=event.currentTarget.form?.elements.namedItem('baseUrl') as HTMLInputElement|null;if(field&&connection.id==='gemini')field.value=event.target.value==='gemini'?'https://generativelanguage.googleapis.com/v1beta':'https://generativelanguage.googleapis.com/v1beta/openai';}}><option value="chat-completions">Chat Completions</option><option value="responses">Responses</option>{connection.id==='gemini'&&<option value="gemini">Gemini native</option>}</select></label>}
+            </div>
+          </details>}
         </form>}
       </>;
       return <article key={connection.id} data-provider-id={connection.id} className={`quixi-provider-card${connection.connected ? (isOffline ? ' quixi-provider-card-offline' : ' quixi-provider-card-connected') : ''}`}>
@@ -167,7 +177,7 @@ export function ProviderSettingsPanel({controller,onImport,onStartChat}:{control
         </span>
         {connection.origin && <span className="muted provider-origin-chip">{privacyLabels[connection.privacy??'']??'Transport'} · {connection.origin}</span>}
       </div>}
-      {!connection.connected && connection.origin && <p className="muted provider-origin-line">{privacyLabels[connection.privacy??'']??'Transport'} · {connection.origin}</p>}
+      {!connection.connected && isLocal && connection.origin && <p className="muted provider-origin-line">{privacyLabels[connection.privacy??'']??'Transport'} · {connection.origin}</p>}
       {connection.relayIdentity&&<p>The relay operated by {connection.relayIdentity} receives request content and the provider credential needed to forward it.</p>}
       {connection.processingRegion&&<div className="quixi-regional-processing">
         <p>Processing region: {regionalLabel(connection.processingRegion)}. This connection uses {connection.relayAuthorizationRequired?'a regional relay and provider route':'a registered direct provider route'} for submitted content; it is not a guarantee about all account data or data at rest.</p>

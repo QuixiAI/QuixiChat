@@ -27,7 +27,7 @@ export function StorageHealthPanel({ controller, cleanup, disabled = false }: { 
   useEffect(() => { if (running && document.activeElement === start.current) stop.current?.focus(); }, [running]);
   const page = async (first: boolean) => { await controller.page(first); results.current?.focus(); };
   return <section className="storage-health" aria-label="Storage health">
-    <p>Find missing files, size mismatches and unused storage. Use file-content verification to check for corrupted contents.</p>
+    <p>Scan stored attachments for missing files, size mismatches, or leftover files that are no longer referenced.</p>
     <div className="storage-health-actions">
       <button className="primary" ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Start a new scan' : 'Start storage scan'}</button>
       {running && <button ref={stop} disabled={state.loading} onClick={() => void controller.stop()}>Stop scan</button>}

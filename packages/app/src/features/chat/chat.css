@@ -84,6 +84,17 @@
   color: var(--text);
 }
 
+.chat-icon-btn:focus:not(:focus-visible),
+.chat-topbar button:focus:not(:focus-visible),
+.chat-composer-dock button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.chat-mobile-menu-btn {
+  display: none;
+}
+
 /* ---- Slide-Over Details Drawer (replaces inline <details> soup) ---- */
 .workspace[data-chat="true"] > .chat-drawer-backdrop {
   position: fixed;
@@ -317,6 +328,12 @@
   font-size: 0.78rem;
   line-height: 1.45;
   color: var(--text-muted);
+}
+
+.chat-drawer-body .conversation-info .conversation-navigation {
+  margin-top: 0.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
 }
 
 /* ---- Centered Empty State vs Active Transcript ---- */
@@ -577,14 +594,18 @@
 .chat-composer-dock {
   width: 100%;
   max-width: 720px;
-  margin: 0 auto;
-  padding: 0 1.25rem 0.9rem;
+  margin: -1.4rem auto 0;
+  padding: 1.4rem 1.25rem 0.9rem;
   flex-shrink: 0;
   position: relative;
+  background: linear-gradient(to bottom, transparent 0%, var(--bg) 34%);
+  z-index: 5;
 }
 
 .chat-stage[data-empty="true"] .chat-composer-dock {
+  margin-top: 0;
   padding: 0;
+  background: transparent;
 }
 
 .chat-composer-dock > .composer {
@@ -672,10 +693,12 @@
   gap: 0.35rem;
 }
 
-.chat-composer-dock .composer-attach-btn,
-.chat-composer-dock .composer-options-toggle {
-  width: 32px;
-  height: 32px;
+.chat-composer-dock .composer-toolbar .composer-attachments-actions button.composer-attach-btn,
+.chat-composer-dock .composer-toolbar button.composer-options-toggle {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
   padding: 0;
   border-radius: 999px;
   border: 0;
@@ -684,14 +707,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: background 120ms ease, color 120ms ease;
 }
 
-.chat-composer-dock .composer-attach-btn:hover:not(:disabled),
-.chat-composer-dock .composer-options-toggle:hover:not(:disabled),
-.chat-composer-dock .composer-options-toggle[aria-expanded="true"] {
+.chat-composer-dock .composer-toolbar .composer-attachments-actions button.composer-attach-btn svg,
+.chat-composer-dock .composer-toolbar button.composer-options-toggle svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.chat-composer-dock .composer-toolbar .composer-attachments-actions button.composer-attach-btn:hover:not(:disabled),
+.chat-composer-dock .composer-toolbar button.composer-options-toggle:hover:not(:disabled),
+.chat-composer-dock .composer-toolbar button.composer-options-toggle[aria-expanded="true"] {
   background: var(--surface-alt);
   color: var(--text);
+  border-color: transparent;
 }
 
 .chat-composer-dock .composer-attachment-list {
@@ -1200,13 +1232,36 @@
 }
 
 .workspace .search-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  box-sizing: border-box;
   padding: 0.65rem 0.95rem;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
   font-size: 0.85rem;
-  margin: 0 0 0.85rem;
+  margin: 0 auto 0.85rem;
+}
+
+.workspace .search-notice .search-notice-action {
+  flex: none;
+  font-size: 0.8rem;
+  font-weight: 550;
+  padding: 0.38rem 0.78rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.workspace .search-notice .search-notice-action:hover:not(:disabled) {
+  border-color: var(--text-muted);
+  background: var(--bg);
 }
 
 .workspace .search-results {
@@ -1432,6 +1487,12 @@
   color: var(--text-muted);
   margin: 0.45rem 0 0;
   min-height: 1.1em;
+}
+
+.chat-composer-caption:empty {
+  display: none;
+  margin: 0;
+  min-height: 0;
 }
 
 /* Clean sidebar live-filter input */
@@ -1720,7 +1781,8 @@
 }
 
 /* Keep message chrome clean: hide raw View source button in normal chat view */
-.message-body .part-source {
+.message-body .part-source,
+.messages .quixi-content-toggle {
   display: none;
 }
 
@@ -1796,20 +1858,69 @@
 }
 
 @media (max-width: 760px) {
+  .app-shell[data-navigation-open="false"] > .workspace[data-chat="true"] > .topbar {
+    display: none;
+  }
+  .chat-mobile-menu-btn {
+    display: inline-flex;
+    padding: 0 0.55rem;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    flex-shrink: 0;
+  }
   .chat-topbar {
-    padding: 0 0.85rem;
+    padding: 0 0.75rem;
+    gap: 0.5rem;
+  }
+  .chat-topbar-actions .chat-icon-btn {
+    padding: 0 0.5rem;
+  }
+  .chat-topbar-actions .chat-icon-btn > span {
+    display: none;
   }
   .chat-composer-dock {
-    padding: 0 0.75rem max(0.6rem, env(safe-area-inset-bottom));
+    padding: 0.9rem 0.75rem max(0.6rem, env(safe-area-inset-bottom));
+  }
+  .chat-composer-dock > .composer {
+    padding: 0.7rem 0.8rem 0.55rem;
+  }
+  .chat-composer-dock .composer .composer-toolbar {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+  .chat-composer-dock .composer .composer-toolbar-left {
+    gap: 0.2rem;
+  }
+  .chat-composer-dock .composer .composer-toolbar-right {
+    gap: 0.35rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .chat-composer-dock .composer-memory-pill {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+  }
+  .chat-composer-dock .composer-memory-pill > span {
+    display: none;
+  }
+  .chat-composer-dock .chat-model-picker {
+    flex-basis: auto;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .chat-composer-dock .chat-model-picker select {
+    max-width: 165px;
+    padding: 0 0.5rem;
+    font-size: 0.78rem;
   }
   .chat-stage[data-empty="false"] > .messages {
     padding: 1.25rem 0.85rem 1.75rem;
   }
   .chat-stage .message.user .user-bubble {
     max-width: 88%;
-  }
-  .chat-composer-dock .chat-model-picker select {
-    max-width: 150px;
   }
   .composer-options-popover {
     padding: 0.8rem 0.85rem;

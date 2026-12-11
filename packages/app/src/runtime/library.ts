@@ -282,7 +282,7 @@ export function createLibraryController(services: AppServices) {
       if (disposed || archiveSelectionChanged || !viewDirty || !viewTarget || activeViewLoads) return;
       const target = viewTarget;
       void perform(() => loadView(target.threadId, target.leaf, target.cursor, true));
-    }, 200);
+    }, 50);
   }
   async function readView(epoch: number, threadId: string, leaf: string | null, cursor: string | null) {
     const thread = await storage.request(id(), "readThreadView", { threadId });

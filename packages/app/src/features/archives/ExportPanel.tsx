@@ -4,15 +4,15 @@ import { useFocusRecovery } from '../accessibility/useFocusRecovery.ts';
 import '../diagnostics/diagnostics.css';
 
 const phaseNames = {
-  snapshot: "Preparing a consistent copy",
-  encoding: "Building archive files",
-  receiving: "Receiving archive",
-  container_validation: "Checking archive files",
-  schema_validation: "Checking database format",
-  record_validation: "Checking history",
+  snapshot: "Preparing your backup",
+  encoding: "Packaging files",
+  receiving: "Receiving backup",
+  container_validation: "Checking backup files",
+  schema_validation: "Checking backup format",
+  record_validation: "Checking conversations",
   blob_validation: "Checking attachments",
   ready: "Ready to save",
-  cleanup: "Cleaning temporary files",
+  cleanup: "Cleaning up temporary files",
 };
 
 export function ExportPanel({ controller, onReviewRestore }: { controller: ExportController; onReviewRestore?: (jobId: string) => void }) {
@@ -28,13 +28,13 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
     <section className="page-card export-page" aria-labelledby="exports-title" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
       <header className="archive-page-header">
         <h1 id="exports-title" ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Export your history</h1>
-        <p className="archive-subtitle">Create a restorable Quixi backup or export readable Markdown and JSONL files for other tools.</p>
+        <p className="archive-subtitle">Save a full backup you can restore in Quixi anytime, or export readable copies of your conversations.</p>
       </header>
       <div className="actions export-formats">
         <div className="export-format-card">
           <div>
-            <h2>Quixi backup</h2>
-            <p>Conversations and available files, ready to restore in Quixi. API keys are not included.</p>
+            <h2>Back up everything</h2>
+            <p>Saves all of your conversations and attachments so you can move devices or restore later. API keys are never included.</p>
           </div>
           <div className="export-format-actions">
             <button
@@ -48,8 +48,8 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
         </div>
         <div className="export-format-card">
           <div>
-            <h2>Readable files</h2>
-            <p>Use Markdown and JSONL outside Quixi.</p>
+            <h2>Export readable files</h2>
+            <p>Download your conversations as plain Markdown and JSON files you can read, search, or open in other apps.</p>
           </div>
           <div className="export-format-actions">
             <button
@@ -129,8 +129,8 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
         <section className="archive-section-card" aria-label="Saved archive work">
           <div className="archive-section-head">
             <div>
-              <h2>Saved archive work</h2>
-              <p>Resume unfinished exports or restore a saved backup.</p>
+              <h2>Recent exports &amp; restores</h2>
+              <p>Pick up where you left off with a prepared export or backup restore.</p>
             </div>
             <button
               disabled={state.busy || state.saving}
@@ -201,8 +201,7 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
         <section className="archive-section-card" aria-label="Temporary browser downloads">
           <h2>Temporary browser downloads</h2>
           <p>
-            Your browser does not report when a download finishes. Keep its
-            temporary copy until you have checked the saved file.
+            Keep this temporary copy until you’ve checked that your downloaded file saved cleanly.
           </p>
           <ul className="archive-job-list">
             {state.retained.map((file) => (

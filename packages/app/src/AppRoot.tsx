@@ -1,7 +1,7 @@
 import { TEXT_FILE_MEDIA_TYPES } from "./features/attachments/text-files.ts";
 import { createAttachmentDocumentIndexer } from "./features/attachments/document-indexing.ts";
 import { AUDIO_MEDIA_TYPES, FILE_MEDIA_TYPES, IMAGE_MEDIA_TYPES } from "@quixi/providers";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFocusRecovery } from "./features/accessibility/useFocusRecovery.ts";
 import { CompatibilityAnnouncement } from "./features/accessibility/CompatibilityAnnouncement.tsx";
 import { createPreferenceController } from './features/preferences/controller.ts';
@@ -142,6 +142,21 @@ function displayParts(parts: ContentPart[], generated: boolean): ContentPart[] {
   return output;
 }
 
+/** Strip raw Markdown syntax from search excerpts so cards read cleanly. */
+function cleanSearchExcerpt(text: string): string {
+  return text
+    .replace(/```[^\n]*\n?/g, "")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/(^|\s)#{1,6}\s+/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/\*([^*\n]+)\*/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function ThreadDetails({
   library,
   state,
@@ -161,7 +176,7 @@ function ThreadDetails({
     [view.context.id],
   );
   return (
-    <details className="thread-details">
+    <details className="thread-details" open>
       <summary>Conversation settings</summary>
       <form
         onSubmit={(event) => {
@@ -376,6 +391,11 @@ export function AppRoot({
     [library, services, fileIndexer],
   );
   const state = useSyncExternalStore(library.subscribe, library.getSnapshot);
+  useEffect(() => {
+    if (!state.libraryDirty || state.busy || state.pendingMutation || state.libraryHasPrevious) return;
+    const timer = setTimeout(() => { void library.refresh(); }, 200);
+    return () => clearTimeout(timer);
+  }, [library, state.libraryDirty, state.busy, state.pendingMutation, state.libraryHasPrevious]);
   const summaries = useMemo(() => createSummaryController(library, services), [library, services]);
   const summaryState = useSyncExternalStore(summaries.subscribe, summaries.getSnapshot);
   useEffect(() => { summaries.reset(); }, [summaries, state.thread?.thread.id, state.thread?.state.revision, state.thread?.context.id, state.leaf]);
@@ -461,7 +481,14 @@ export function AppRoot({
     if (!navigationOpen) return;
     document.querySelector<HTMLButtonElement>("#app-navigation .new-chat")?.focus();
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setNavigationOpen(false); document.querySelector<HTMLButtonElement>(".navigation-toggle")?.focus(); }
+      if (event.key === "Escape") {
+        setNavigationOpen(false);
+        const mobileChatBtn = document.querySelector<HTMLButtonElement>(".chat-mobile-menu-btn");
+        const navToggleBtn = document.querySelector<HTMLButtonElement>(".navigation-toggle");
+        const target =
+          mobileChatBtn && mobileChatBtn.getBoundingClientRect().width > 0 ? mobileChatBtn : navToggleBtn;
+        requestAnimationFrame(() => target?.focus());
+      }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
@@ -469,12 +496,34 @@ export function AppRoot({
   const [section, setSection] = useState<
     "library" | "imports" | "providers" | "exports" | "documents" | "preferences" | "storage-health" | "semantic" | "portability" | null
   >(settings ? null : providers.length ? "library" : "providers");
+  const [_importProvider, setImportProvider] = useState<'openai' | 'anthropic' | 'gemini' | 'grok' | undefined>(undefined);
+  const autoOpenedInitial = useRef(false);
   useEffect(() => {
-    if (!providerSetup || providerSetup.loading) return;
-    // Resolve the landing page once, after saved credentials have reopened.
-    // Explicit navigation remains available even without a connection.
-    setSection(current => current ?? (providerSetup.connections.some(connection => connection.connected) ? "library" : "providers"));
-  }, [providerSetup]);
+    if (!providerSetup || providerSetup.loading || state.loading) return;
+    // Resolve the landing page once, after saved credentials and library load.
+    // Returning users with saved chats go straight to Chat unless their key vault is locked.
+    const vault = settings?.vaultStatus();
+    const vaultLocked = Boolean(vault?.enabled && vault.locked);
+    const hasConnected = providerSetup.connections.some(connection => connection.connected);
+    const hasHistory = state.library.items.length > 0;
+    const landing = !vaultLocked && (hasConnected || hasHistory) ? "library" : "providers";
+    setSection(current => current ?? landing);
+    if (landing === "library" && !autoOpenedInitial.current && !state.thread && !libraryHome) {
+      autoOpenedInitial.current = true;
+      const hash = typeof window !== "undefined" ? window.location.hash : "";
+      const params = hash.startsWith("#thread=") ? new URLSearchParams(hash.slice(1)) : null;
+      const hashThreadId = params?.get("thread") ?? null;
+      const hashLeaf = params?.get("message") ?? null;
+      const targetId = hashThreadId && state.library.items.some(item => item.threadId === hashThreadId)
+        ? hashThreadId
+        : state.library.items[0]?.threadId ?? null;
+      if (targetId) {
+        void library.open(targetId, targetId === hashThreadId ? hashLeaf : null);
+      } else if (hasConnected) {
+        void library.create();
+      }
+    }
+  }, [providerSetup, settings, state.loading, state.library.items, state.thread, libraryHome, library]);
   useEffect(() => {
     if (section === "library" && state.thread && !libraryHome && !detailsOpen && !editingId) {
       messageRef.current?.focus({ preventScroll: true });
@@ -570,7 +619,7 @@ export function AppRoot({
   const messagesRef = useRef<HTMLElement>(null);
   const followLatest = useRef(true);
   const lastViewedThread = useRef<string | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const changed = lastViewedThread.current !== (state.thread?.thread.id ?? null);
     lastViewedThread.current = state.thread?.thread.id ?? null;
     if (changed) followLatest.current = true;
@@ -969,8 +1018,9 @@ export function AppRoot({
       if (embedded.vector) { vector = embedded.vector; lastVector.current = { query: text, vector }; setSearchNotice(null); }
       else {
         lastVector.current = null;
-        if (searchMode === "semantic") { setSearchNotice(`Semantic search is unavailable: ${embedded.reason}`); return; }
-        setSearchNotice(`Semantic ranking unavailable (${embedded.reason}). Showing text matches.`);
+        const cleanReason = embedded.reason.replace(/\.+$/, "");
+        if (searchMode === "semantic") { setSearchNotice(`Semantic search is unavailable: ${cleanReason}.`); return; }
+        setSearchNotice(`Semantic ranking unavailable (${cleanReason}). Showing text matches.`);
       }
     }
     await library.search(text, cursor, { mode: searchMode, ...(vector ? { queryVector: vector } : {}), ...portabilityFilter });
@@ -1575,7 +1625,7 @@ export function AppRoot({
           </label>
         </form>
         <div className="sidebar-conversations">
-        {state.libraryDirty && (
+        {state.libraryDirty && state.libraryHasPrevious && (
           <button onClick={() => void library.refresh()}>
             Refresh library
           </button>
@@ -1629,7 +1679,7 @@ export function AppRoot({
         </div>}
         </div>
         <nav aria-label="Settings and data" className="rail-nav sidebar-settings" onClick={() => setNavigationOpen(false)}>
-          <button aria-current={section === "imports" ? "page" : undefined} onClick={() => setSection("imports")}><Icon name="upload" />Import history</button>
+          <button aria-current={section === "imports" ? "page" : undefined} onClick={() => { setImportProvider(undefined); setSection("imports"); }}><Icon name="upload" />Import history</button>
           <button aria-current={section === "providers" ? "page" : undefined} onClick={() => setSection("providers")}><Icon name="plug" />Providers</button>
           <button aria-current={section === "exports" ? "page" : undefined} onClick={() => setSection("exports")}><Icon name="download" />Export history</button>
           <button aria-current={section === "preferences" ? "page" : undefined} onClick={() => { setSection("preferences"); void preferences.refresh(); void aliases.refresh(); }}><Icon name="sliders" />Preferences</button>
@@ -1752,7 +1802,10 @@ export function AppRoot({
           (settings ? (
             <ProviderSettingsPanel
               controller={settings}
-              onImport={() => setSection("imports")}
+              onImport={(prov?: 'openai' | 'anthropic' | 'gemini' | 'grok') => {
+                if (prov) setImportProvider(prov);
+                setSection("imports");
+              }}
               onStartChat={(id) => {
                 setProviderId(id);
                 setShowSetup(false);
@@ -1815,7 +1868,25 @@ export function AppRoot({
               )}
               </div></details>
             </form>}
-            {(libraryHome || !state.thread) && searchNotice && <p role="status" className="search-notice">{searchNotice}</p>}
+            {(libraryHome || !state.thread) && searchNotice && (
+              <div role="status" className="search-notice">
+                <span>{searchNotice}</span>
+                {semanticState.runtime !== "no-host-assets" && (!semanticState.status || semanticState.status.state === "disabled") && (
+                  <button
+                    type="button"
+                    className="search-notice-action"
+                    disabled={semanticState.busy}
+                    onClick={() => {
+                      void semantic.enable().then(() => {
+                        setSearchNotice(null);
+                      });
+                    }}
+                  >
+                    {semanticState.busy ? "Enabling…" : "Enable semantic search"}
+                  </button>
+                )}
+              </div>
+            )}
             {(libraryHome || !state.thread) && state.search && (
               <section aria-label="Search results" className="search-results">
                 <div className="actions">
@@ -1835,7 +1906,16 @@ export function AppRoot({
                     No matches. Try fewer or different words, use quotes for an exact phrase, or check that indexing has finished.
                   </p>
                 )}
-                {state.search.items.map((hit) => (
+                {(() => {
+                  const seenThreads = new Set<string>();
+                  return state.search.items.filter((hit) => {
+                    if (hit.threadId && !hit.documentId) {
+                      if (seenThreads.has(hit.threadId)) return false;
+                      seenThreads.add(hit.threadId);
+                    }
+                    return true;
+                  });
+                })().map((hit) => (
                   <article key={hit.chunkId}>
                     <button
                       disabled={openingSearch || selectedContent.busy || (!hit.threadId && !hit.documentId)}
@@ -1846,9 +1926,9 @@ export function AppRoot({
                     >
                       {hit.title || (hit.documentId ? 'Untitled document' : 'Untitled conversation')}
                     </button>
-                    <p className="excerpt">{hit.excerpt.text}</p>
-                    <small>{hit.explanation}</small>
-                    {hit.position.page !== null && <small> · Page {hit.position.page}</small>}
+                    <p className="excerpt">{cleanSearchExcerpt(hit.excerpt.text)}</p>
+                    {hit.explanation && hit.explanation !== "Exact text match" && <small>{hit.explanation}</small>}
+                    {hit.position.page !== null && <small>Page {hit.position.page}</small>}
                   </article>
                 ))}
                 {state.search.nextCursor && (
@@ -1873,6 +1953,16 @@ export function AppRoot({
               <>
                 <header className="chat-topbar">
                   <div className="chat-topbar-left">
+                    <button
+                      type="button"
+                      className="chat-icon-btn chat-mobile-menu-btn"
+                      aria-controls="app-navigation"
+                      aria-expanded={navigationOpen}
+                      aria-label={navigationOpen ? "Close menu" : "Menu"}
+                      onClick={() => setNavigationOpen(!navigationOpen)}
+                    >
+                      <span>{navigationOpen ? "Close" : "Menu"}</span>
+                    </button>
                     {memoryReturnTo && memoryReturnTo.threadId !== state.thread.thread.id && (
                       <button
                         type="button"
@@ -1894,6 +1984,7 @@ export function AppRoot({
                     <button
                       type="button"
                       className="chat-icon-btn"
+                      aria-label="Chat details"
                       aria-expanded={detailsOpen}
                       onClick={() => setDetailsOpen((open) => !open)}
                     >
@@ -1947,11 +2038,15 @@ export function AppRoot({
                               ))}
                             </ul>
                           )}
+                          {state.messages.length > 0 && (
+                            <div className="actions conversation-navigation">
+                              {state.viewingOlder && (
+                                <button onClick={() => { conversationSearch.clear(); void library.latest(); setDetailsOpen(false); }}>Latest messages</button>
+                              )}
+                              <button onClick={() => { void library.branches(null); setDetailsOpen(false); }}>Show starting branches</button>
+                            </div>
+                          )}
                         </details>
-                        {state.messages.length > 0 && <div className="actions conversation-navigation">
-                          <button onClick={() => { conversationSearch.clear(); void library.latest(); setDetailsOpen(false); }}>Latest messages</button>
-                          <button onClick={() => { void library.branches(null); setDetailsOpen(false); }}>Show starting branches</button>
-                        </div>}
                       </div>
                     </aside>
                   </>
@@ -2696,25 +2791,9 @@ export function AppRoot({
                       <span>Response options &amp; tools</span>
                       <button type="button" className="chat-icon-btn" aria-label="Close options" onClick={() => setOptionsOpen(false)}><ChatIcon name="x" /></button>
                     </div>
-                  {(providers.length > 0 || primary) && <details className="composer-settings" open={!validSettings && !!provider || undefined}><summary>Response options</summary>
+                  {(providers.length > 0 || primary) && <details className="composer-settings" open><summary>Response options</summary>
                     <div className="composer-options advanced-response-options">
-                    {providers.length > 0 && (
-                      <details className="compare-options" data-testid="compare-options">
-                        <summary>Compare answers{compareTargets.length ? ` (${compareTargets.length} selected)` : ""}</summary>
-                        <p className="muted">Send this message to several models at once. Each answer is kept as its own branch; select one afterwards to continue.</p>
-                        <ul className="compare-choices" aria-label="Models to compare">
-                          {providers.flatMap((candidateProvider) => candidateProvider.models.map((item) => {
-                            const key = `${candidateProvider.id}|${item.id}`;
-                            const checked = compareKeys.includes(key);
-                            return <li key={key}><label><input type="checkbox" checked={checked} disabled={state.busy || state.pendingMutation || (!checked && compareTargets.length >= COMPARE_LIMIT)} onChange={() => setCompareKeys((current) => checked ? current.filter((value) => value !== key) : [...current, key])} /> {candidateProvider.label} · {item.name}</label></li>;
-                          }))}
-                        </ul>
-                        <button type="button" disabled={state.busy || state.pendingMutation || routingSaving || selectionChanged || !validSettings || compareTargets.length < 2 || (!draft.trim() && !attachments.getSnapshot().items.length)} onClick={() => void compare()}>
-                          {compareTargets.length < 2 ? "Choose at least two models" : `Send to ${compareTargets.length} models`}
-                        </button>
-                      </details>
-                    )}
-                    <details className="generation-options" open={!validSettings || undefined}><summary>Response settings</summary><div className="settings-grid">
+                    <details className="generation-options" open><summary>Response settings</summary><div className="settings-grid">
                     {supportsOutputLimit && (
                       <label>
                         Maximum output tokens
@@ -2828,6 +2907,22 @@ export function AppRoot({
                       </label>
                     )}
                     </div></details>
+                    {providers.length > 0 && (
+                      <details className="compare-options" data-testid="compare-options">
+                        <summary>Compare answers{compareTargets.length ? ` (${compareTargets.length} selected)` : ""}</summary>
+                        <p className="muted">Send this message to several models at once. Each answer is kept as its own branch; select one afterwards to continue.</p>
+                        <ul className="compare-choices" aria-label="Models to compare">
+                          {providers.flatMap((candidateProvider) => candidateProvider.models.map((item) => {
+                            const key = `${candidateProvider.id}|${item.id}`;
+                            const checked = compareKeys.includes(key);
+                            return <li key={key}><label><input type="checkbox" checked={checked} disabled={state.busy || state.pendingMutation || (!checked && compareTargets.length >= COMPARE_LIMIT)} onChange={() => setCompareKeys((current) => checked ? current.filter((value) => value !== key) : [...current, key])} /> {candidateProvider.label} · {item.name}</label></li>;
+                          }))}
+                        </ul>
+                        <button type="button" disabled={state.busy || state.pendingMutation || routingSaving || selectionChanged || !validSettings || compareTargets.length < 2 || (!draft.trim() && !attachments.getSnapshot().items.length)} onClick={() => void compare()}>
+                          {compareTargets.length < 2 ? "Choose at least two models" : `Send to ${compareTargets.length} models`}
+                        </button>
+                      </details>
+                    )}
                   </div></details>}
                   {state.thread && (providers.length > 0 || routingProfile) && (
                     <details className="composer-advanced"><summary>Fallbacks &amp; routing</summary><RoutingProfileRegion>
@@ -3084,10 +3179,12 @@ export function AppRoot({
                   aria-live="polite"
                 >
                   {state.busy
-                    ? "Response in progress. Committed text is saved as it arrives."
+                    ? "Response in progress…"
                     : state.messages.at(-1)?.generation && state.messages.at(-1)!.generation!.status !== "complete"
                       ? `Response ${state.messages.at(-1)!.generation!.status}.`
-                      : "Quixi stores your history locally. Double-check important info."}
+                      : state.messages.length === 0
+                        ? "Quixi stores your history locally. Double-check important info."
+                        : ""}
                 </p>
                 </div>
                 </div>

@@ -13,7 +13,9 @@ test("an archive that cannot be opened is rescued byte-exactly from the startup 
   await expect(page.getByRole("heading", { name: "Provider connections", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "New conversation", exact: true }).click();
   await page.getByText("Chat details", { exact: true }).click();
-  await page.getByText("Conversation settings", { exact: true }).click();
+  if (!(await page.getByLabel("Title", { exact: true }).isVisible())) {
+    await page.getByText("Conversation settings", { exact: true }).click();
+  }
   await page.getByLabel("Title", { exact: true }).fill("Rescue me");
   await page.getByRole("button", { name: "Rename", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Rescue me", exact: true })).toBeVisible();

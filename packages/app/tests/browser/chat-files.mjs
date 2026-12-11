@@ -40,7 +40,7 @@ export async function exerciseChatFiles({ engine, profile, name, origin }) {
     await card.locator('summary').first().click();
     await card.getByLabel('API key', { exact: true }).fill('synthetic-test-key');
     await card.getByRole('button', { name: 'Connect', exact: true }).click();
-    await expect(card.getByRole('button', { name: 'Replace credential', exact: true })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Disconnect', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'New conversation', exact: true }).first().click();
     await expect(page.getByRole('button', { name: 'Attach files', exact: true })).toBeEnabled();
     const text = 'The secret test flower is heliotrope-marigold-739.';

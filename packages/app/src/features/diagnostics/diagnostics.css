@@ -626,9 +626,23 @@
 }
 
 .diagnostic-checks dt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
   font-weight: 620;
   font-size: 0.9rem;
   color: var(--text);
+}
+
+.diagnostic-check-title {
+  color: var(--text);
+}
+
+.diagnostic-check-desc {
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .diagnostic-checks dd {

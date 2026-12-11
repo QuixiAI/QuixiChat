@@ -174,11 +174,11 @@ export async function exerciseComposerFiles({ page, records, send, requests, cou
     await stageRestore();
     await keyboardActivate(restored.getByRole('button', { name: 'Release restore work', exact: true }));
     await expect(restored.getByRole('region', { name: 'Restore candidate review', exact: true })).toHaveCount(0);
-    await expect(restored.getByRole('heading', { name: 'Restore a Quixi archive', exact: true })).toBeFocused();
+    await expect(restored.getByRole('heading', { name: 'Restore a backup', exact: true })).toBeFocused();
     await stageRestore();
     await keyboardActivate(restored.getByRole('button', { name: 'I reviewed this candidate — replace active archive', exact: true }));
     await expect(restored.getByRole('button', { name: 'Open restored archive', exact: true })).toBeVisible({ timeout: 30000 });
-    await expect(restored.getByRole('heading', { name: 'Restore a Quixi archive', exact: true })).toBeFocused();
+    await expect(restored.getByRole('heading', { name: 'Restore a backup', exact: true })).toBeFocused();
     await keyboardActivate(restored.getByRole('button', { name: 'Open restored archive', exact: true }));
     await restored.getByRole('button', { name: title, exact: true }).click();
     await expect(restored.getByRole('heading', { name: title, exact: true })).toBeVisible();

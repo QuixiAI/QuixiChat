@@ -58,7 +58,9 @@ const snapshot = (page) =>
 const selection = (page) =>
   page.evaluate(() => window.restoreAcceptance.selection());
 async function rename(page, title) {
-  await page.getByText("Conversation settings", { exact: true }).click();
+  if (!(await page.getByLabel("Title", { exact: true }).isVisible())) {
+    await page.getByText("Conversation settings", { exact: true }).click();
+  }
   await page.getByLabel("Title", { exact: true }).fill(title);
   await button(page, "Rename").click();
   await expect(
@@ -71,7 +73,7 @@ async function library(page) {
 async function exports(page) {
   await button(page, "Export history").click();
   await expect(
-    page.getByRole("heading", { name: "Restore a Quixi archive", exact: true }),
+    page.getByRole("heading", { name: "Restore a backup", exact: true }),
   ).toBeVisible();
 }
 let server;
