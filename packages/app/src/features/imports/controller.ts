@@ -1,7 +1,7 @@
 import type {HostClient,HostFile,StorageClient,ImportRun,ImportWorkGroup,EntityPage,CapabilityState,ExtensionOffer,ExtensionTransferProgress} from '@quixi/core/contracts';
 import type {JsonObject,QuixiId} from '@quixi/core/model';
-import {beginChatgptImport,beginClaudeImport,importChatgptSource,importClaudeSource,importProviderZip,prepareImportReport,setImportRunState} from '@quixi/importers';
-import type {ImportRuntime,ImporterProgress} from '@quixi/importers';
+import {beginChatgptImport,beginClaudeImport,beginGeminiImport,beginGrokImport,importChatgptSource,importClaudeSource,importGeminiSource,importGrokSource,importProviderZip,prepareImportReport,setImportRunState} from '@quixi/importers';
+import type {ImportProvider,ImportRuntime,ImporterProgress} from '@quixi/importers';
 import {discardUnfinishedImport} from './discard.ts';
 import {hostByteSource} from './host-files.ts';
 import {createJobNotifier,type JobNotificationState,initialJobNotificationState} from '../../runtime/notifications.ts';
@@ -20,6 +20,26 @@ export interface ImportSnapshot {
  notifications:JobNotificationState;
 }
 const budget={maxItems:16,maxBytes:900_000,cursor:null};
+function providerLabel(provider:string):string{
+ if(provider==='openai')return 'ChatGPT';
+ if(provider==='anthropic')return 'Claude';
+ if(provider==='gemini')return 'Gemini';
+ if(provider==='grok')return 'Grok';
+ return provider;
+}
+function beginProviderImport(provider:ImportProvider){
+ if(provider==='openai')return beginChatgptImport;
+ if(provider==='anthropic')return beginClaudeImport;
+ if(provider==='gemini')return beginGeminiImport;
+ return beginGrokImport;
+}
+function importProviderJson(provider:string){
+ if(provider==='openai')return importChatgptSource;
+ if(provider==='anthropic')return importClaudeSource;
+ if(provider==='gemini')return importGeminiSource;
+ if(provider==='grok')return importGrokSource;
+ throw new Error(`Unsupported import provider: ${provider}`);
+}
 function message(error:unknown):string{
  const code=error&&typeof error==='object'&&'code'in error?String(error.code):null;
  if(code==='UNKNOWN_OUTCOME')return 'The last step may have been saved. Resume this import to check its saved progress.';
@@ -34,7 +54,7 @@ export function createImportController(props:ImportPanelProps){
  let extensionUnsubscribe:(()=>void)[]=[];let extensionOffer:{offer:ExtensionOffer;accountScope:string}|null=null;
  const listeners=new Set<()=>void>();let disposed=false,cancelled=false,active:Promise<void>|null=null,loadingRuns:Promise<void>|null=null;
  let selected:HostFile|null=null;let pendingState:Parameters<typeof setImportRunState>[1]|null=null;
- let startIntent:{provider:'openai'|'anthropic';args:{operationId:string;runId:string;workspaceId:string;accountScope:string;recordedAt:number}}|null=null;
+ let startIntent:{provider:ImportProvider;args:{operationId:string;runId:string;workspaceId:string;accountScope:string;recordedAt:number}}|null=null;
  let unsubscribe:(()=>void)|null=null;let queryEpoch=0;const id=()=>crypto.randomUUID();
  const patch=(value:Partial<ImportSnapshot>)=>{if(disposed)return;state=Object.freeze({...state,...value});for(const listener of listeners)listener();};
  const runtime=():ImportRuntime=>({storage:props.storage,nextId:id,now:()=>Date.now(),cancelled:()=>cancelled,onProgress:progress=>patch({progress})});
@@ -59,7 +79,7 @@ export function createImportController(props:ImportPanelProps){
    run=await sendState({runId:run.runId,state:'running',summary:{...run.summary,format,sourceKey:'file-0',sourceName}});patch({selectedRun:run});
    const source=selected?hostByteSource(props.host,selected,id,()=>cancelled):undefined;
    if(format==='zip')await importProviderZip(runtime(),{runId:run.runId,sourceKey:'file-0',maxEntryBytes:state.availableBytes===null?4_294_967_296:Math.max(1,state.availableBytes),...(source?{source}:{})});
-   else await(run.provider==='openai'?importChatgptSource:importClaudeSource)(runtime(),{runId:run.runId,sourceKey:'file-0',...(source?{source}:{})});
+   else await importProviderJson(run.provider)(runtime(),{runId:run.runId,sourceKey:'file-0',...(source?{source}:{})});
    run=await sendState({runId:run.runId,state:'complete',summary:{...run.summary,completedAt:Date.now()}});patch({selectedRun:run,notice:'Import complete. Original files and conversation history are saved.'});await releaseSelected();startIntent=null;void notifications.completed('Import complete','The import finished. Original files and conversation history are saved.');props.onImportComplete?.(run.runId);
   }catch(error){
    const reason=cancelled?'Import paused. Saved progress is retained.':message(error);patch({error:cancelled?null:reason,notice:cancelled?reason:null});
@@ -78,7 +98,7 @@ export function createImportController(props:ImportPanelProps){
    try{const capability=(await props.host.capabilities()).extensionTransfers;const bridge=props.host.extensionBridge;if(disposed)return;
     patch({extension:{...state.extension,capability,pairingCode:bridge&&capability.available?bridge.pairingCode():null,receiverOrigin:bridge&&capability.available?bridge.receiverOrigin?.()??null:null}});
     if(bridge&&capability.available&&!extensionUnsubscribe.length)extensionUnsubscribe=[
-     bridge.onOffer(offer=>{if(state.extension.offer){void bridge.reject(id(),offer.offerId,'Another extension offer is already pending on this page.');return;}patch({extension:{...state.extension,offer,progress:null},error:null,notice:`The Quixi extension offers ${offer.bundle.file.name} (${offer.bundle.provider==='openai'?'ChatGPT':'Claude'}). Accept it to import.`});}),
+     bridge.onOffer(offer=>{if(state.extension.offer){void bridge.reject(id(),offer.offerId,'Another extension offer is already pending on this page.');return;}patch({extension:{...state.extension,offer,progress:null},error:null,notice:`The Quixi extension offers ${offer.bundle.file.name} (${providerLabel(offer.bundle.provider)}). Accept it to import.`});}),
      bridge.onProgress(progress=>{if(state.extension.offer?.offerId===progress.offerId)patch({extension:{...state.extension,progress}});}),
     ];
    }catch{/* Hosts without the capability report it explicitly; nothing to subscribe. */}},
@@ -86,10 +106,10 @@ export function createImportController(props:ImportPanelProps){
   async enableNotifications(){await notifications.optIn();patch({notifications:notifications.read()});},
   async chooseFile(){if(state.busy||state.choosing)return;patch({choosing:true,error:null});try{const files=await props.host.chooseFiles(id(),{multiple:false,mediaTypes:['application/json','application/zip','application/x-zip-compressed','text/plain']});if(disposed){for(const file of files)await props.host.releaseFile(id(),file.id);return;}if(!files.length)return;await releaseSelected();selected=files[0]!;for(const extra of files.slice(1))await props.host.releaseFile(id(),extra.id);if(selected.byteLength===null){await releaseSelected();throw new Error('Choose a local file with a known size');}patch({selectedFile:selected});}catch(error){patch({error:message(error)});}finally{patch({choosing:false});}},
   async clearFile(){if(state.busy)return;try{await releaseSelected();}catch(error){patch({error:message(error)});}},
-  async start(provider:'openai'|'anthropic',accountScope:string){if(active||disposed)return;if(!selected){patch({error:'Choose an export file first.'});return;}if(!accountScope.trim()||accountScope.length>256){patch({error:'Enter a source account label, up to 256 characters.'});return;}
+  async start(provider:ImportProvider,accountScope:string){if(active||disposed)return;if(!selected){patch({error:'Choose an export file first.'});return;}if(!accountScope.trim()||accountScope.length>256){patch({error:'Enter a source account label, up to 256 characters.'});return;}
    if(!startIntent)startIntent={provider,args:{operationId:id(),runId:id(),workspaceId:props.workspaceId,accountScope:accountScope.trim(),recordedAt:Date.now()}};
    if(startIntent.provider!==provider||startIntent.args.accountScope!==accountScope.trim()){patch({error:'The previous start may have been saved. Retry with its original provider and account label, or select that saved import to resume it.'});return;}
-   const intent=startIntent;patch({busy:true,error:null});active=(async()=>{try{const run=await(intent.provider==='openai'?beginChatgptImport:beginClaudeImport)(runtime(),intent.args);startIntent=null;await execute(run,/\.zip$/i.test(selected!.name)||['application/zip','application/x-zip-compressed'].includes(selected!.mediaType??'')?'zip':'json',selected!.name);}catch(error){patch({error:message(error),busy:false});await loadRuns();}})();try{await active;}finally{active=null;}
+   const intent=startIntent;patch({busy:true,error:null});active=(async()=>{try{const run=await beginProviderImport(intent.provider)(runtime(),intent.args);startIntent=null;await execute(run,/\.zip$/i.test(selected!.name)||['application/zip','application/x-zip-compressed'].includes(selected!.mediaType??'')?'zip':'json',selected!.name);}catch(error){patch({error:message(error),busy:false});await loadRuns();}})();try{await active;}finally{active=null;}
   },
   async resume(runId:string){if(active||disposed)return;patch({busy:true,error:null});active=(async()=>{try{const run=await props.storage.request(id(),'importRunStatus',{runId});if(run.workspaceId!==props.workspaceId)throw new Error('This import belongs to another workspace');if(typeof run.summary.discardOperationId==='string'){await discard(run);return;}const format=run.summary.format==='zip'?'zip':'json';await execute(run,format,String(run.summary.sourceName??selected?.name??'conversations.json'));}catch(error){patch({error:message(error),busy:false});await loadRuns();}})();try{await active;}finally{active=null;}},
   async discard(runId:string){if(active||disposed)return;active=(async()=>{try{const run=await props.storage.request(id(),'importRunStatus',{runId});if(run.workspaceId!==props.workspaceId)throw new Error('This import belongs to another workspace');await discard(run);}catch(error){patch({error:message(error)});}})();try{await active;}finally{active=null;}},
@@ -108,7 +128,7 @@ export function createImportController(props:ImportPanelProps){
     const provider=offer.bundle.provider;
     startIntent={provider,args:{operationId:id(),runId:id(),workspaceId:props.workspaceId,accountScope:accountScope.trim(),recordedAt:Date.now()}};
     let outcome:'complete'|'failed'|'paused'='failed',runId:string|null=null,reason:string|null=null;
-    try{const run=await(provider==='openai'?beginChatgptImport:beginClaudeImport)(runtime(),startIntent.args);runId=run.runId;startIntent=null;
+    try{const run=await beginProviderImport(provider)(runtime(),startIntent.args);runId=run.runId;startIntent=null;
      await execute({...run,summary:{...run.summary,method:'extension',bundleId:offer.bundle.bundleId,extractor:offer.bundle.extractor.name,extractorSource:offer.bundle.extractor.source,discovered:offer.bundle.discovered,sourceUrl:offer.bundle.sourceUrl}},offer.bundle.file.mediaType==='application/zip'?'zip':'json',file.name);
      const latest=await props.storage.request(id(),'importRunStatus',{runId:run.runId});outcome=latest.state==='complete'?'complete':latest.state==='paused'?'paused':'failed';reason=typeof latest.summary.lastMessage==='string'?latest.summary.lastMessage:null;}
     catch(error){reason=message(error);patch({error:reason,busy:false});await loadRuns();}

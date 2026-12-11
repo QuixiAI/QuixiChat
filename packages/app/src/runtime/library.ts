@@ -301,15 +301,25 @@ export function createLibraryController(services: AppServices) {
       // cannot reopen while a rejected group's other reads are still pending.
       const group = await Promise.allSettled(
         messages.items.slice(offset, offset + 4).map(async (message) => {
-          const parts = await storage.request(id(), "readMessageParts", {
-            messageId: message.id,
-            page: {
-              maxItems: 64,
-              maxBytes: 300_000,
-              cursor: partCursors.get(message.id) ?? null,
-            },
-          });
-          if (disposed || epoch !== viewEpoch) return null;
+          const collected: ContentPart[] = [];
+          let partCursor: string | null = partCursors.get(message.id) ?? null;
+          const singlePage = partCursor !== null;
+          let nextParts: string | null = null;
+          for (;;) {
+            const pageResult: EntityPage = await storage.request(id(), "readMessageParts", {
+              messageId: message.id,
+              page: {
+                maxItems: 64,
+                maxBytes: 300_000,
+                cursor: partCursor,
+              },
+            });
+            if (disposed || epoch !== viewEpoch) return null;
+            collected.push(...(pageResult.items as unknown as ContentPart[]));
+            nextParts = pageResult.nextCursor;
+            if (singlePage || !nextParts || nextParts === partCursor) break;
+            partCursor = nextParts;
+          }
           const generation = message.generationId
             ? ((await storage.request(id(), "readEntity", {
                 collection: "generations",
@@ -320,8 +330,8 @@ export function createLibraryController(services: AppServices) {
           return {
             message,
             generation,
-            parts: parts.items as unknown as ContentPart[],
-            nextParts: parts.nextCursor,
+            parts: collected,
+            nextParts,
           };
         }),
       );
@@ -546,7 +556,7 @@ export function createLibraryController(services: AppServices) {
         await loadLibrary();
       });
     },
-    async edit(previous: Message, text: string) {
+    async edit(previous: Message, text: string): Promise<Message | null> {
       if (
         !state.thread ||
         state.thread.thread.id !== previous.threadId ||
@@ -557,7 +567,8 @@ export function createLibraryController(services: AppServices) {
         !text.trim() ||
         text.length > 16384
       )
-        return;
+        return null;
+      let created: Message | null = null;
       await perform(async () => {
         const view = state.thread!,
           now = Date.now(),
@@ -597,9 +608,11 @@ export function createLibraryController(services: AppServices) {
           ],
           { threadId: view.thread.id, revision: view.state.revision },
         );
+        created = message;
         if (state.thread?.thread.id === view.thread.id)
           await loadView(view.thread.id, message.id);
       });
+      return created;
     },
     async systemPrompt(value: string) {
       if (!state.thread) return;

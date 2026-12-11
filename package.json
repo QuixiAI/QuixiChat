@@ -103,7 +103,10 @@
     "test:extension:pairing": "node tests/hosts/extension-pairing/run.mjs",
     "test:app:chat-files:browser": "tsc --noEmit -p packages/app/tsconfig.tests.json && node packages/app/tests/browser/chat-files-run.mjs",
     "test:app:onboarding:browser": "tsc --noEmit -p packages/app/tsconfig.tests.json && node packages/app/tests/browser/onboarding-run.mjs",
-    "test:app:onboarding": "tsc --noEmit -p packages/app/tsconfig.tests.json && node --experimental-transform-types --test packages/app/tests/onboarding/*.test.ts"
+    "test:app:onboarding": "tsc --noEmit -p packages/app/tsconfig.tests.json && node --experimental-transform-types --test packages/app/tests/onboarding/*.test.ts",
+    "test:ux:live": "node tooling/verify-live-ux.mjs",
+    "test:ux:local": "node tooling/verify-live-ux.mjs --local",
+    "test:ux:ollama": "node tooling/verify-live-ux.mjs --ollama"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

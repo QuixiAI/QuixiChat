@@ -219,7 +219,8 @@ export function createProviderSettingsController(options: ProviderSettingsOption
     },
     canConfigure: !!options.configureConnection,
     canAddLocal: !!options.addLocalConnection,
-    async addLocal(settings: import('./registry.ts').ProviderEndpointSettings) {
+    async addLocal(settings: import('./registry.ts').ProviderEndpointSettings): Promise<string | null> {
+      let createdId: string | null = null;
       await work(null, async () => {
         if (!options.addLocalConnection) throw new Error('Additional endpoints are unavailable on this host.');
         if (connections.length >= 32) throw new Error('You can configure up to 32 provider connections.');
@@ -228,7 +229,9 @@ export function createProviderSettingsController(options: ProviderSettingsOption
         connections.push(structuredClone(connection));
         patch({ connections: [...state.connections, { ...connection, connected: false, busy: false, health: null, discovery: null, error: null, capability: unavailable('Connect to load models.'), privacy: null, origin: null, relayIdentity: null, regionalProcessing: null, regionalEligibility: { confirmed: false, images: false } }] });
         await refreshCapabilities();
+        createdId = connection.id;
       });
+      return createdId;
     },
     async removeLocal(connectionId: string) {
       await work(connectionId, async () => {

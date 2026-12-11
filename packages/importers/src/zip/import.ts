@@ -4,7 +4,7 @@ import type {JsonObject} from '@quixi/core/model';
 import {ImportSession,withRunLease} from '../storage.ts';
 import {preserveImportFile} from '../capture.ts';
 import {retainedSource} from '../bytes.ts';
-import {importChatgptSource,importClaudeSource} from '../chatgpt.ts';
+import {importChatgptSource,importClaudeSource,importGeminiSource,importGrokSource} from '../chatgpt.ts';
 import {zipEntries,openZipEntry} from './reader.ts';
 import type {ZipEntryDescriptor} from './reader.ts';
 
@@ -17,9 +17,21 @@ function entrySource(archive:ImportByteSource,entry:ZipEntryDescriptor,maxEntryB
 }
 /** Captures the exact ZIP first, indexes names/offsets in SQL, then imports one JSON/shard at a time. */
 export async function importProviderZip(runtime:ImportRuntime,args:ImportZipArgs):Promise<ImportWorkGroup>{return withRunLease(runtime,args.runId,leased=>importZip(leased,args));}
+function isSupportedZipJsonEntry(provider:string,name:string):boolean{
+ if(provider==='gemini')return /(^|\/)(?:MyActivity|conversations(?:-\d+)?|gemini[-_a-z0-9]*)\.json$/i.test(name);
+ if(provider==='grok')return /(^|\/)(?:prod-grok-backend|conversations(?:-\d+)?|grok[-_a-z0-9]*)\.json$/i.test(name);
+ return /(^|\/)conversations(?:-\d+)?\.json$/i.test(name);
+}
+function sourceImporter(provider:string){
+ if(provider==='openai')return importChatgptSource;
+ if(provider==='anthropic')return importClaudeSource;
+ if(provider==='gemini')return importGeminiSource;
+ if(provider==='grok')return importGrokSource;
+ throw new Error('Unsupported provider archive');
+}
 async function importZip(runtime:ImportRuntime,args:ImportZipArgs):Promise<ImportWorkGroup>{
  const run=await runtime.storage.request(runtime.nextId(),'importRunStatus',{runId:args.runId}),session=new ImportSession(runtime,run);
- if(!['openai','anthropic'].includes(run.provider))throw new Error('Unsupported provider archive');
+ if(!['openai','anthropic','gemini','grok'].includes(run.provider))throw new Error('Unsupported provider archive');
  const raw=await preserveImportFile(runtime,{runId:run.runId,sourceKey:args.sourceKey,mediaType:'application/zip',...(args.source?{source:args.source}:{})});if(!raw.sha256)throw new Error('Archive digest is absent');
  const groupKey=JSON.stringify(['zip-directory',raw.sha256]);let group=await session.request('importWorkGroupStatus',{runId:run.runId,groupKey});if(group?.state==='complete')return group;
  const archive=await retainedSource(session,raw.sha256,args.source?.name??'retained-export.zip');
@@ -36,9 +48,9 @@ async function importZip(runtime:ImportRuntime,args:ImportZipArgs):Promise<Impor
   do{
    const page:StorageOperations['importWorkRead']['result']=await session.request('importWorkRead',{runId:run.runId,groupKey,state:'all',page:{maxItems:32,maxBytes:900_000,cursor}});
    for(const item of page.items){
-    const entry=item.payload as unknown as ZipEntryDescriptor;const selectedSource=!entry.directory&&/(^|\/)conversations(?:-\d+)?\.json$/i.test(entry.name);if(selectedSource)selected++;
+    const entry=item.payload as unknown as ZipEntryDescriptor;const selectedSource=!entry.directory&&isSupportedZipJsonEntry(run.provider,entry.name);if(selectedSource)selected++;
     if(item.state==='resolved')continue;
-    if(selectedSource){const importer=run.provider==='openai'?importChatgptSource:importClaudeSource;await importer({...runtime,assets},{runId:run.runId,sourceKey:JSON.stringify([raw.sha256,entry.ordinal,entry.name]),source:entrySource(archive,entry,args.maxEntryBytes,runtime.cancelled)});}
+    if(selectedSource){const importer=sourceImporter(run.provider);await importer({...runtime,assets},{runId:run.runId,sourceKey:JSON.stringify([raw.sha256,entry.ordinal,entry.name]),source:entrySource(archive,entry,args.maxEntryBytes,runtime.cancelled)});}
     await session.request('importWorkResolve',{operationId:await session.operation(JSON.stringify([groupKey,'resolve',item.key])),runId:run.runId,groupKey,key:item.key,result:{canonicalId:null,data:{selectedSource,retainedInArchive:true}}});
    }
    cursor=page.nextCursor;

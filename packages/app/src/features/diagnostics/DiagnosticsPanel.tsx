@@ -38,47 +38,49 @@ export function DiagnosticsPanel({ controller, semantic, semanticState, disabled
   return <section className="diagnostics" aria-label="Diagnostics">
     <p>Check storage, search and attachment health.</p>
     <div className="storage-health-actions">
-      <button disabled={busy} onClick={() => void controller.run()}>{report ? 'Run diagnostics again' : 'Run diagnostics'}</button>
+      <button className="primary" disabled={busy} onClick={() => void controller.run()}>{report ? 'Run diagnostics again' : 'Run diagnostics'}</button>
+      {report && <button disabled={busy || !report} onClick={() => void controller.save(semanticState.selfTest, { inferenceOmitted: hostless ? 'This host does not provide the local embedding model.' : semanticState.selfTest ? null : 'The inference self-test was not run.' })}>Save diagnostics report</button>}
     </div>
-    {state.running && <p role="status">Running diagnostics…</p>}
-    {state.error && <p role="alert">{state.error}</p>}
+    {state.running && <p className="storage-health-status" role="status">Running diagnostics…</p>}
+    {state.error && <p className="diagnostic-alert" role="alert">{state.error}</p>}
     {report && <>
       <dl className="diagnostic-checks" aria-label="Diagnostic checks" data-testid="diagnostic-checks">
         {report.checks.map(check => <div key={check.id} data-testid={`diagnostic-${check.id}`} data-outcome={check.outcome}>
           <dt>{checkLabels[check.id]}</dt>
-          <dd><span className={`diagnostic-outcome diagnostic-${check.outcome}`}>{outcomeLabels[check.outcome].mark} {outcomeLabels[check.outcome].label}</span><br /><span className="muted">{check.summary}</span></dd>
+          <dd><span className={`diagnostic-outcome diagnostic-${check.outcome}`}>{outcomeLabels[check.outcome].mark} {outcomeLabels[check.outcome].label}</span><span className="muted">{check.summary}</span></dd>
         </div>)}
       </dl>
-      <p className="muted" data-testid="diagnostic-report-meta">SQLite {report.sqliteVersion} · schema {report.schemaVersion} · {report.checks.find(check => check.id === 'persistence')?.measured.usage === null ? 'usage not reported' : `${sizes(Number(report.checks.find(check => check.id === 'persistence')?.measured.usage))} used`} · report produced {new Date(report.producedAt).toLocaleTimeString()}</p>
+      <p className="muted diagnostic-meta" data-testid="diagnostic-report-meta">SQLite {report.sqliteVersion} · schema {report.schemaVersion} · {report.checks.find(check => check.id === 'persistence')?.measured.usage === null ? 'usage not reported' : `${sizes(Number(report.checks.find(check => check.id === 'persistence')?.measured.usage))} used`} · report produced {new Date(report.producedAt).toLocaleTimeString()}</p>
     </>}
-    {report && <div className="storage-health-actions">
-      <button disabled={busy || !report} onClick={() => void controller.save(semanticState.selfTest, { inferenceOmitted: hostless ? 'This host does not provide the local embedding model.' : semanticState.selfTest ? null : 'The inference self-test was not run.' })}>Save diagnostics report</button>
-    </div>}
-    <h3>Repair actions</h3>
-    <p>Rebuilding search leaves your messages and files unchanged.</p>
-    <div className="storage-health-actions" aria-label="Repair actions">
-      <button disabled={busy} onClick={() => void controller.rebuildSearchIndex()}>Rebuild search index</button>
-      <button disabled={busy} onClick={() => void semanticAction('delete')}>Delete semantic index</button>
-      <button disabled={busy || hostless} onClick={() => void semanticAction('rebuild')}>Rebuild semantic index</button>
+    <div className="diagnostics-subsection">
+      <h3>Repair actions</h3>
+      <p>Rebuilding search leaves your messages and files unchanged.</p>
+      <div className="storage-health-actions" aria-label="Repair actions">
+        <button disabled={busy} onClick={() => void controller.rebuildSearchIndex()}>Rebuild search index</button>
+        <button className="danger" disabled={busy} onClick={() => void semanticAction('delete')}>Delete semantic index</button>
+        <button disabled={busy || hostless} onClick={() => void semanticAction('rebuild')}>Rebuild semantic index</button>
+      </div>
+      {hostless && <p className="muted">Rebuilding the semantic index needs the local embedding model, which this host does not provide.</p>}
+      {state.notice && <p className="diagnostic-notice" role="status" data-testid="diagnostic-notice">{state.notice}</p>}
     </div>
-    {hostless && <p className="muted">Rebuilding the semantic index needs the local embedding model, which this host does not provide.</p>}
-    {state.notice && <p role="status" data-testid="diagnostic-notice">{state.notice}</p>}
-    <h3>Inference</h3>
-    <p>Test whether the local search model works on this device.</p>
-    <div className="storage-health-actions">
-      <button disabled={disabled || semanticState.busy || hostless} onClick={() => void semantic.selfTest()}>{semanticState.selfTest ? 'Run inference self-test again' : 'Run inference self-test'}</button>
+    <div className="diagnostics-subsection">
+      <h3>Inference</h3>
+      <p>Test whether the local search model works on this device.</p>
+      <div className="storage-health-actions">
+        <button disabled={disabled || semanticState.busy || hostless} onClick={() => void semantic.selfTest()}>{semanticState.selfTest ? 'Run inference self-test again' : 'Run inference self-test'}</button>
+      </div>
+      {hostless && <p className="muted">This host does not provide the local embedding model, so there is nothing to test.</p>}
+      {semanticState.busy && !semanticState.selfTest && !hostless && <p className="storage-health-status" role="status">{semanticState.runtime === 'loading' ? 'Loading the local model…' : 'Running the self-test…'}</p>}
+      {semanticState.error && <p className="diagnostic-alert" role="alert">{semanticState.error}</p>}
+      {semanticState.selfTest && <>
+        <dl className="diagnostic-checks" aria-label="Inference checks" data-testid="inference-checks">
+          {semanticState.selfTest.checks.map(check => <div key={check.id} data-testid={`inference-${check.id}`} data-outcome={check.outcome}>
+            <dt>{inferenceLabels[check.id]}</dt>
+            <dd><span className={`diagnostic-outcome diagnostic-${check.outcome}`}>{outcomeLabels[check.outcome].mark} {outcomeLabels[check.outcome].label}</span><span className="muted">{check.summary}</span></dd>
+          </div>)}
+        </dl>
+        <p className="muted diagnostic-meta" data-testid="inference-report-meta">Serving route {semanticState.selfTest.route} · {semanticState.selfTest.cases.length} reference cases from golden manifest {semanticState.selfTest.goldenManifestSha256.slice(0, 12)}… · {(semanticState.selfTest.elapsedMs / 1000).toFixed(1)} s</p>
+      </>}
     </div>
-    {hostless && <p className="muted">This host does not provide the local embedding model, so there is nothing to test.</p>}
-    {semanticState.busy && !semanticState.selfTest && !hostless && <p role="status">{semanticState.runtime === 'loading' ? 'Loading the local model…' : 'Running the self-test…'}</p>}
-    {semanticState.error && <p role="alert">{semanticState.error}</p>}
-    {semanticState.selfTest && <>
-      <dl className="diagnostic-checks" aria-label="Inference checks" data-testid="inference-checks">
-        {semanticState.selfTest.checks.map(check => <div key={check.id} data-testid={`inference-${check.id}`} data-outcome={check.outcome}>
-          <dt>{inferenceLabels[check.id]}</dt>
-          <dd><span className={`diagnostic-outcome diagnostic-${check.outcome}`}>{outcomeLabels[check.outcome].mark} {outcomeLabels[check.outcome].label}</span><br /><span className="muted">{check.summary}</span></dd>
-        </div>)}
-      </dl>
-      <p className="muted" data-testid="inference-report-meta">Serving route {semanticState.selfTest.route} · {semanticState.selfTest.cases.length} reference cases from golden manifest {semanticState.selfTest.goldenManifestSha256.slice(0, 12)}… · {(semanticState.selfTest.elapsedMs / 1000).toFixed(1)} s</p>
-    </>}
   </section>;
 }

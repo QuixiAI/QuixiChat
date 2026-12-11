@@ -12,17 +12,17 @@ const interaction: InteractionPreferences = {
 test("lost save reply requires read recovery before another edit and never retries a write", async () => {
   let saved: LocalPreferences = { ...DEFAULT_LOCAL_PREFERENCES }, writes = 0;
   const controller = createPreferenceController({
-    async request(_id: string, operation: string, args: { sendKey: "enter" }) {
+    async request(_id: string, operation: string, args: { sendKey: "enter" | "mod-enter" }) {
       if (operation === "setSendKey") { writes++; saved = { ...saved, revision: 1, sendKey: args.sendKey }; throw new Error("Reply lost"); }
       return { ...saved };
     },
   } as unknown as StorageClient);
   await controller.refresh();
-  await controller.setSendKey("enter");
-  assert.equal(controller.getSnapshot().ready, false);
-  assert.equal(controller.getSnapshot().value.sendKey, "mod-enter");
-  assert.match(controller.getSnapshot().error!, /Reload preferences/);
   await controller.setSendKey("mod-enter");
+  assert.equal(controller.getSnapshot().ready, false);
+  assert.equal(controller.getSnapshot().value.sendKey, "enter");
+  assert.match(controller.getSnapshot().error!, /Reload preferences/);
+  await controller.setSendKey("enter");
   assert.equal(writes, 1);
   await controller.refresh();
   assert.equal(controller.getSnapshot().ready, true);
@@ -86,7 +86,7 @@ test("interaction saves use the current revision, preserve the send key, and sur
   await controller.setInteractionPreferences(interaction);
   assert.deepEqual(controller.getSnapshot().value, { ...DEFAULT_LOCAL_PREFERENCES, ...interaction, revision: 8, sendKey: "enter" });
   await controller.setSendKey("mod-enter");
-  assert.deepEqual(controller.getSnapshot().value, { ...DEFAULT_LOCAL_PREFERENCES, ...interaction, revision: 9 });
+  assert.deepEqual(controller.getSnapshot().value, { ...DEFAULT_LOCAL_PREFERENCES, ...interaction, revision: 9, sendKey: "mod-enter" });
   assert.deepEqual(calls, ["readLocalPreferences", "setInteractionPreferences", "setSendKey"]);
 });
 

@@ -54,11 +54,15 @@ type Stage = Base & {
 type Source = Base & {
   kind: "source";
   reader: ReadableStreamDefaultReader<Uint8Array>;
+  nextRead: Promise<ReadableStreamReadResult<Uint8Array>> | null;
+  eof: boolean;
   remainder: Uint8Array;
   pending: Map<number, number>;
   close: () => void;
   idleMs: number;
 };
+const COALESCE_BYTES = 16_384;
+const COALESCE_MAX_MS = 100;
 type Transfer = Stage | Source;
 
 /** Session-owned, bounded staging and pull/acknowledgement streaming. No persistence. */
@@ -171,6 +175,8 @@ export class WebTransfers {
       ...this.base(requestId),
       kind: "source",
       reader: stream.getReader(),
+      nextRead: null,
+      eof: false,
       remainder: new Uint8Array(),
       pending: new Map(),
       close,
@@ -344,10 +350,12 @@ export class WebTransfers {
       );
     item.busy = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let unattachedBytes = 0;
     try {
-      if (item.remainder.byteLength === 0) {
+      if (item.remainder.byteLength === 0 && !item.eof) {
+        item.nextRead = item.nextRead ?? item.reader.read();
         const next = await Promise.race([
-          item.reader.read(),
+          item.nextRead,
           new Promise<never>((_, reject) => {
             timer = setTimeout(() => {
               reject(
@@ -361,9 +369,10 @@ export class WebTransfers {
             }, item.idleMs);
           }),
         ]);
+        item.nextRead = null;
         if (!this.entries.has(id))
           throw failure("CANCELLED", "Transfer was released.", item.requestId);
-        if (next.done) item.final = true;
+        if (next.done) item.eof = true;
         else {
           if (
             next.value.byteLength === 0 ||
@@ -375,11 +384,63 @@ export class WebTransfers {
               item.requestId,
             );
           this.charge(next.value.byteLength, item.requestId);
-          item.remainder = next.value;
+          unattachedBytes += next.value.byteLength;
+          const parts: Uint8Array[] = [next.value];
+          const coalesceMs = Math.min(COALESCE_MAX_MS, Math.floor(item.idleMs / 3));
+          if (unattachedBytes < COALESCE_BYTES && coalesceMs > 0) {
+            const deadline = Date.now() + coalesceMs;
+            while (unattachedBytes < COALESCE_BYTES && !item.eof) {
+              const remaining = deadline - Date.now();
+              if (remaining <= 0) break;
+              item.nextRead = item.nextRead ?? item.reader.read();
+              let coalesceTimer: ReturnType<typeof setTimeout> | undefined;
+              const more = await Promise.race([
+                item.nextRead,
+                new Promise<null>((resolve) => {
+                  coalesceTimer = setTimeout(() => resolve(null), remaining);
+                }),
+              ]).finally(() => {
+                if (coalesceTimer !== undefined) clearTimeout(coalesceTimer);
+              });
+              if (more === null) break;
+              item.nextRead = null;
+              if (!this.entries.has(id))
+                throw failure("CANCELLED", "Transfer was released.", item.requestId);
+              if (more.done) {
+                item.eof = true;
+                break;
+              }
+              if (
+                more.value.byteLength === 0 ||
+                more.value.byteLength > WEB_HOST_LIMITS.sourceChunkBytes
+              )
+                throw failure(
+                  "IO_ERROR",
+                  "Source returned an unsupported chunk size.",
+                  item.requestId,
+                );
+              this.charge(more.value.byteLength, item.requestId);
+              unattachedBytes += more.value.byteLength;
+              parts.push(more.value);
+            }
+          }
+          if (parts.length === 1) {
+            item.remainder = parts[0]!;
+          } else {
+            const combined = new Uint8Array(unattachedBytes);
+            let offset = 0;
+            for (const part of parts) {
+              combined.set(part, offset);
+              offset += part.byteLength;
+            }
+            item.remainder = combined;
+          }
+          unattachedBytes = 0;
         }
       }
       const bytes = item.remainder.slice(0, WEB_HOST_LIMITS.chunkBytes);
       item.remainder = item.remainder.slice(bytes.byteLength);
+      if (item.eof && item.remainder.byteLength === 0) item.final = true;
       const chunk = {
         transferId: id,
         sequence: item.sequence++,
@@ -392,6 +453,10 @@ export class WebTransfers {
       item.pending.set(chunk.sequence, bytes.byteLength);
       return chunk;
     } catch (error) {
+      if (unattachedBytes > 0) {
+        this.buffered -= unattachedBytes;
+        unattachedBytes = 0;
+      }
       const released = !this.entries.has(id);
       await this.release(id);
       if (
@@ -443,6 +508,8 @@ export class WebTransfers {
       this.buffered -=
         item.remainder.byteLength +
         [...item.pending.values()].reduce((a, b) => a + b, 0);
+      item.nextRead?.catch(() => {});
+      item.nextRead = null;
       item.remainder = new Uint8Array();
       item.pending.clear();
       item.close();

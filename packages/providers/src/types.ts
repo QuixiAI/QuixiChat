@@ -125,6 +125,7 @@ export type ProviderEvent =
       headers: Record<string, string>;
     }
   | { type: "text"; key: string; text: string }
+  | { type: "reasoning"; key: string; text: string }
   | { type: "part"; key: string; part: OutputPart }
   | { type: "artifact"; key: string; providerKind: string; locator: string }
   /** A fully closed provider block, never a display summary or partial delta. */

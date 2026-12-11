@@ -54,12 +54,12 @@ export async function exerciseChatUX({ engine, profile, name, origin }) {
     await expect(page.getByRole('textbox', { name: 'Search your history' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Older messages', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Count prompt tokens', exact: true })).not.toBeVisible();
-    await page.getByText('Chat details', { exact: true }).click();
+    await page.getByRole('button', { name: 'Chat details', exact: true }).click();
     await page.getByText('Conversation settings', { exact: true }).click();
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill('UX garden');
     await page.getByRole('button', { name: 'Rename', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'UX garden', exact: true })).toBeVisible();
-    await page.getByText('Chat details', { exact: true }).click();
+    await page.getByRole('button', { name: 'Close chat details', exact: true }).click();
     await page.getByRole('combobox', { name: 'Model', exact: true }).selectOption(JSON.stringify(['openai', modelA]));
     await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Remember our blue garden.');
     await page.getByRole('button', { name: 'Send message', exact: true }).click();

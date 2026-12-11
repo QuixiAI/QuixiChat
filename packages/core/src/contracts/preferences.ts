@@ -19,7 +19,7 @@ export interface LocalPreferences extends InteractionPreferences {
   theme: ThemeName;
 }
 export const DEFAULT_LOCAL_PREFERENCES: Readonly<LocalPreferences> = Object.freeze({
-  version: 4, revision: 0, sendKey: "mod-enter",
+  version: 4, revision: 0, sendKey: "enter",
   showTimestamps: false, showModelBadges: true, composerLayout: "comfortable", modelSwitcherStyle: "select",
   onboardingCompletedAt: null,
   theme: "warm-reading",

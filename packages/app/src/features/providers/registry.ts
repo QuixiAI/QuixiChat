@@ -1,19 +1,25 @@
 import { initialProviderCatalogs, unknownCapabilities, type ReviewedCatalog } from '@quixi/providers';
 import type { ProviderConnection } from './types.ts';
 
+/** Quick presets for local and custom OpenAI-compatible servers. */
+export const localServerPresets = [
+  { id: 'ollama', label: 'Ollama (localhost:11434)', baseUrl: 'http://localhost:11434/v1' },
+  { id: 'lmstudio', label: 'LM Studio (localhost:1234)', baseUrl: 'http://localhost:1234/v1' },
+  { id: 'llamacpp', label: 'llama.cpp (localhost:8080)', baseUrl: 'http://localhost:8080/v1' },
+  { id: 'vllm', label: 'vLLM (localhost:8000)', baseUrl: 'http://localhost:8000/v1' },
+] as const;
+
 /** Product choices, independent of transport availability. OAuth registrations are supplied by the host. */
 export const providerDefinitions = [
-  { id: 'local', label: 'OpenAI compatible', baseUrl: 'http://localhost:11434/v1', oauth: false },
-  { id: 'ollama', label: 'Ollama', baseUrl: 'http://localhost:11434/v1', oauth: false },
-  { id: 'lmstudio', label: 'LM Studio', baseUrl: 'http://localhost:1234/v1', oauth: false },
-  { id: 'llamacpp', label: 'llama.cpp', baseUrl: 'http://localhost:8080/v1', oauth: false },
-  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', oauth: false },
   { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', oauth: true },
   { id: 'anthropic', label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', oauth: true },
+  { id: 'grok', label: 'Grok', baseUrl: 'https://api.x.ai/v1', oauth: false },
+  { id: 'gemini', label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', oauth: false },
+  { id: 'local', label: 'Local / Custom', baseUrl: 'http://localhost:11434/v1', oauth: false },
+  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', oauth: false },
   { id: 'deepseek', label: 'Deepseek', baseUrl: 'https://api.deepseek.com/v1', oauth: true },
   { id: 'zai', label: 'Z.ai', baseUrl: 'https://api.z.ai/api/paas/v4', oauth: true },
   { id: 'kimi', label: 'Kimi', baseUrl: 'https://api.moonshot.ai/v1', oauth: true },
-  { id: 'gemini', label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', oauth: false },
   { id: 'mistral', label: 'Mistral', baseUrl: 'https://api.mistral.ai/v1', oauth: false },
   { id: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', oauth: false },
   { id: 'qwen', label: 'Qwen', baseUrl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', oauth: false },
@@ -37,7 +43,6 @@ export function providerRegistry(existing: readonly ProviderConnection[] = []): 
       relayAuthorizationRequired: saved?.relayAuthorizationRequired ?? false,
       providerType: definition.id,
       discoverModels: true,
-      ...(definition.id === 'ollama' ? { modelListing: { path: '/api/tags', format: 'ollama' as const } } : {}),
       setup: { baseUrl: definition.baseUrl, ...(definition.id==='gemini'?{wire:'gemini' as const}:definition.id==='openai'?{wire:'responses' as const}:{}), ...saved?.setup },
       authMethods: definition.oauth ? ['api-key', 'oauth'] as const : ['api-key'] as const,
     };

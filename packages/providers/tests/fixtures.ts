@@ -35,6 +35,7 @@ export function fixture(protocol: Protocol, mode = "complete"): string {
         chat({
           tool_calls: [{ index: 0, function: { arguments: '"fixture"}' } }],
           reasoning_content: "synthetic private reasoning",
+          custom_provider_field: "opaque",
           annotations: [
             {
               type: "url_citation",

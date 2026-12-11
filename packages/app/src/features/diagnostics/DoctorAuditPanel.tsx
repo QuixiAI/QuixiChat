@@ -34,16 +34,16 @@ export function DoctorAuditPanel({ controller, disabled = false }: { controller:
   return <section className="storage-health doctor-audit" aria-label="Doctor audit">
     <p>Check for broken conversations, branches and import records.</p>
     <div className="storage-health-actions">
-      <button ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Start a new audit' : 'Start Doctor audit'}</button>
+      <button className="primary" ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Start a new audit' : 'Start Doctor audit'}</button>
       {running && <button ref={stop} disabled={state.loading} onClick={() => void controller.stop()}>Stop audit</button>}
     </div>
-    {disabled && <p role="status">The selected archive changed. Open the selected archive before starting an audit.</p>}
-    {state.error && <p role="alert">{state.error}</p>}
-    {status?.state === 'stale' && !state.error && <p role="status">Saved history changed. These findings are out of date. Start a new audit.</p>}
-    {status?.state === 'failed' && !state.error && <p role="alert">The audit could not finish. Start a new audit; if it fails again, reopen the app.</p>}
-    {status?.state === 'cancelled' && <p role="status">Audit stopped. Nothing was changed. Start a new audit when you are ready.</p>}
+    {disabled && <p className="storage-health-status" role="status">The selected archive changed. Open the selected archive before starting an audit.</p>}
+    {state.error && <p className="storage-health-alert" role="alert">{state.error}</p>}
+    {status?.state === 'stale' && !state.error && <p className="storage-health-status" role="status">Saved history changed. These findings are out of date. Start a new audit.</p>}
+    {status?.state === 'failed' && !state.error && <p className="storage-health-alert" role="alert">The audit could not finish. Start a new audit; if it fails again, reopen the app.</p>}
+    {status?.state === 'cancelled' && <p className="storage-health-status" role="status">Audit stopped. Nothing was changed. Start a new audit when you are ready.</p>}
     {(running || complete) && status && <>
-      <p role="status" aria-live="polite" data-testid="doctor-audit-status">{complete ? 'Audit complete.' : `${phases[status.phase]}…`} {state.loading && 'Loading findings…'}</p>
+      <p className={complete ? 'storage-health-notice' : 'storage-health-status'} role="status" aria-live="polite" data-testid="doctor-audit-status">{complete ? 'Audit complete.' : `${phases[status.phase]}…`} {state.loading && 'Loading findings…'}</p>
       <dl className="storage-health-progress" aria-label="Audit progress">
         <div><dt>Saved records checked</dt><dd data-testid="doctor-audit-records">{status.scannedRecords.toLocaleString()}</dd></div>
         <div><dt>Recorded operations checked</dt><dd data-testid="doctor-audit-operations">{status.scannedOperations.toLocaleString()}</dd></div>
@@ -51,10 +51,10 @@ export function DoctorAuditPanel({ controller, disabled = false }: { controller:
       {complete && <>
         <h3>Finding counts</h3>
         <dl className="storage-health-counts" data-testid="doctor-audit-counts">{DOCTOR_AUDIT_KINDS.filter(kind => status.counts[kind] > 0).map(kind => <div key={kind} data-kind={kind}><dt>{descriptions[kind].title}</dt><dd>{status.counts[kind].toLocaleString()}</dd></div>)}</dl>
-        {DOCTOR_AUDIT_KINDS.every(kind => status.counts[kind] === 0) && <p data-testid="doctor-audit-clean">No findings. Branches, provenance and sync coverage agree with the saved records.</p>}
+        {DOCTOR_AUDIT_KINDS.every(kind => status.counts[kind] === 0) && <p className="storage-health-notice" data-testid="doctor-audit-clean">No findings. Branches, provenance and sync coverage agree with the saved records.</p>}
         {DOCTOR_AUDIT_KINDS.some(kind => status.counts[kind] > 0) && <>
-          <h3 ref={results} tabIndex={-1}>Audit findings</h3>
-          <p>Showing one page at a time, up to 32 findings. No repair is offered here: canonical history is never rewritten by Quixi. Export a backup and compare with an earlier one.</p>
+          <h3 ref={results} tabIndex={-1} className="focus-anchor">Audit findings</h3>
+          <p className="muted">Showing one page at a time, up to 32 findings. No repair is offered here: canonical history is never rewritten by Quixi. Export a backup and compare with an earlier one.</p>
           <ol className="storage-health-findings" aria-label="Audit findings" start={state.findings[0]?.sequence ?? 1} aria-busy={state.loading}>
             {state.findings.map(finding => <li key={finding.sequence}>
               <h4>{descriptions[finding.kind].title}</h4><p>{descriptions[finding.kind].guidance}</p>

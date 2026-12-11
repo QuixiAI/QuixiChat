@@ -57,23 +57,28 @@ try {
   try {
    await page.goto(origin);
    await expect(page.getByRole('heading', { name: 'Provider connections', exact: true })).toBeVisible();
-   const labels = ['OpenAI compatible', 'Ollama', 'LM Studio', 'llama.cpp', 'OpenRouter', 'OpenAI', 'Anthropic', 'Deepseek', 'Z.ai', 'Kimi', 'Gemini', 'Mistral', 'Groq', 'Qwen'];
+   const labels = ['OpenAI', 'Anthropic', 'Grok', 'Gemini', 'Local / Custom', 'OpenRouter', 'Deepseek', 'Z.ai', 'Kimi', 'Mistral', 'Groq', 'Qwen'];
    await expect(page.locator('.provider-entry-name')).toHaveText(labels);
    await expect(page.getByLabel('Model ID', { exact: true })).toHaveCount(0);
-   await expect(page.locator('.provider-logo')).toHaveCount(14);
+   await expect(page.locator('.provider-logo')).toHaveCount(12);
    expect(await page.locator('.provider-logo').evaluateAll(nodes => nodes.every(node => getComputedStyle(node).maskImage !== 'none' || (node.firstElementChild && getComputedStyle(node.firstElementChild).backgroundImage !== 'none')))).toBe(true);
    await page.screenshot({ path: `test-results/provider-registry/${name}-list.png`, fullPage: true });
    await page.setViewportSize({ width: 390, height: 844 });
    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
    await page.screenshot({ path: `test-results/provider-registry/${name}-mobile.png`, fullPage: true });
    await page.setViewportSize({ width: 1280, height: 960 });
+   const localBefore = await expand('Local / Custom');
+   await localBefore.getByLabel('Server preset', { exact: true }).selectOption('vllm');
+   await expect(localBefore.getByLabel('Base URL', { exact: true })).toHaveValue('http://localhost:8000/v1');
+   await localBefore.getByLabel('Server preset', { exact: true }).selectOption('ollama');
+   await expect(localBefore.getByLabel('Base URL', { exact: true })).toHaveValue('http://localhost:11434/v1');
    for (const label of labels) {
     const card = await expand(label);
-    if (!['OpenAI compatible', 'Ollama', 'LM Studio', 'llama.cpp'].includes(label)) await card.getByLabel('API key', { exact: true }).fill('synthetic-key');
+    if (label !== 'Local / Custom') await card.getByLabel('API key', { exact: true }).fill('synthetic-key');
     await card.getByRole('button', { name: 'Connect', exact: true }).click();
     await expect(card.getByText(`${label === 'OpenRouter' ? 502 : 2} models available. Choose a model in chat.`, { exact: true })).toBeVisible();
    }
-   const local = await expand('OpenAI compatible');
+   const local = await expand('Local / Custom');
    localMode = 'failure'; await local.getByRole('button', { name: 'Refresh models', exact: true }).click();
    await expect(local.getByRole('alert')).toBeVisible();
    localMode = 'empty'; await local.getByRole('button', { name: 'Refresh models', exact: true }).click();
@@ -91,22 +96,21 @@ try {
    await page.getByRole('button', { name: 'New conversation', exact: true }).click();
    const picker = page.getByRole('combobox', { name: 'Model', exact: true });
    const labChoice = await picker.getByRole('option', { name: 'Lab server · Shared model', exact: true }).getAttribute('value');
-   const ids = ['local','ollama','lmstudio','llamacpp','openrouter','openai','anthropic','deepseek','zai','kimi','gemini','mistral','groq','qwen',JSON.parse(labChoice)[0]];
+   const ids = ['local','openrouter','openai','anthropic','gemini','grok','deepseek','zai','kimi','mistral','groq','qwen',JSON.parse(labChoice)[0]];
    for (const id of ids) {
     await picker.selectOption(JSON.stringify([id, 'shared-model']));
     await page.getByRole('textbox', { name: 'Message', exact: true }).fill(`Hello ${id}`);
-    if (id !== 'local') await page.getByRole('checkbox', { name: /I reviewed this switch/ }).check();
     const replyNumber = requests.length + 1;
     await page.getByRole('button', { name: 'Send message', exact: true }).click();
     await expect(page.getByText(`Reply ${replyNumber}`, { exact: true })).toBeVisible({ timeout: 30000 });
    }
-   expect(requests.map(value => new URL(value.url).pathname)).toEqual(['/v1/chat/completions','/v1/chat/completions','/v1/chat/completions','/v1/chat/completions','/api/v1/chat/completions','/v1/responses','/v1/messages','/v1/chat/completions','/api/paas/v4/chat/completions','/v1/chat/completions','/v1beta/models/shared-model:streamGenerateContent','/v1/chat/completions','/openai/v1/chat/completions','/compatible-mode/v1/chat/completions','/v1/chat/completions']);
+   expect(requests.map(value => new URL(value.url).pathname)).toEqual(['/v1/chat/completions','/api/v1/chat/completions','/v1/responses','/v1/messages','/v1beta/models/shared-model:streamGenerateContent','/v1/chat/completions','/v1/chat/completions','/api/paas/v4/chat/completions','/v1/chat/completions','/v1/chat/completions','/openai/v1/chat/completions','/compatible-mode/v1/chat/completions','/v1/chat/completions']);
    expect(requests[0].auth).toBe(null); expect(requests.at(-1).auth).toBe(null);
-   expect(listings.some(value => value.endsWith('/api/tags'))).toBe(true);
+   expect(requests.some(value => new URL(value.url).hostname === 'api.x.ai')).toBe(true);
    expect(listings.some(value => value.includes('after_id=shared-model'))).toBe(true);
    expect(new URL(requests.at(-1).url).hostname).toBe('compatible.example');
    await page.getByRole('button',{name:'Providers',exact:true}).click();
-   await page.getByText('Remember API keys',{exact:true}).click();
+   await page.locator('.provider-vault > summary').click();
    await page.getByLabel('Passphrase',{exact:true}).fill('disposable test passphrase');
    await page.getByRole('button',{name:'Save encrypted keys',exact:true}).click();
    await expect(page.getByRole('button',{name:'Lock connections',exact:true})).toBeVisible();
@@ -121,6 +125,7 @@ try {
    await page.getByRole('button',{name:'Unlock connections',exact:true}).click();
    await expect(page.getByRole('button',{name:'Lock connections',exact:true})).toBeEnabled();
    const reopened = await expand('Lab server');
+   await reopened.getByText('Edit connection', { exact: true }).click();
    await expect(reopened.getByLabel('Base URL', { exact: true })).toHaveValue('https://compatible.example/v1');
    await expect(reopened.getByRole('button', { name: 'Replace credential', exact: true })).toBeVisible();
    await expect(reopened.getByText('2 models available. Choose a model in chat.', { exact: true })).toBeVisible();

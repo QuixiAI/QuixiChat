@@ -22,16 +22,16 @@ export function BlobHashAuditPanel({ controller, disabled = false }: { controlle
   return <section className="storage-health blob-hash-audit" aria-label="File content verification">
     <p>Check stored files for corruption by comparing them with their saved checksums.</p>
     <div className="storage-health-actions">
-      <button ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Verify again' : 'Verify file contents'}</button>
+      <button className="primary" ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Verify again' : 'Verify file contents'}</button>
       {running && <button ref={stop} disabled={state.loading} onClick={() => void controller.stop()}>Stop verification</button>}
     </div>
-    {disabled && <p role="status">The selected archive changed. Open the selected archive before verifying.</p>}
-    {state.error && <p role="alert">{state.error}</p>}
-    {status?.state === 'stale' && !state.error && <p role="status">Stored files changed. These findings are out of date. Verify again.</p>}
-    {status?.state === 'failed' && !state.error && <p role="alert">The verification could not finish. Verify again; if it fails again, reopen the app.</p>}
-    {status?.state === 'cancelled' && <p role="status">Verification stopped. Nothing was changed. Verify again when you are ready.</p>}
+    {disabled && <p className="storage-health-status" role="status">The selected archive changed. Open the selected archive before verifying.</p>}
+    {state.error && <p className="storage-health-alert" role="alert">{state.error}</p>}
+    {status?.state === 'stale' && !state.error && <p className="storage-health-status" role="status">Stored files changed. These findings are out of date. Verify again.</p>}
+    {status?.state === 'failed' && !state.error && <p className="storage-health-alert" role="alert">The verification could not finish. Verify again; if it fails again, reopen the app.</p>}
+    {status?.state === 'cancelled' && <p className="storage-health-status" role="status">Verification stopped. Nothing was changed. Verify again when you are ready.</p>}
     {(running || complete) && status && <>
-      <p role="status" aria-live="polite" data-testid="hash-audit-status">{complete ? 'Verification complete.' : 'Verifying file contents…'} {state.loading && 'Loading findings…'}</p>
+      <p className={complete ? 'storage-health-notice' : 'storage-health-status'} role="status" aria-live="polite" data-testid="hash-audit-status">{complete ? 'Verification complete.' : 'Verifying file contents…'} {state.loading && 'Loading findings…'}</p>
       <dl className="storage-health-progress" aria-label="Verification progress">
         <div><dt>Files checked</dt><dd data-testid="hash-audit-files">{status.scannedFiles.toLocaleString()} of {status.totalFiles.toLocaleString()}</dd></div>
         <div><dt>Bytes verified</dt><dd data-testid="hash-audit-bytes">{sizes(status.verifiedBytes)} of {sizes(status.totalBytes)}</dd></div>
@@ -39,10 +39,10 @@ export function BlobHashAuditPanel({ controller, disabled = false }: { controlle
       {complete && <>
         <h3>Finding counts</h3>
         <dl className="storage-health-counts" data-testid="hash-audit-counts">{BLOB_HASH_AUDIT_KINDS.filter(kind => status.counts[kind] > 0).map(kind => <div key={kind} data-kind={kind}><dt>{descriptions[kind].title}</dt><dd>{status.counts[kind].toLocaleString()}</dd></div>)}</dl>
-        {BLOB_HASH_AUDIT_KINDS.every(kind => status.counts[kind] === 0) && <p data-testid="hash-audit-clean">Every catalogued file matches its digest.</p>}
+        {BLOB_HASH_AUDIT_KINDS.every(kind => status.counts[kind] === 0) && <p className="storage-health-notice" data-testid="hash-audit-clean">Every catalogued file matches its digest.</p>}
         {BLOB_HASH_AUDIT_KINDS.some(kind => status.counts[kind] > 0) && <>
-          <h3 ref={results} tabIndex={-1}>Verification findings</h3>
-          <p>Showing one page at a time, up to 32 findings. No file is changed or removed here.</p>
+          <h3 ref={results} tabIndex={-1} className="focus-anchor">Verification findings</h3>
+          <p className="muted">Showing one page at a time, up to 32 findings. No file is changed or removed here.</p>
           <ol className="storage-health-findings" aria-label="Verification findings" start={state.findings[0]?.sequence ?? 1} aria-busy={state.loading}>
             {state.findings.map(finding => <li key={finding.sequence}>
               <h4>{descriptions[finding.kind].title}</h4><p>{descriptions[finding.kind].guidance}</p>

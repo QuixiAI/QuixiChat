@@ -4,6 +4,7 @@ import type { RoutingAlias, RoutingTarget } from "@quixi/core/contracts";
 import type { AppServices } from "../../runtime/library.ts";
 import type { AliasController, AliasSnapshot } from "./aliases-controller.ts";
 import { useFocusRecovery } from "../accessibility/useFocusRecovery.ts";
+import "./preferences.css";
 
 type Providers = NonNullable<AppServices["providers"]>;
 const key = (target: RoutingTarget) => JSON.stringify([target.provider, target.model]);
@@ -23,7 +24,7 @@ function TargetSelect({ label, value, providers, onChange, disabled }: { label: 
   </select></div>;
 }
 export function AliasDetails({ alias, providers }: { alias: RoutingAlias; providers: Providers }) {
-  return <div>
+  return <div className="alias-details">
     <p>Primary: {targetName(alias.primary, providers)}</p>
     <ol aria-label="Alias fallback order">{alias.candidates.map(target => <li key={key(target)}>{targetName(target, providers)}</li>)}</ol>
     {!alias.candidates.length && <p>No fallback candidates.</p>}
@@ -60,20 +61,29 @@ export function RoutingAliasesPanel({ controller, snapshot, providers }: { contr
   };
   const patch = (value: Partial<RoutingAlias>) => setEditor(current => current ? { ...current, alias: { ...current.alias, ...value } } : null);
   const disabled = !snapshot.ready || snapshot.busy;
-  return <section aria-label="Routing aliases" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
+  return <section className="quixi-aliases" aria-label="Routing aliases" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
     <h2 ref={focus.anchorRef} tabIndex={-1} className="visually-hidden focus-anchor">Routing aliases</h2>
-    <p>Save a model and its fallback choices for reuse. Editing a preset does not change chats that already use it.</p>
-    {snapshot.error && <p role="alert">{snapshot.error}</p>}
-    {snapshot.error && <button type="button" disabled={snapshot.busy} onClick={() => void controller.refresh()}>Reload aliases</button>}
-    <button type="button" disabled={disabled || snapshot.value.aliases.length >= ROUTING_ALIAS_LIMITS.aliases} onClick={() => begin({ id: crypto.randomUUID(), name: "", primary: { provider: "", model: "" }, candidates: [], requirements: {}, allowPrivacyChange: false })}>New routing alias</button>
-    {!snapshot.ready && !snapshot.error && <p role="status">Loading routing aliases…</p>}
-    {snapshot.value.aliases.map(alias => <article key={alias.id} aria-label={`Alias ${alias.name}`}>
-      <h3>{alias.name}</h3><AliasDetails alias={alias} providers={providers} />
-      <button type="button" disabled={disabled} onClick={() => begin(alias)}>Edit {alias.name}</button>
-      <button type="button" disabled={disabled} onClick={() => setDeleting(alias.id)}>Delete {alias.name}</button>
-      {deleting === alias.id && <div><p>Delete this saved alias? Applied conversation profiles will stay as they are.</p>
-        <button type="button" disabled={disabled} onClick={() => void controller.remove(alias.id, snapshot.value.revision).then(ok => { if (ok) { setDeleting(null); if (editor?.alias.id === alias.id) setEditor(null); } })}>Confirm delete {alias.name}</button>
-        <button type="button" onClick={() => setDeleting(null)}>Keep alias</button>
+    <div className="aliases-intro">
+      <p>Save a model and its fallback choices for reuse. Editing a preset does not change chats that already use it.</p>
+      <button type="button" className="settings-btn-primary" disabled={disabled || snapshot.value.aliases.length >= ROUTING_ALIAS_LIMITS.aliases} onClick={() => begin({ id: crypto.randomUUID(), name: "", primary: { provider: "", model: "" }, candidates: [], requirements: {}, allowPrivacyChange: false })}>New routing alias</button>
+    </div>
+    {snapshot.error && <p role="alert" className="settings-alert">{snapshot.error}</p>}
+    {snapshot.error && <div className="actions"><button type="button" className="settings-btn-secondary" disabled={snapshot.busy} onClick={() => void controller.refresh()}>Reload aliases</button></div>}
+    {!snapshot.ready && !snapshot.error && <p role="status" className="muted">Loading routing aliases…</p>}
+    {snapshot.value.aliases.map(alias => <article key={alias.id} className="alias-card" aria-label={`Alias ${alias.name}`}>
+      <div className="alias-card-head">
+        <h3>{alias.name}</h3>
+        <div className="alias-card-actions">
+          <button type="button" className="settings-btn-secondary" disabled={disabled} onClick={() => begin(alias)}>Edit {alias.name}</button>
+          <button type="button" className="settings-btn-danger" disabled={disabled} onClick={() => setDeleting(alias.id)}>Delete {alias.name}</button>
+        </div>
+      </div>
+      <AliasDetails alias={alias} providers={providers} />
+      {deleting === alias.id && <div className="alias-delete-confirm"><p>Delete this saved alias? Applied conversation profiles will stay as they are.</p>
+        <div className="actions">
+          <button type="button" className="settings-btn-danger" disabled={disabled} onClick={() => void controller.remove(alias.id, snapshot.value.revision).then(ok => { if (ok) { setDeleting(null); if (editor?.alias.id === alias.id) setEditor(null); } })}>Confirm delete {alias.name}</button>
+          <button type="button" className="settings-btn-secondary" onClick={() => setDeleting(null)}>Keep alias</button>
+        </div>
       </div>}
     </article>)}
     {editor && <form className="routing-alias-editor" aria-label="Routing alias editor" onSubmit={event => {
@@ -88,22 +98,22 @@ export function RoutingAliasesPanel({ controller, snapshot, providers }: { contr
       void controller.put(alias, editor.revision).then(ok => { if (ok) setEditor(null); });
     }}>
       <h3>{snapshot.value.aliases.some(alias => alias.id === editor.alias.id) ? "Edit routing alias" : "New routing alias"}</h3>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="settings-alert">{error}</p>}
       <fieldset disabled={disabled}><legend>Alias profile</legend>
-        <label>Alias name<input ref={nameRef} aria-label="Alias name" maxLength={64} value={editor.alias.name} onChange={event => patch({ name: event.target.value })} /></label>
+        <label>Alias name<input ref={nameRef} type="text" aria-label="Alias name" maxLength={64} value={editor.alias.name} onChange={event => patch({ name: event.target.value })} /></label>
         <TargetSelect label="Alias primary" value={editor.alias.primary} providers={providers} disabled={disabled} onChange={primary => patch({ primary })} />
         <TargetSelect label="Alias fallback candidate" value={candidate} providers={providers} disabled={disabled} onChange={setCandidate} />
-        <button type="button" disabled={!candidate.provider || editor.alias.candidates.length >= ROUTING_ALIAS_LIMITS.candidates} onClick={() => {
+        <div className="actions"><button type="button" className="settings-btn-secondary" disabled={!candidate.provider || editor.alias.candidates.length >= ROUTING_ALIAS_LIMITS.candidates} onClick={() => {
           if ([editor.alias.primary, ...editor.alias.candidates].some(value => key(value) === key(candidate))) { setError("That target is already in this alias."); return; }
           patch({ candidates: [...editor.alias.candidates, { ...candidate }] }); setError(null);
-        }}>Add alias fallback</button>
-        <ol aria-label="Edit alias fallback order">{editor.alias.candidates.map((target, index) => <li key={key(target)}>
-          {targetName(target, providers)}
-          <button type="button" disabled={index === 0} onClick={() => { const next = [...editor.alias.candidates]; [next[index - 1], next[index]] = [next[index]!, next[index - 1]!]; patch({ candidates: next }); }}>Move fallback {index + 1} up</button>
-          <button type="button" onClick={() => patch({ candidates: editor.alias.candidates.filter((_, item) => item !== index) })}>Remove fallback {index + 1}</button>
+        }}>Add alias fallback</button></div>
+        <ol className="alias-fallback-list" aria-label="Edit alias fallback order">{editor.alias.candidates.map((target, index) => <li key={key(target)}>
+          <span>{targetName(target, providers)}</span>
+          <button type="button" className="settings-btn-secondary" disabled={index === 0} onClick={() => { const next = [...editor.alias.candidates]; [next[index - 1], next[index]] = [next[index]!, next[index - 1]!]; patch({ candidates: next }); }}>Move fallback {index + 1} up</button>
+          <button type="button" className="settings-btn-danger" onClick={() => patch({ candidates: editor.alias.candidates.filter((_, item) => item !== index) })}>Remove fallback {index + 1}</button>
         </li>)}</ol>
-        <label><input type="checkbox" checked={editor.alias.requirements.tools ?? false} onChange={event => patch({ requirements: { ...editor.alias.requirements, tools: event.target.checked } })} />Require alias tool support</label>
-        <label><input type="checkbox" checked={editor.alias.requirements.images ?? false} onChange={event => patch({ requirements: { ...editor.alias.requirements, images: event.target.checked } })} />Require alias image input</label>
+        <label className="alias-checkbox-row"><input type="checkbox" checked={editor.alias.requirements.tools ?? false} onChange={event => patch({ requirements: { ...editor.alias.requirements, tools: event.target.checked } })} />Require alias tool support</label>
+        <label className="alias-checkbox-row"><input type="checkbox" checked={editor.alias.requirements.images ?? false} onChange={event => patch({ requirements: { ...editor.alias.requirements, images: event.target.checked } })} />Require alias image input</label>
         <div className="routing-alias-field"><label htmlFor={regionId}>Alias required processing region</label><select id={regionId} value={editor.alias.requirements.processingRegion ?? ""} onChange={event => {
           const requirements = { ...editor.alias.requirements }; delete requirements.processingRegion;
           if (event.target.value === "us" || event.target.value === "eu") requirements.processingRegion = event.target.value;
@@ -111,13 +121,15 @@ export function RoutingAliasesPanel({ controller, snapshot, providers }: { contr
         }}><option value="">No region requirement</option><option value="us">US</option><option value="eu">EU</option></select></div>
         <p>A required region applies to remote content processing, including fallback attempts and token counts. A matching verified native connection can qualify; an unverified browser relay cannot.</p>
         <label>Alias minimum context<input aria-label="Alias minimum context" type="number" min={1} step={1} value={context} onChange={event => setContext(event.target.value)} /></label>
-        <label>Alias maximum estimated input cost (USD)<input aria-label="Alias maximum estimated input cost (USD)" maxLength={19} value={cost} onChange={event => setCost(event.target.value)} /></label>
-        <label>Alias maximum estimated request cost per attempt (USD)<input aria-label="Alias maximum estimated request cost per attempt (USD)" maxLength={19} value={requestCost} onChange={event => setRequestCost(event.target.value)} /></label>
+        <label>Alias maximum estimated input cost (USD)<input type="text" aria-label="Alias maximum estimated input cost (USD)" maxLength={19} value={cost} onChange={event => setCost(event.target.value)} /></label>
+        <label>Alias maximum estimated request cost per attempt (USD)<input type="text" aria-label="Alias maximum estimated request cost per attempt (USD)" maxLength={19} value={requestCost} onChange={event => setRequestCost(event.target.value)} /></label>
         <p>The request estimate includes counted input and the selected output limit. Every fallback is checked separately; this does not limit total charges across retries.</p>
-        <label><input type="checkbox" checked={editor.alias.allowPrivacyChange} onChange={event => patch({ allowPrivacyChange: event.target.checked })} />Allow alias fallback to change the privacy class</label>
-        <button>Save routing alias</button>
+        <label className="alias-checkbox-row"><input type="checkbox" checked={editor.alias.allowPrivacyChange} onChange={event => patch({ allowPrivacyChange: event.target.checked })} />Allow alias fallback to change the privacy class</label>
+        <div className="alias-editor-footer">
+          <button className="settings-btn-primary">Save routing alias</button>
+          <button type="button" className="settings-btn-secondary" onClick={() => setEditor(null)}>Cancel alias edit</button>
+        </div>
       </fieldset>
-      <button type="button" onClick={() => setEditor(null)}>Cancel alias edit</button>
     </form>}
   </section>;
 }
@@ -138,12 +150,14 @@ export function ApplyRoutingAlias({ snapshot, providers, disabled, apply }: { sn
       {snapshot.value.aliases.map(alias => <option key={alias.id} value={alias.id}>{alias.name}</option>)}
     </select></div>
     {snapshot.error && <p role="status">Routing aliases are unavailable. Reload them in Preferences; your saved conversation route is unchanged.</p>}
-    {selected && <div>
+    {selected && <div className="alias-apply-preview">
       <h3>Apply {selected.alias.name}</h3><AliasDetails alias={selected.alias} providers={providers} />
       <p>This saves the profile shown here to this conversation. Later alias edits will not change it. Applying does not send a message; any provider switch still needs its compatibility review.</p>
-      <label><input type="checkbox" checked={reviewed} disabled={disabled} onChange={event => setReviewed(event.target.checked)} />I reviewed this alias profile</label>
-      <button type="button" disabled={disabled || !reviewed} onClick={() => { apply(selected.alias, selected.revision); setReviewed(false); setSelected(null); }}>Apply alias to conversation</button>
-      <button type="button" onClick={() => { setSelected(null); setReviewed(false); }}>Cancel alias application</button>
+      <label className="alias-checkbox-row"><input type="checkbox" checked={reviewed} disabled={disabled} onChange={event => setReviewed(event.target.checked)} />I reviewed this alias profile</label>
+      <div className="actions">
+        <button type="button" className="settings-btn-primary" disabled={disabled || !reviewed} onClick={() => { apply(selected.alias, selected.revision); setReviewed(false); setSelected(null); }}>Apply alias to conversation</button>
+        <button type="button" className="settings-btn-secondary" onClick={() => { setSelected(null); setReviewed(false); }}>Cancel alias application</button>
+      </div>
     </div>}
   </section>;
 }

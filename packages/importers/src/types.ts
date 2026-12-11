@@ -21,3 +21,9 @@ export const IMPORTER_VERSION='0.1.0';
 export const CHATGPT_PROFILE='chatgpt-mapping-observed-2026-v1';
 
 export const CLAUDE_PROFILE='claude-chat-messages-observed-2026-v1';
+
+export const GEMINI_PROFILE='gemini-export-observed-2026-v1';
+
+export const GROK_PROFILE='grok-export-observed-2026-v1';
+
+export type ImportProvider='openai'|'anthropic'|'gemini'|'grok';

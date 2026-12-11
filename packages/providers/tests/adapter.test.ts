@@ -51,12 +51,13 @@ for (const protocol of ["openai-compatible", "anthropic"] as const) {
     assert.equal(n.usage.outputTokens, 7);
     assert.equal(n.usage.inputTokens, protocol === "anthropic" ? 18 : 20);
     assert.equal(n.usage.cachedInputTokens, 4);
-    if (protocol === "anthropic")
-      assert.ok(
-        events.some(
-          (e) => e.type === "part" && e.part.kind === "ReasoningMetadata",
-        ),
-      );
+    assert.ok(
+      events.some(
+        (e) =>
+          (e.type === "part" && e.part.kind === "ReasoningMetadata") ||
+          e.type === "reasoning",
+      ),
+    );
   });
   test(`${protocol}: explicit limit stop and terminal truncation differ`, () => {
     assert.equal(

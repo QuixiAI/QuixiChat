@@ -25,6 +25,9 @@ export class Normalizer {
   private toolBytes = 0;
   private records = 0;
   private reasoningBytes = 0;
+  private openaiReasoning = "";
+  private openaiReasoningTruncated = false;
+  private openaiReasoningEmitted = false;
   private reasoning = new Map<number, { block: ReasoningBlock; bytes: number; startRecord: number; signing: boolean }>();
   private tools = new Map<
     number,
@@ -139,6 +142,20 @@ export class Normalizer {
       throw protocolFailure("Provider token usage exceeds integer bounds.");
     return { type: "usage", usage: structuredClone(this.usage) };
   }
+  private flushOpenaiReasoning(): Event[] {
+    if (this.openaiReasoningEmitted || !this.openaiReasoning) return [];
+    this.openaiReasoningEmitted = true;
+    const summary = this.openaiReasoningTruncated
+      ? `${this.openaiReasoning}\n\n[Reasoning display truncated; full stream retained.]`
+      : this.openaiReasoning;
+    this.openaiReasoning = "";
+    this.hasOutput = true;
+    return [{
+      type: "part",
+      key: "reasoning:0",
+      part: { kind: "ReasoningMetadata", data: { redacted: false, summary } },
+    }];
+  }
   private text(key: string, text: JsonValue | undefined): Event[] {
     if (text === undefined || text === null || text === "") return [];
     if (typeof text !== "string")
@@ -221,6 +238,23 @@ export class Normalizer {
       const delta = object(choice.delta ?? {});
       if (this.stopReason && Object.keys(delta).length)
         throw protocolFailure("OpenAI emitted content after finish_reason.");
+      const reasoningDelta = delta.reasoning ?? delta.reasoning_content ?? delta.thinking;
+      if (typeof reasoningDelta === "string" && reasoningDelta.length > 0) {
+        this.hasOutput = true;
+        if (!this.openaiReasoningTruncated) {
+          const room = 65_536 - this.openaiReasoning.length;
+          if (reasoningDelta.length <= room) {
+            this.openaiReasoning += reasoningDelta;
+            events.push({ type: "reasoning", key: "reasoning:0", text: reasoningDelta });
+          } else {
+            const slice = reasoningDelta.slice(0, Math.max(0, room));
+            this.openaiReasoning += slice;
+            this.openaiReasoningTruncated = true;
+            if (slice) events.push({ type: "reasoning", key: "reasoning:0", text: slice });
+            events.push({ type: "reasoning", key: "reasoning:0", text: "\n\n[Reasoning display truncated; full stream retained.]" });
+          }
+        }
+      }
       events.push(...this.text("text:0", delta.content));
       if (delta.refusal) {
         events.push(...this.text("refusal:0", delta.refusal));
@@ -295,7 +329,7 @@ export class Normalizer {
       }
       for (const key of Object.keys(delta))
         if (
-          !["role", "content", "refusal", "tool_calls", "annotations"].includes(
+          !["role", "content", "refusal", "tool_calls", "annotations", "reasoning", "reasoning_content", "thinking"].includes(
             key,
           )
         ) {

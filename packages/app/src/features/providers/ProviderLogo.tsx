@@ -9,6 +9,7 @@ const logos: Record<string, string> = {
   zai: new URL('./logos/zai.svg', import.meta.url).href,
   kimi: new URL('./logos/kimi.svg', import.meta.url).href,
   gemini: new URL('./logos/gemini.svg', import.meta.url).href,
+  grok: new URL('./logos/grok.svg', import.meta.url).href,
   mistral: new URL('./logos/mistral.svg', import.meta.url).href,
   groq: new URL('./logos/groq.svg', import.meta.url).href,
   qwen: new URL('./logos/qwen.svg', import.meta.url).href,

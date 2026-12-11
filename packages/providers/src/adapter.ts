@@ -499,7 +499,7 @@ export function createAdapter(
               headers: prepared.headers,
               credential: options.credential,
               bodyTransferId: stage,
-              timeout: { connectMs: 30000, idleMs: providerProfile(options.providerType ?? "").idleMs, totalMs: 600000 },
+              timeout: { connectMs: providerProfile(options.providerType ?? "").idleMs, idleMs: providerProfile(options.providerType ?? "").idleMs, totalMs: 600000 },
             }, beforeDispatch);
               if(!options.providerType||attempt>=2||![429,503].includes(response.status))break;
               const errorBytes=await collect(options,response,65536);
@@ -559,6 +559,7 @@ export function createAdapter(
                 for (const event of normalizer.accept(record)) {
                   if (
                     event.type === "text" ||
+                    event.type === "reasoning" ||
                     event.type === "part" ||
                     event.type === "artifact"
                   )

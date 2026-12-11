@@ -67,7 +67,7 @@ test("routing aliases persist independently, reject stale/duplicate writes and r
     assert.deepEqual(reopened.read(), saved);
     assert.equal(reopened.write("putRoutingAlias", { expectedRevision: 1, alias: { ...value, name: "Fast" } }).revision, 2);
     assert.deepEqual(reopened.write("removeRoutingAlias", { expectedRevision: 2, aliasId: value.id }), { version: 1, revision: 3, aliases: [] });
-    assert.equal(new PreferenceRepository(next).read().sendKey, "mod-enter");
+    assert.equal(new PreferenceRepository(next).read().sendKey, "enter");
   } finally { next.close(); }
 });
 

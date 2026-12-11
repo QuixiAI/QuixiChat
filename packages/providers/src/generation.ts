@@ -261,6 +261,16 @@ export function startGeneration(options: GenerationRunOptions): GenerationRun {
     }) as ContentPart;
   let activeText: { key: string; partId: string; characters: number } | null =
     null;
+  let reasoningBuf = "";
+  let lastReasoningFlush = 0;
+  const flushReasoning = async () => {
+    if (!reasoningBuf) return;
+    const summary = reasoningBuf;
+    reasoningBuf = "";
+    lastReasoningFlush = options.now();
+    activeText = null;
+    await append({ kind: "ReasoningMetadata", data: { redacted: false, summary } });
+  };
   // Text deltas are batched (plan 06): each delta becomes a sequenced mutation
   // at once but rides in the next checkpoint's commit (the raw record that
   // follows it, a non-text part, the terminal manifest) or a bounded flush,
@@ -557,9 +567,16 @@ export function startGeneration(options: GenerationRunOptions): GenerationRun {
             );
             rawCount++;
             rawBytes += event.bytes.length;
-          } else if (event.type === "text")
+          } else if (event.type === "reasoning") {
+            reasoningBuf += event.text;
+            if (reasoningBuf.length >= 512 || options.now() - lastReasoningFlush >= 350) {
+              await flushReasoning();
+            }
+          } else if (event.type === "text") {
+            await flushReasoning();
             await appendText(event.key, event.text);
-          else if (event.type === "part") {
+          } else if (event.type === "part") {
+            await flushReasoning();
             activeText = null;
             await append(event.part);
           } else if (event.type === "reasoning_block") {
@@ -602,9 +619,13 @@ export function startGeneration(options: GenerationRunOptions): GenerationRun {
             responseId = event.responseId ?? responseId;
             returnedModel = event.model ?? returnedModel;
             responseHeaders = { ...responseHeaders, ...event.headers };
-          } else if (event.type === "terminal") terminal = event;
+          } else if (event.type === "terminal") {
+            await flushReasoning();
+            terminal = event;
+          }
         }
       }
+      await flushReasoning();
       if (!terminal)
         terminal = {
           type: "terminal",

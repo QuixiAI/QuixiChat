@@ -1,6 +1,7 @@
 import { TEXT_FILE_MEDIA_TYPES } from "./text-files.ts";
 import type { ComposerAttachments, ComposerAttachmentsSnapshot } from "./composer-attachments.ts";
 import { IMAGE_MEDIA_TYPES, FILE_MEDIA_TYPES, AUDIO_MEDIA_TYPES } from "@quixi/providers";
+import { ChatIcon } from "../chat/ChatIcons.tsx";
 import "./attachments.css";
 
 const sizeText = (bytes: number) =>
@@ -31,20 +32,21 @@ export function ComposerAttachmentsView({
   const filesSupported = fileMediaTypes.some(type => [...FILE_MEDIA_TYPES, ...TEXT_FILE_MEDIA_TYPES].includes(type));
   const audioSupported = audioMediaTypes.some(type => AUDIO_MEDIA_TYPES.includes(type));
   const mediaTypes = [...(imagesSupported ? IMAGE_MEDIA_TYPES : []), ...[...FILE_MEDIA_TYPES, ...TEXT_FILE_MEDIA_TYPES].filter(type => fileMediaTypes.includes(type)), ...AUDIO_MEDIA_TYPES.filter(type => audioMediaTypes.includes(type))];
+  const buttonLabel = snapshot.busy ? "Attaching…" : filesSupported || audioSupported ? "Attach files" : "Attach image";
   return (
     <div className="composer-attachments">
       <div className="composer-attachments-actions">
         <button
           type="button"
+          className="composer-attach-btn"
+          aria-label={buttonLabel}
+          title="Attach files (Text, Markdown, CSV, JSON, XML, images, PDF, audio — up to 20 files, 2.5 MiB)"
           onClick={() => void controller.choose(mediaTypes)}
           disabled={locked || mediaTypes.length === 0}
-          aria-describedby="composer-attachments-help"
         >
-          {snapshot.busy ? "Attaching…" : filesSupported || audioSupported ? "Attach files" : "Attach image"}
+          <ChatIcon name="plus" />
         </button>
-        {snapshot.busy && <button type="button" onClick={() => controller.cancelPending()}>Cancel attachment</button>}
-        <small id="composer-attachments-help">Drop a file here to chat about it.</small>
-        <details className="attachment-formats"><summary>Supported files</summary><p>Text, Markdown, CSV, JSON and XML are sent as text. Images, PDF and audio depend on your model. Up to 20 files, 2.5 MiB total.</p><p>Text and PDF contents become searchable after sending. Images and audio are searchable by filename. Word files are not supported yet.</p></details>
+        {snapshot.busy && <button type="button" className="composer-cancel-attach" onClick={() => controller.cancelPending()}>Cancel</button>}
       </div>
       {snapshot.items.length > 0 && (
         <ul className="composer-attachment-list" aria-label={filesSupported || audioSupported || snapshot.items.some(item => item.kind !== "Image") ? "Attached files" : "Attached images"}>

@@ -29,16 +29,16 @@ export function StorageHealthPanel({ controller, cleanup, disabled = false }: { 
   return <section className="storage-health" aria-label="Storage health">
     <p>Find missing files, size mismatches and unused storage. Use file-content verification to check for corrupted contents.</p>
     <div className="storage-health-actions">
-      <button ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Start a new scan' : 'Start storage scan'}</button>
+      <button className="primary" ref={start} disabled={disabled || running || state.loading} onClick={() => void controller.start()}>{status || state.error ? 'Start a new scan' : 'Start storage scan'}</button>
       {running && <button ref={stop} disabled={state.loading} onClick={() => void controller.stop()}>Stop scan</button>}
     </div>
-    {disabled && <p role="status">The selected archive changed. Open the selected archive before starting a scan.</p>}
-    {state.error && <p role="alert">{state.error}</p>}
-    {status?.state === 'stale' && !state.error && <p role="status">Storage changed. These findings are out of date. Start a new scan.</p>}
-    {status?.state === 'failed' && !state.error && <p role="alert">The scan could not finish. Start a new scan; if it fails again, reopen the app.</p>}
-    {status?.state === 'cancelled' && <p role="status">Scan stopped. No files or saved records were changed. Start a new scan when you are ready.</p>}
+    {disabled && <p className="storage-health-status" role="status">The selected archive changed. Open the selected archive before starting a scan.</p>}
+    {state.error && <p className="storage-health-alert" role="alert">{state.error}</p>}
+    {status?.state === 'stale' && !state.error && <p className="storage-health-status" role="status">Storage changed. These findings are out of date. Start a new scan.</p>}
+    {status?.state === 'failed' && !state.error && <p className="storage-health-alert" role="alert">The scan could not finish. Start a new scan; if it fails again, reopen the app.</p>}
+    {status?.state === 'cancelled' && <p className="storage-health-status" role="status">Scan stopped. No files or saved records were changed. Start a new scan when you are ready.</p>}
     {(running || complete) && status && <>
-      <p role="status" aria-live="polite">{complete ? 'Scan complete.' : `${phases[status.phase]}…`} {state.loading && 'Loading findings…'}</p>
+      <p className={complete ? 'storage-health-notice' : 'storage-health-status'} role="status" aria-live="polite">{complete ? 'Scan complete.' : `${phases[status.phase]}…`} {state.loading && 'Loading findings…'}</p>
       <dl className="storage-health-progress" aria-label="Scan progress">
         <div><dt>Saved records checked</dt><dd>{status.scannedRecords.toLocaleString()}</dd></div>
         <div><dt>Transfers checked</dt><dd>{status.scannedTransfers.toLocaleString()}</dd></div>
@@ -48,9 +48,9 @@ export function StorageHealthPanel({ controller, cleanup, disabled = false }: { 
       {complete && <>
         <h2>Finding counts</h2>
         <dl className="storage-health-counts">{BLOB_INVENTORY_KINDS.map(kind => <div key={kind}><dt>{descriptions[kind].title}</dt><dd>{status.counts[kind].toLocaleString()}</dd></div>)}</dl>
-        {BLOB_INVENTORY_KINDS.every(kind => status.counts[kind] === 0) && <p>No findings in this scan. This is not a full content-integrity check.</p>}
-        <h2 ref={results} tabIndex={-1}>Storage findings</h2>
-        <p>Showing one page at a time, up to 32 findings. A new scan is needed after storage changes.</p>
+        {BLOB_INVENTORY_KINDS.every(kind => status.counts[kind] === 0) && <p className="storage-health-notice">No findings in this scan. This is not a full content-integrity check.</p>}
+        <h2 ref={results} tabIndex={-1} className="focus-anchor">Storage findings</h2>
+        <p className="muted">Showing one page at a time, up to 32 findings. A new scan is needed after storage changes.</p>
         <ol className="storage-health-findings" aria-label="Storage findings" start={state.findings[0]?.sequence ?? 1} aria-busy={state.loading}>
           {state.findings.map(finding => <li key={finding.sequence}>
             <h3>{descriptions[finding.kind].title}</h3><p>{descriptions[finding.kind].guidance}</p>
@@ -70,7 +70,7 @@ export function StorageHealthPanel({ controller, cleanup, disabled = false }: { 
         </div>
         <section aria-label="Reviewed cleanup" className="storage-health-cleanup" data-testid="storage-cleanup">
           <h2>Reviewed cleanup</h2>
-          <p data-testid="cleanup-scope">{selectedCount === 0 ? 'No files selected. Tick unreferenced stored files above to review deleting them; up to 32 per cleanup.' : `${selectedCount} unreferenced file${selectedCount === 1 ? '' : 's'} selected, ${sizes(selectedBytes)} in total.`}</p>
+          <p className="muted" data-testid="cleanup-scope">{selectedCount === 0 ? 'No files selected. Tick unreferenced stored files above to review deleting them; up to 32 per cleanup.' : `${selectedCount} unreferenced file${selectedCount === 1 ? '' : 's'} selected, ${sizes(selectedBytes)} in total.`}</p>
           {!selection.reviewing && <div className="storage-health-actions"><button disabled={selection.busy || selectedCount === 0 || status.state !== 'complete'} onClick={() => cleanup.review()}>Review deletion…</button></div>}
           {selection.reviewing && <div role="group" aria-labelledby="cleanup-review-title" className="storage-health-review" data-testid="cleanup-review">
             <h3 id="cleanup-review-title">Delete {selectedCount} unreferenced file{selectedCount === 1 ? '' : 's'} ({sizes(selectedBytes)})?</h3>
@@ -84,8 +84,8 @@ export function StorageHealthPanel({ controller, cleanup, disabled = false }: { 
         </section>
       </>}
     </>}
-    {selection.error && <p role="alert">{selection.error}</p>}
-    {selection.result && <div role="status" data-testid="cleanup-result">
+    {selection.error && <p className="storage-health-alert" role="alert">{selection.error}</p>}
+    {selection.result && <div className="storage-health-notice" role="status" data-testid="cleanup-result">
       <p>{selection.result.deleted.length === 0 ? 'No file was deleted.' : `Deleted ${selection.result.deleted.length} unreferenced file${selection.result.deleted.length === 1 ? '' : 's'} (${sizes(selection.result.deleted.reduce((sum, item) => sum + (item.byteLength ?? 0), 0))}).`}{selection.result.refused.length > 0 && ` ${selection.result.refused.length} refused.`} Start a new scan to see current findings.</p>
       {selection.result.refused.length > 0 && <ul className="storage-health-scope">{selection.result.refused.map(item => <li key={item.sha256}><code>{item.sha256}</code> · kept: {refusals[item.reason] ?? item.reason}</li>)}</ul>}
     </div>}

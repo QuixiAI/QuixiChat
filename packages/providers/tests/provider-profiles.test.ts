@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { discoveredModel, providerProfile } from '../src/profiles.ts';
 import { prepare } from '../src/request.ts';
 import { NativeNormalizer } from '../src/native-wire.ts';
+import { Normalizer } from '../src/normalize.ts';
 import { portableToolHistory } from '../src/history-projection.ts';
 import { model, input } from './fixtures.ts';
 import type { ProviderInput } from '../src/types.ts';
@@ -41,4 +42,18 @@ test('tool IDs translate consistently without editing the archive and ambiguous 
  assert.equal(call.kind,'ToolCall');assert.equal(result.kind,'ToolResult');if(call.kind==='ToolCall'&&result.kind==='ToolResult'){assert.match(call.data.providerCallId!,/^[\w-]{1,64}$/);assert.equal(result.data.unresolvedProviderCallId,call.data.providerCallId);}
  assert.throws(()=>portableToolHistory({...request,messages:[request.messages[1]!]}),/no preceding matching call/);
  assert.throws(()=>portableToolHistory({...request,messages:[request.messages[0]!]}),/no result/);
+});
+test('openai-compatible reasoning deltas accumulate into one ReasoningMetadata part instead of per-token artifacts',()=>{
+ const n=new Normalizer('openai-compatible');
+ const send=(data:unknown)=>n.accept({data:typeof data==='string'?data:JSON.stringify(data),event:'message',id:null});
+ const events=[
+  ...send({id:'c1',model:'lfm2.5:24b',choices:[{index:0,delta:{role:'assistant',content:'',reasoning:'Step 1. '},finish_reason:null}]}),
+  ...send({id:'c1',model:'lfm2.5:24b',choices:[{index:0,delta:{content:'',reasoning:'Step 2.'},finish_reason:null}]}),
+  ...send({id:'c1',model:'lfm2.5:24b',choices:[{index:0,delta:{content:'Hey there!'},finish_reason:null}]}),
+  ...send({id:'c1',model:'lfm2.5:24b',choices:[{index:0,delta:{},finish_reason:'stop'}]}),
+  ...send('[DONE]'),
+ ];
+ assert.equal(events.filter(e=>e.type==='artifact').length,0);
+ assert.equal(events.filter(e=>e.type==='reasoning').map(e=>e.text).join(''),'Step 1. Step 2.');
+ assert.equal(events.filter(e=>e.type==='text').map(e=>e.text).join(''),'Hey there!');
 });

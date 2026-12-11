@@ -16,6 +16,29 @@ const text=(value:JsonValue|undefined):string|null=>typeof value==='string'&&val
 const digest=(value:unknown)=>bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(value))));
 const timestamp=(value:JsonValue|undefined):number|null=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&Number.isSafeInteger(Math.round(value*1000))?Math.round(value*1000):null;
 const controlKey='control';
+const providersWithoutActiveBranch=new Set(['anthropic','gemini','grok']);
+function decodeHtmlEntities(input:string):string{
+ return input.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos|nbsp);/g,(match,entity:string)=>{
+  if(entity==='amp')return '&';
+  if(entity==='lt')return '<';
+  if(entity==='gt')return '>';
+  if(entity==='quot')return '"';
+  if(entity==='apos')return "'";
+  if(entity==='nbsp')return ' ';
+  if(entity.startsWith('#x')||entity.startsWith('#X')){const code=Number.parseInt(entity.slice(2),16);return Number.isFinite(code)&&code>=0&&code<=0x10ffff?String.fromCodePoint(code):match;}
+  if(entity.startsWith('#')){const code=Number.parseInt(entity.slice(1),10);return Number.isFinite(code)&&code>=0&&code<=0x10ffff?String.fromCodePoint(code):match;}
+  return match;
+ });
+}
+function htmlToPlainText(html:string):string{
+ return decodeHtmlEntities(
+  html
+   .replace(/<br\s*\/?>/gi,'\n')
+   .replace(/<\/(?:p|div|li|h[1-6]|tr|blockquote|pre)>/gi,'\n')
+   .replace(/<li[^>]*>/gi,'- ')
+   .replace(/<[^>]+>/g,'')
+ ).replace(/\n{3,}/g,'\n\n').trim();
+}
 export const chatgptControlRecord=(byteStart:number,byteEnd:number)=>({key:controlKey,parentKey:null,byteStart,byteEnd,payload:{kind:'control'}});
 type RecordInput={ [K in StagedImportRecord['collection']]:{collection:K;record:Extract<StagedImportRecord,{collection:K}>['record']} }[StagedImportRecord['collection']];
 interface Plan extends JsonObject {threadId:string;importId:string;importSourceId:string;contextId:string;mode:'create'|'extend';expectedRevision:number|null;nativeThread:string;sourceThreadId:string|null;threadContainer:string;identityMethod:'native'|'fingerprint';fingerprint:string;initialized:boolean;skip:boolean}
@@ -53,7 +76,7 @@ class ThreadNormalizer {
   // default, distinct from source metadata. Dependencies are resolved before
   // descendants, so the last real message resolved is a leaf even when the
   // export array is out of order. Save before resolving for crash-safe resume.
-  if(this.session.run.provider==='anthropic'&&item.payload.kind==='node'&&item.payload.messageObject&&canonicalId&&!data.structural)
+  if(providersWithoutActiveBranch.has(this.session.run.provider)&&item.payload.kind==='node'&&item.payload.messageObject&&canonicalId&&!data.structural)
    await this.control.save({...this.control.data,readingLeaf:canonicalId});
   await this.session.request('importWorkResolve',{operationId:await this.operation('resolve',item.key),runId:this.session.run.runId,groupKey:this.group.groupKey,key:item.key,result:{canonicalId,data}});
  }
@@ -107,18 +130,29 @@ class ThreadNormalizer {
    part={id,messageId,order,kind:mimeType?.startsWith('image/')?'Image':mimeType?.startsWith('audio/')?'Audio':'File',data:{attachmentId,description:null}};
    if(!asset)records.push(await this.warning(item.key,messageId,'attachment_bytes_missing',{attachmentId,locator}));
   }else{
-   let inline='',length=0,kind:string|null=null,validUnicode=true,pendingHigh='';const claude=item.payload.providerShape==='claude';let claudeType:string|null=null,hasText=false;
+   let inline='',length=0,kind:string|null=null,validUnicode=true,pendingHigh='';
+   const providerShape=String(item.payload.providerShape??'');
+   const claude=providerShape==='claude';
+   const geminiPart=providerShape==='gemini-part';
+   const geminiHtml=providerShape==='gemini-html';
+   const geminiTakeoutPrompt=providerShape==='gemini-takeout-prompt';
+   let claudeType:string|null=null,hasText=false;
    const shape:JsonObject={};const contentType=new ScalarCollector(path=>path.length===1&&['type','content_type','asset_pointer','size_bytes'].includes(String(path[0])),(path,value)=>{shape[String(path[0])]=value;if(path[0]==='type')claudeType=typeof value==='string'?value:null;});
-   const textPath=(path:readonly(string|number)[])=>claude?path.length===1&&path[0]==='text':path.length===0;
+   const textPath=(path:readonly(string|number)[])=>claude?path.length===1&&path[0]==='text':geminiPart?(path.length===0||(path.length===1&&path[0]==='text')):geminiHtml?(path.length===0||(path.length===1&&path[0]==='html')):path.length===0;
    for await(const event of jsonEvents(this.source.open(item.byteStart,item.byteEnd))){
     if(kind===null)kind=event.kind;contentType.accept(event);if(event.kind==='stringStart'&&textPath(event.path))hasText=true;
     if(event.kind==='stringChunk'&&textPath(event.path)){length+=event.value.length;if(length<=16_384)inline+=event.value;else inline='';const value=pendingHigh+event.value;pendingHigh='';for(let i=0;i<value.length;i++){const c=value.charCodeAt(i);if(c>=0xd800&&c<=0xdbff){if(i===value.length-1){pendingHigh=value[i]!;break;}const next=value.charCodeAt(++i);if(next<0xdc00||next>0xdfff)validUnicode=false;}else if(c>=0xdc00&&c<=0xdfff)validUnicode=false;}}
    }
    if(pendingHigh)validUnicode=false;
-   if(hasText&&(kind==='stringStart'||(claude&&claudeType==='text'))&&validUnicode){
-    if(length<=16_384)part={id,messageId,order,kind:'Text',data:{text:inline}};
-    else{
-     const source=this.source;const blob=await upload(work,'textBlob','canonical_text',async function*(){let high='';for await(const event of jsonEvents(source.open(item.byteStart,item.byteEnd))){if(event.kind!=='stringChunk'||!textPath(event.path))continue;let value=high+event.value;high='';const last=value.charCodeAt(value.length-1);if(last>=0xd800&&last<=0xdbff){high=value.slice(-1);value=value.slice(0,-1);}if(value)yield new TextEncoder().encode(value);}if(high)throw new Error('Unpaired UTF-16 surrogate');},null);
+   const isTextShape=kind==='stringStart'||(claude&&claudeType==='text')||(geminiPart&&(claudeType===null||claudeType==='text'))||geminiHtml;
+   if(hasText&&isTextShape&&validUnicode){
+    if(length<=16_384){
+     let finalText=inline;
+     if(geminiTakeoutPrompt&&finalText.startsWith('Prompted '))finalText=finalText.slice('Prompted '.length);
+     else if(geminiHtml)finalText=htmlToPlainText(finalText);
+     part={id,messageId,order,kind:'Text',data:{text:finalText}};
+    }else{
+     const source=this.source;const blob=await upload(work,'textBlob','canonical_text',async function*(){let high='',firstChunk=true;for await(const event of jsonEvents(source.open(item.byteStart,item.byteEnd))){if(event.kind!=='stringChunk'||!textPath(event.path))continue;let value=high+event.value;high='';const last=value.charCodeAt(value.length-1);if(last>=0xd800&&last<=0xdbff){high=value.slice(-1);value=value.slice(0,-1);}if(firstChunk&&geminiTakeoutPrompt&&value.startsWith('Prompted '))value=value.slice('Prompted '.length);firstChunk=false;if(geminiHtml)value=htmlToPlainText(value);if(value)yield new TextEncoder().encode(value);}if(high)throw new Error('Unpaired UTF-16 surrogate');},null);
      await this.session.request('prepareImportBlobs',{operationId:await this.operation('prepare-text',item.key),importId:this.plan.importId,stagedBlobIds:[blob.transferId]});
      part={id,messageId,order,kind:'Text',data:{textBlob:{sha256:blob.sha256,byteLength:blob.byteLength,encoding:'utf-8'}}};
     }
@@ -156,7 +190,7 @@ class ThreadNormalizer {
   if(this.plan.skip){await this.session.request('importGroupFinish',{operationId:await this.operation('skip-enriched'),runId:this.session.run.runId,groupKey:this.group.groupKey,outcome:'skipped',normalizedImportId:null,report:{reason:'same_source_observation',threadId:this.plan.threadId,attachments:'missing_bytes_reconciled_by_exact_path',existingPublishedBytes:'retained_immutable'}});return;}
   if(this.plan.mode==='create'){
    const fields=object(this.group.metadata.fields),activeNode=text(fields.current_node),active=activeNode?await this.session.request('importWorkGet',{runId:this.session.run.runId,groupKey:this.group.groupKey,key:chatgptNodeWorkKey(activeNode)}):null;
-   const readingLeaf=this.session.run.provider==='anthropic'&&!activeNode?text(this.control.data.readingLeaf):null;
+   const readingLeaf=providersWithoutActiveBranch.has(this.session.run.provider)&&!activeNode?text(this.control.data.readingLeaf):null;
    const state:ThreadState={threadId:this.plan.threadId,title:typeof fields.title==='string'?fields.title:'Imported conversation',tags:[],pinned:fields.is_starred===true,archived:fields.is_archived===true,activeLeafMessageId:active?.result?.canonicalId??readingLeaf,contextSnapshotId:this.plan.contextId,routingProfile:null,revision:0};
    const records:RecordInput[]=[{collection:'threadStates',record:state}];
    if(readingLeaf)records.push(await this.warning('reading-branch',readingLeaf,'reading_branch_selected',{reason:'The export does not name an active branch. Quixi selected a local reading branch; all branches are retained.'}));

@@ -1,8 +1,8 @@
-export {beginChatgptImport,importChatgptSource,beginClaudeImport,importClaudeSource} from './chatgpt.ts';
+export {beginChatgptImport,importChatgptSource,beginClaudeImport,importClaudeSource,beginGeminiImport,importGeminiSource,beginGrokImport,importGrokSource} from './chatgpt.ts';
 export type {BeginChatgptImport,ImportSourceArgs} from './chatgpt.ts';
 export {ImportPausedError} from './storage.ts';
-export type {ImportByteSource,ImportRuntime,ImporterProgress,ImportWarning} from './types.ts';
-export {CHATGPT_PROFILE,CLAUDE_PROFILE,IMPORTER_NAME,IMPORTER_VERSION} from './types.ts';
+export type {ImportByteSource,ImportRuntime,ImporterProgress,ImportWarning,ImportProvider} from './types.ts';
+export {CHATGPT_PROFILE,CLAUDE_PROFILE,GEMINI_PROFILE,GROK_PROFILE,IMPORTER_NAME,IMPORTER_VERSION} from './types.ts';
 export {exportImportReport,setImportRunState} from './report.ts';
 export {importProviderZip} from './zip/import.ts';
 export type {ImportZipArgs} from './zip/import.ts';

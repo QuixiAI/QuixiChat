@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { ExportController } from "./controller.ts";
 import { useFocusRecovery } from '../accessibility/useFocusRecovery.ts';
+import '../diagnostics/diagnostics.css';
+
 const phaseNames = {
   snapshot: "Preparing a consistent copy",
   encoding: "Building archive files",
@@ -12,6 +14,7 @@ const phaseNames = {
   ready: "Ready to save",
   cleanup: "Cleaning temporary files",
 };
+
 export function ExportPanel({ controller, onReviewRestore }: { controller: ExportController; onReviewRestore?: (jobId: string) => void }) {
   const focus = useFocusRecovery();
   const state = useSyncExternalStore(
@@ -23,30 +26,50 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
   }, [controller]);
   return (
     <section className="page-card export-page" aria-labelledby="exports-title" ref={focus.rootRef} onFocusCapture={focus.onFocusCapture}>
-      <h1 id="exports-title" ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Export your history</h1>
+      <header className="archive-page-header">
+        <h1 id="exports-title" ref={focus.anchorRef} tabIndex={-1} className="focus-anchor">Export your history</h1>
+        <p className="archive-subtitle">Create a restorable Quixi backup or export readable Markdown and JSONL files for other tools.</p>
+      </header>
       <div className="actions export-formats">
-        <div><h2>Quixi backup</h2><p>Conversations and available files, ready to restore in Quixi. API keys are not included.</p><button
-          className="primary"
-          disabled={state.busy || state.saving}
-          onClick={() => void controller.prepare("portable")}
-        >
-          Prepare Quixi archive
-        </button></div>
-        <div><h2>Readable files</h2><p>Use Markdown and JSONL outside Quixi.</p>
-        <button
-          disabled={state.busy || state.saving}
-          onClick={() => void controller.prepare("open")}
-        >
-          Prepare open export
-        </button></div>
-        {state.cancellable && (
+        <div className="export-format-card">
+          <div>
+            <h2>Quixi backup</h2>
+            <p>Conversations and available files, ready to restore in Quixi. API keys are not included.</p>
+          </div>
+          <div className="export-format-actions">
+            <button
+              className="primary"
+              disabled={state.busy || state.saving}
+              onClick={() => void controller.prepare("portable")}
+            >
+              Prepare Quixi archive
+            </button>
+          </div>
+        </div>
+        <div className="export-format-card">
+          <div>
+            <h2>Readable files</h2>
+            <p>Use Markdown and JSONL outside Quixi.</p>
+          </div>
+          <div className="export-format-actions">
+            <button
+              disabled={state.busy || state.saving}
+              onClick={() => void controller.prepare("open")}
+            >
+              Prepare open export
+            </button>
+          </div>
+        </div>
+      </div>
+      {state.cancellable && (
+        <div className="archive-actions-row">
           <button onClick={() => controller.cancel()}>
             Cancel preparation
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {state.busy && state.notifications.capability && !state.notifications.optedIn && (state.notifications.capability.available || state.notifications.capability.permission === "prompt") && (
-        <p>
+        <div className="archive-actions-row">
           <button
             data-testid="export-notify-optin"
             disabled={state.notifications.busy}
@@ -54,15 +77,15 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
           >
             Notify me when the export finishes
           </button>
-        </p>
+        </div>
       )}
       {state.busy && state.notifications.optedIn && (
-        <p data-testid="export-notify-armed" role="status">
+        <p className="archive-notice" data-testid="export-notify-armed" role="status">
           You’ll be notified when the export finishes.
         </p>
       )}
       {state.notifications.error && (
-        <p role="alert">{state.notifications.error}</p>
+        <p className="archive-error" role="alert">{state.notifications.error}</p>
       )}
       {state.job && (
         <div className="archive-progress">
@@ -80,8 +103,9 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
         </div>
       )}
       {state.prepared && (
-        <div className="actions">
+        <div className="actions archive-actions-row">
           <button
+            className="primary"
             disabled={state.busy || state.saving}
             onClick={() => void controller.save()}
           >
@@ -96,80 +120,105 @@ export function ExportPanel({ controller, onReviewRestore }: { controller: Expor
         </div>
       )}
       {state.error && (
-        <p className="error" role="alert">
+        <p className="error archive-error" role="alert">
           {state.error}
         </p>
       )}
-      {state.notice && <p role="status">{state.notice}</p>}
-      {(state.jobs.length > 0 || state.error) && <section aria-label="Saved archive work">
-        <h2>Saved archive work</h2>
-        <p>
-          Resume unfinished exports or restore a saved backup.
-        </p>
-        <button
-          disabled={state.busy || state.saving}
-          onClick={() => void controller.refreshJobs()}
-        >
-          Refresh archive work
-        </button>
-        <ul>
-          {state.jobs.map((job) => (
-            <li key={job.jobId}>
-              {job.kind === "export"
-                ? job.format === "portable"
-                  ? "Quixi archive"
-                  : "Open export"
-                : "Restore candidate"}{" "}
-              · {job.state} · {job.jobId.slice(0, 8)}{" "}
-              <div className="actions">
-                {job.kind === "export" && job.state === "ready" && (
-                  <button
-                    disabled={state.busy || state.saving || state.prepared}
-                    onClick={() => void controller.resume(job.jobId)}
-                  >
-                    Prepare saved export download
-                  </button>
-                )}
-                {job.kind === 'restore' && job.state === 'ready' && onReviewRestore && (
-                  <button disabled={state.busy || state.saving} onClick={() => onReviewRestore(job.jobId)}>Review saved restore</button>
-                )}
-                <button
-                  disabled={state.busy || state.saving}
-                  onClick={() => void controller.releaseJob(job.jobId)}
-                >
-                  Release archive work
-                </button>
-              </div>
-              {job.failure && <p>{job.failure.reason}</p>}
-            </li>
-          ))}
-        </ul>
-        {state.nextJobId && (
-          <button
-            disabled={state.busy || state.saving}
-            onClick={() => void controller.nextJobs()}
-          >
-            Next archive work
-          </button>
-        )}
-      </section>}
+      {state.notice && <p className="archive-notice" role="status">{state.notice}</p>}
+      {(state.jobs.length > 0 || state.error) && (
+        <section className="archive-section-card" aria-label="Saved archive work">
+          <div className="archive-section-head">
+            <div>
+              <h2>Saved archive work</h2>
+              <p>Resume unfinished exports or restore a saved backup.</p>
+            </div>
+            <button
+              disabled={state.busy || state.saving}
+              onClick={() => void controller.refreshJobs()}
+            >
+              Refresh archive work
+            </button>
+          </div>
+          {state.jobs.length > 0 && (
+            <ul className="archive-job-list">
+              {state.jobs.map((job) => (
+                <li key={job.jobId} className="archive-job-item">
+                  <div className="archive-job-meta">
+                    <span>
+                      {job.kind === "export"
+                        ? job.format === "portable"
+                          ? "Quixi archive"
+                          : "Open export"
+                        : "Restore candidate"}
+                    </span>
+                    <span className="archive-job-pill" data-state={job.state}>{job.state}</span>
+                    <span className="archive-job-id">{job.jobId.slice(0, 8)}</span>
+                  </div>
+                  <div className="actions">
+                    {job.kind === "export" && job.state === "ready" && (
+                      <button
+                        className="primary"
+                        disabled={state.busy || state.saving || state.prepared}
+                        onClick={() => void controller.resume(job.jobId)}
+                      >
+                        Prepare saved export download
+                      </button>
+                    )}
+                    {job.kind === 'restore' && job.state === 'ready' && onReviewRestore && (
+                      <button
+                        className="primary"
+                        disabled={state.busy || state.saving}
+                        onClick={() => onReviewRestore(job.jobId)}
+                      >
+                        Review saved restore
+                      </button>
+                    )}
+                    <button
+                      disabled={state.busy || state.saving}
+                      onClick={() => void controller.releaseJob(job.jobId)}
+                    >
+                      Release archive work
+                    </button>
+                  </div>
+                  {job.failure && <p className="archive-job-failure">{job.failure.reason}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {state.nextJobId && (
+            <div className="archive-actions-row">
+              <button
+                disabled={state.busy || state.saving}
+                onClick={() => void controller.nextJobs()}
+              >
+                Next archive work
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       {state.retained.length > 0 && (
-        <section aria-label="Temporary browser downloads">
+        <section className="archive-section-card" aria-label="Temporary browser downloads">
           <h2>Temporary browser downloads</h2>
           <p>
             Your browser does not report when a download finishes. Keep its
             temporary copy until you have checked the saved file.
           </p>
-          <ul>
+          <ul className="archive-job-list">
             {state.retained.map((file) => (
-              <li key={file.id}>
-                {file.name} · {file.byteLength.toLocaleString()} bytes{" "}
-                <button
-                  disabled={state.busy || state.saving}
-                  onClick={() => void controller.clearDownload(file.id)}
-                >
-                  I checked the download — clear temporary copy
-                </button>
+              <li key={file.id} className="archive-job-item">
+                <div className="archive-job-meta">
+                  <span>{file.name}</span>
+                  <span className="archive-job-id">{file.byteLength.toLocaleString()} bytes</span>
+                </div>
+                <div className="actions">
+                  <button
+                    disabled={state.busy || state.saving}
+                    onClick={() => void controller.clearDownload(file.id)}
+                  >
+                    I checked the download — clear temporary copy
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

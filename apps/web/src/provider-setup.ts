@@ -1,11 +1,23 @@
 import { providerRegistry, isLocalProvider, type ProviderConnection, type ProviderEndpointSettings } from '@quixi/app/features/providers';
+import type { HostClient } from '@quixi/core/contracts';
 import type { WebDestination } from './host/index.ts';
 const storageKey = 'quixi.provider-endpoints.v1';
+const localAutoConnectKey = 'quixi.local-autoconnect.v1';
+const NO_AUTH_MARKER = '__quixi_no_auth__';
 export function validateEndpoint(id: string, settings: ProviderEndpointSettings): ProviderEndpointSettings {
   if (typeof settings?.baseUrl !== 'string') throw new Error('Enter a base URL.');
-  const url = new URL(settings.baseUrl.trim());
+  const trimmed = settings.baseUrl.trim();
+  const normalized = isLocalProvider(id) && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(trimmed)
+    ? `http://${trimmed}`
+    : trimmed;
+  let url: URL;
+  try {
+    url = new URL(normalized);
+  } catch {
+    throw new Error('Enter a valid URL (for example, http://localhost:11434/v1).');
+  }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.username || url.password || url.search || url.hash || /[\\\s]/.test(settings.baseUrl.trim()) || (url.protocol !== 'https:' && !(isLocalProvider(id) && local && url.protocol === 'http:'))) throw new Error('Use HTTPS, or a localhost HTTP URL.');
+  if (url.username || url.password || url.search || url.hash || /[\\\s]/.test(normalized) || (url.protocol !== 'https:' && !(isLocalProvider(id) && local && url.protocol === 'http:'))) throw new Error('Use HTTPS, or a localhost HTTP URL.');
   const name = settings.name?.trim();
   if (name && (name.length > 80 || /[\x00-\x1f]/.test(name))) throw new Error('Use a name of up to 80 characters.');
   if(settings.wire && !['chat-completions','responses','gemini'].includes(settings.wire))throw new Error('Unknown API protocol.');
@@ -39,7 +51,7 @@ export async function userProviderSetup(existing: ProviderConnection[], register
   for (const id of Object.keys(saved)) {
     if (!/^local-[a-f0-9-]{36}$/.test(id) || connections.length >= 32) continue;
     const template = connections.find(value => value.id === 'local')!;
-    connections.push({ ...template, id, label: saved[id]?.name || 'OpenAI compatible endpoint' });
+    connections.push({ ...template, id, label: saved[id]?.name || 'Local / Custom endpoint' });
   }
   for (const source of connections) {
     if (!saved[source.id] && !source.setup) continue;
@@ -50,7 +62,7 @@ export async function userProviderSetup(existing: ProviderConnection[], register
       if (connections.length >= 32) throw new Error('You can configure up to 32 provider connections.');
       const id = `local-${crypto.randomUUID()}`;
       const template = connections.find(value => value.id === 'local')!;
-      const result = await directConnection({ ...template, id, label: settings.name || 'OpenAI compatible endpoint' }, settings);
+      const result = await directConnection({ ...template, id, label: settings.name || 'Local / Custom endpoint' }, settings);
       register(result.destination);
       const next = { ...saved, [id]: result.connection.setup! };
       localStorage.setItem(storageKey, JSON.stringify(next)); saved = next;
@@ -61,6 +73,15 @@ export async function userProviderSetup(existing: ProviderConnection[], register
       if (!id.startsWith('local-')) throw new Error('Only additional compatible endpoints can be removed.');
       const next = { ...saved }; delete next[id];
       localStorage.setItem(storageKey, JSON.stringify(next)); saved = next;
+      try {
+        const raw = localStorage.getItem(localAutoConnectKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            localStorage.setItem(localAutoConnectKey, JSON.stringify(parsed.filter(value => value !== id)));
+          }
+        }
+      } catch { /* Ignore corrupted auto-connect storage. */ }
       const index = connections.findIndex(value => value.id === id);
       if (index >= 0) connections.splice(index, 1);
     },
@@ -74,4 +95,66 @@ export async function userProviderSetup(existing: ProviderConnection[], register
     saved = next; Object.assign(source, result.connection);
     return result.connection;
   } };
+}
+
+/** Auto-reconnects no-auth local providers (Ollama, LM Studio, llama.cpp, vLLM)
+ * across page reloads without persisting any real API keys. */
+export async function withLocalAutoConnect<T extends HostClient>(
+  host: T,
+  connections: readonly ProviderConnection[],
+  vaultLocked: boolean,
+): Promise<T> {
+  const readIds = (): Set<string> => {
+    try {
+      const raw = localStorage.getItem(localAutoConnectKey);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return new Set(parsed.filter((v): v is string => typeof v === 'string'));
+      }
+      // First upgrade: auto-connect any local endpoint already saved in provider-endpoints.
+      const savedEndpoints = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+      if (savedEndpoints && typeof savedEndpoints === 'object' && !Array.isArray(savedEndpoints)) {
+        return new Set(Object.keys(savedEndpoints).filter(id => isLocalProvider(id)));
+      }
+    } catch { /* Ignore corrupted storage. */ }
+    return new Set();
+  };
+  const writeIds = (ids: Set<string>) => {
+    try { localStorage.setItem(localAutoConnectKey, JSON.stringify([...ids])); } catch { /* Ignore quota errors. */ }
+  };
+  const ids = readIds();
+  const markerBytes = new TextEncoder().encode(NO_AUTH_MARKER);
+  const isNoAuthBytes = (value: Uint8Array) => value.length === markerBytes.length && value.every((b, i) => b === markerBytes[i]);
+
+  if (!vaultLocked) {
+    for (const connection of connections) {
+      if (!isLocalProvider(connection.id) || !ids.has(connection.id)) continue;
+      try {
+        const existing = await host.openSecret(crypto.randomUUID(), connection.binding);
+        if (!existing) await host.storeSecret(crypto.randomUUID(), connection.binding, markerBytes.slice(), null);
+      } catch { /* Keep the connection manually connectable if seeding fails. */ }
+    }
+  }
+
+  return {
+    ...host,
+    async storeSecret(requestId, binding, value, replace) {
+      const noAuth = isLocalProvider(binding.providerId) && isNoAuthBytes(value);
+      const handle = await host.storeSecret(requestId, binding, value, replace);
+      if (isLocalProvider(binding.providerId)) {
+        const current = readIds();
+        if (noAuth) current.add(binding.providerId);
+        else current.delete(binding.providerId);
+        writeIds(current);
+      }
+      return handle;
+    },
+    async deleteSecret(requestId, handle) {
+      await host.deleteSecret(requestId, handle);
+      if (isLocalProvider(handle.binding.providerId)) {
+        const current = readIds();
+        if (current.delete(handle.binding.providerId)) writeIds(current);
+      }
+    },
+  };
 }

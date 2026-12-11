@@ -98,6 +98,18 @@ export interface ProviderSwitch {
   inputRoom: number | null;
   reviewedAt: number;
 }
+/** A recalled snippet from a past conversation injected into the turn's context. */
+export interface RecalledMemory {
+  threadId: string;
+  title: string;
+  snippet: string;
+  messageId: string | null;
+}
+/** Cross-conversation memory recall configuration for a single turn. */
+export interface MemoryRecallOptions {
+  enabled: boolean;
+  onRecalled?: (memories: RecalledMemory[], outputMessageId?: string) => void;
+}
 /** Verified original bytes staged for the next user message. Omitted kind is
  * retained for existing image callers; new staging always supplies a kind. */
 export interface ComposerAttachment {
@@ -682,6 +694,11 @@ export function createChatController(
         result.error?.message ??
           "The response could not be fully saved. Its committed text is retained.",
       );
+    if (result.terminal?.error) {
+      console.warn(
+        `[quixi:generation] ${provider.id}/${modelId} ${result.terminal.status} (${result.terminal.error.code}): ${result.terminal.error.message}`,
+      );
+    }
     return {
       generationId,
       outputId,
@@ -1053,6 +1070,7 @@ export function createChatController(
       switching: ProviderSwitch | null = null,
       fallback: FallbackPlan | null = null,
       routed: RoutedAttempt | null = null,
+      memory?: MemoryRecallOptions,
     ): Promise<boolean> {
       if (busy || disposed) return false;
       const current = library.getSnapshot();
@@ -1087,10 +1105,88 @@ export function createChatController(
           partCount: parts.length,
           sealed: true,
         };
+        const recalledMemories: RecalledMemory[] = [];
+        let systemPrompt = view.context.systemPrompt;
+        if (memory?.enabled && text.trim()) {
+          try {
+            const rawQuery = text.trim().slice(0, 500);
+            let searchResult = await services.storage.request(id(), "searchArchive", {
+              query: rawQuery,
+              mode: "best",
+              filters: {},
+              page: { maxItems: 6, maxBytes: 64_000, cursor: null },
+            });
+            let candidateHits = searchResult.items.filter((hit) => hit.threadId && hit.threadId !== threadId);
+            if (candidateHits.length === 0) {
+              const stopwords = new Set([
+                "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "could", "did", "do", "does",
+                "for", "from", "had", "has", "have", "how", "i", "if", "in", "into", "is", "it", "its", "me",
+                "my", "of", "on", "or", "our", "please", "should", "so", "tell", "that", "the", "their", "them",
+                "then", "there", "these", "they", "this", "to", "us", "was", "we", "were", "what", "when",
+                "where", "which", "who", "why", "will", "with", "would", "you", "your",
+              ]);
+              const terms = [...new Set(
+                rawQuery
+                  .toLowerCase()
+                  .replace(/[^\p{L}\p{N}-]+/gu, " ")
+                  .split(/\s+/)
+                  .filter((word) => word.length >= 3 && !stopwords.has(word)),
+              )].sort((a, b) => b.length - a.length);
+              for (const term of terms.slice(0, 3)) {
+                const fallback = await services.storage.request(id(), "searchArchive", {
+                  query: term,
+                  mode: "best",
+                  filters: {},
+                  page: { maxItems: 4, maxBytes: 32_000, cursor: null },
+                });
+                const matches = fallback.items.filter((hit) => hit.threadId && hit.threadId !== threadId);
+                if (matches.length > 0) {
+                  candidateHits = matches;
+                  break;
+                }
+              }
+            }
+            const seenThreads = new Set<string>();
+            let totalChars = 0;
+            const maxMemories = 4;
+            const maxChars = 2_800;
+            for (const hit of candidateHits) {
+              if (!hit.threadId || hit.threadId === threadId) continue;
+              if (seenThreads.has(hit.threadId)) continue;
+              const rawSnippet = (hit.excerpt?.text ?? "").replace(/\s+/g, " ").trim();
+              if (!rawSnippet) continue;
+              const remaining = maxChars - totalChars;
+              if (remaining < 80) break;
+              const cap = Math.min(700, remaining);
+              const snippet = rawSnippet.length > cap ? `${rawSnippet.slice(0, cap - 1)}…` : rawSnippet;
+              seenThreads.add(hit.threadId);
+              totalChars += snippet.length;
+              recalledMemories.push({
+                threadId: hit.threadId,
+                title: hit.title || "Untitled conversation",
+                snippet,
+                messageId: hit.messageId ?? null,
+              });
+              if (recalledMemories.length >= maxMemories) break;
+            }
+            if (recalledMemories.length > 0) {
+              const block = [
+                "[Recalled memories from your past Quixi conversations]",
+                ...recalledMemories.map(
+                  (mem, idx) => `${idx + 1}. "${mem.title}": ${mem.snippet}`,
+                ),
+                "[/Recalled memories]",
+              ].join("\n");
+              systemPrompt = systemPrompt ? `${systemPrompt}\n\n${block}` : block;
+            }
+          } catch (err) {
+            console.warn("[quixi:memory] Failed to recall cross-conversation memories:", err);
+          }
+        }
         const unshaped: ProviderInput = {
           requestId: id(),
           modelId,
-          systemPrompt: view.context.systemPrompt,
+          systemPrompt,
           messages: [...prior.messages, { role: "user", parts: requestParts }],
           parameters: requestParameters(parameters),
           reasoning: prior.reasoning,
@@ -1151,6 +1247,10 @@ export function createChatController(
         if (library.getSnapshot().thread?.thread.id === threadId)
           await library.loadView(threadId, message.id);
         if (autoTitle) await library.refresh();
+        const attemptIds = { generationId: id(), outputId: id() };
+        if (recalledMemories.length > 0) {
+          memory?.onRecalled?.(recalledMemories, attemptIds.outputId);
+        }
         const outcome = await attempt(
           provider,
           modelId,
@@ -1161,6 +1261,7 @@ export function createChatController(
           view.state.revision + 1 + Number(autoTitle),
           routed ? routedEvent(routed, provider, modelId, threadId, message.id) : undefined,
           requirements,
+          { ids: attemptIds },
         );
         await fallbackAfter(
           outcome,

@@ -5,8 +5,10 @@ import {retainedSource} from './bytes.ts';
 import {upload} from './upload.ts';
 import {scanClaude} from './claude-scan.ts';
 import {scanChatgpt} from './chatgpt-scan.ts';
+import {scanGemini} from './gemini-scan.ts';
+import {scanGrok} from './grok-scan.ts';
 import {chatgptControlRecord,normalizeChatgptGroup} from './normalize.ts';
-import {CHATGPT_PROFILE,CLAUDE_PROFILE,IMPORTER_NAME,IMPORTER_VERSION} from './types.ts';
+import {CHATGPT_PROFILE,CLAUDE_PROFILE,GEMINI_PROFILE,GROK_PROFILE,IMPORTER_NAME,IMPORTER_VERSION} from './types.ts';
 import type {ImportByteSource,ImportRuntime} from './types.ts';
 
 export interface BeginChatgptImport {operationId:string;runId:string;workspaceId:string;accountScope:string;recordedAt:number}
@@ -17,6 +19,10 @@ export interface ImportSourceArgs {runId:string;sourceKey:string;source?:ImportB
 export async function importChatgptSource(runtime:ImportRuntime,args:ImportSourceArgs):Promise<ImportWorkGroup>{return withRunLease(runtime,args.runId,leased=>importProviderSource(leased,args,'openai',CHATGPT_PROFILE,scanChatgpt));}
 export async function beginClaudeImport(runtime:ImportRuntime,args:BeginChatgptImport):Promise<ImportRun>{return runtime.storage.request(runtime.nextId(),'importRunBegin',{operationId:args.operationId,run:{runId:args.runId,workspaceId:args.workspaceId,accountScope:args.accountScope,recordedAt:args.recordedAt,provider:'anthropic',importerName:IMPORTER_NAME,importerVersion:IMPORTER_VERSION,formatProfile:CLAUDE_PROFILE}});}
 export async function importClaudeSource(runtime:ImportRuntime,args:ImportSourceArgs):Promise<ImportWorkGroup>{return withRunLease(runtime,args.runId,leased=>importProviderSource(leased,args,'anthropic',CLAUDE_PROFILE,scanClaude));}
+export async function beginGeminiImport(runtime:ImportRuntime,args:BeginChatgptImport):Promise<ImportRun>{return runtime.storage.request(runtime.nextId(),'importRunBegin',{operationId:args.operationId,run:{runId:args.runId,workspaceId:args.workspaceId,accountScope:args.accountScope,recordedAt:args.recordedAt,provider:'gemini',importerName:IMPORTER_NAME,importerVersion:IMPORTER_VERSION,formatProfile:GEMINI_PROFILE}});}
+export async function importGeminiSource(runtime:ImportRuntime,args:ImportSourceArgs):Promise<ImportWorkGroup>{return withRunLease(runtime,args.runId,leased=>importProviderSource(leased,args,'gemini',GEMINI_PROFILE,scanGemini));}
+export async function beginGrokImport(runtime:ImportRuntime,args:BeginChatgptImport):Promise<ImportRun>{return runtime.storage.request(runtime.nextId(),'importRunBegin',{operationId:args.operationId,run:{runId:args.runId,workspaceId:args.workspaceId,accountScope:args.accountScope,recordedAt:args.recordedAt,provider:'grok',importerName:IMPORTER_NAME,importerVersion:IMPORTER_VERSION,formatProfile:GROK_PROFILE}});}
+export async function importGrokSource(runtime:ImportRuntime,args:ImportSourceArgs):Promise<ImportWorkGroup>{return withRunLease(runtime,args.runId,leased=>importProviderSource(leased,args,'grok',GROK_PROFILE,scanGrok));}
 async function importProviderSource(runtime:ImportRuntime,args:ImportSourceArgs,provider:string,profile:string,scanner:typeof scanChatgpt):Promise<ImportWorkGroup>{
  const run=await runtime.storage.request(runtime.nextId(),'importRunStatus',{runId:args.runId});
  if(run.provider!==provider||run.formatProfile!==profile||run.importerVersion!==IMPORTER_VERSION)throw new Error('Run requires its original importer version and format profile');

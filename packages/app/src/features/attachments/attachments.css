@@ -1,56 +1,133 @@
+/* ==========================================================================
+   Quixi Composer Attachments — Staged Pills, Thumbnails & Drop Target
+   ========================================================================== */
+
 .composer-attachments {
-  margin-top: 0.6rem;
+  margin-top: 0.5rem;
 }
+
 .composer-attachments-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
+
+.composer-cancel-attach {
+  font-size: 0.78rem;
+  font-weight: 550;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+}
+
+.composer-cancel-attach:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
 .composer-attachment-list {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  padding: 0;
-  margin: 0.6rem 0 0;
-}
-.composer-attachment-list li {
-  display: flex;
-  align-items: center;
   gap: 0.5rem;
-  border: 1px solid #bdcdbb;
-  border-radius: 8px;
-  padding: 0.35rem 0.5rem;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+
+.composer-attachment-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 0.35rem 0.55rem 0.35rem 0.4rem;
+  background: var(--surface-alt);
+  color: var(--text);
   font-size: 0.8rem;
   max-width: 100%;
+  transition: border-color 140ms ease;
 }
+
+.composer-attachment-list li:hover {
+  border-color: var(--text-muted);
+}
+
 .composer-attachment-list img {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   object-fit: cover;
-  border-radius: 4px;
-  background: #eef2ee;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  flex: none;
 }
+
 .composer-attachment-list span {
   overflow-wrap: anywhere;
+  line-height: 1.35;
 }
+
 .composer-attachment-file {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-  border-radius: 4px;
-  background: #eef2ee;
-  font-weight: 600;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
 }
+
+.composer-attachment-list li > button {
+  font-size: 0.74rem;
+  font-weight: 550;
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  flex: none;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.composer-attachment-list li > button:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: var(--danger-text);
+}
+
+.composer-attachments [role="alert"] {
+  margin: 0.45rem 0 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: 0.8rem;
+}
+
 .composer.dropping {
-  outline: 2px dashed #4f7a55;
+  outline: 2px dashed var(--accent);
   outline-offset: 2px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent));
 }
-.composer-attachment-list li { border-color: var(--border-strong); }
-.composer-attachment-file, .composer-attachment-list img { background: var(--surface-alt); color: var(--text); }
-.composer.dropping { outline-color: var(--accent); }
-.attachment-formats { font-size: .8rem; color: var(--text-muted); }
-.attachment-formats[open] { flex-basis: 100%; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+
+.attachment-formats {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.attachment-formats[open] {
+  flex-basis: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
