@@ -574,6 +574,12 @@ export function AppRoot({
       return next;
     });
   };
+  useEffect(() => {
+    if (!memoryEnabled) return;
+    if (semanticState.runtime !== "no-host-assets" && semanticState.status?.state === "disabled" && !semanticState.busy) {
+      void semantic.enable();
+    }
+  }, [memoryEnabled, semantic, semanticState.runtime, semanticState.status?.state, semanticState.busy]);
   const [recalledByMessage, setRecalledByMessage] = useState<Record<string, RecalledMemory[]>>({});
   // Switching the active path to another connection or model inspects
   // compatibility and only blocks on actual hard blockers.
@@ -1096,6 +1102,7 @@ export function AppRoot({
         memoryEnabled
           ? {
               enabled: true,
+              embedQuery: (q) => semantic.embedQuery(q),
               onRecalled: (memories, outputMessageId) => {
                 if (outputMessageId && memories.length > 0) {
                   setRecalledByMessage((current) => ({ ...current, [outputMessageId]: memories }));

@@ -63,7 +63,7 @@ export function ProviderSettingsPanel({controller,onImport,onStartChat}:{control
         ) : !hasConnected ? (
           <p className="providers-subtitle">Your AI conversations, all in one place — owned by you. Connect an account to start chatting and bring your history with you.</p>
         ) : state.connections.some(connection => !!connection.origin) && (
-          <p className="providers-subtitle">{state.persistence==='native'?'Credentials are kept in this device’s OS keychain.':state.persistence==='session'?vault?.enabled?'Unlock saved connections after reopening.':'Credentials stay in memory for this browser session. Local no-auth servers reconnect automatically.':'Checking credential storage…'}</p>
+          <p className="providers-subtitle">{state.persistence==='native'?'Credentials are kept in this device’s OS keychain.':state.persistence==='session'?vault?.enabled?'Unlock saved connections after reopening.':'Connections stay saved in this browser across reloads. Add a passphrase below to lock them when you close Quixi.':'Checking credential storage…'}</p>
         )}
       </div>
       {controller.canAddLocal && <button type="button" className="provider-btn-primary provider-add-trigger" disabled={busy} onClick={() => { setAddingFromHeader(open => !open); setNotice(null); }}>{addingFromHeader ? 'Close' : '+ Add endpoint'}</button>}
@@ -114,7 +114,7 @@ export function ProviderSettingsPanel({controller,onImport,onStartChat}:{control
       </div>
     </form>}
     {vault && <details ref={vaultRef} className="provider-vault" open={vault.enabled && vault.locked ? true : undefined}><summary>{vault.enabled ? vault.locked ? 'Unlock saved connections' : 'Saved connections' : 'Remember API keys'}</summary>
-      <p>{vault.enabled ? 'API keys are encrypted with your passphrase on this device.' : 'Save API keys encrypted with a passphrase, so you can reconnect after reopening. Without it, keys last for this session.'}</p>
+      <p>{vault.enabled ? 'API keys are encrypted with your passphrase on this device.' : 'Connections already stay saved in this browser. Optionally add a passphrase to lock them whenever you close Quixi.'}</p>
       {(!vault.enabled || vault.locked) && <form onSubmit={event=>{event.preventDefault();const field=event.currentTarget.elements.namedItem('passphrase') as HTMLInputElement;const password=field.value;field.value='';void controller.vaultAction(vault.enabled?'unlock':'enable',password);}}><label>Passphrase<input name="passphrase" type="password" required minLength={12} maxLength={1024} autoComplete={vault.enabled?'current-password':'new-password'}/></label><button className="provider-btn-primary" disabled={busy}>{vault.enabled?'Unlock connections':'Save encrypted keys'}</button></form>}
       {vault.enabled && !vault.locked && <button className="provider-btn-secondary" disabled={busy} onClick={()=>void controller.vaultAction('lock')}>Lock connections</button>}
       {vault.enabled && <button className="provider-btn-danger" disabled={busy} onClick={()=>void controller.vaultAction('forget')}>Forget saved keys</button>}

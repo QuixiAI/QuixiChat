@@ -108,6 +108,7 @@ export interface RecalledMemory {
 /** Cross-conversation memory recall configuration for a single turn. */
 export interface MemoryRecallOptions {
   enabled: boolean;
+  embedQuery?: (text: string) => Promise<{ vector: number[] | null; reason?: string }>;
   onRecalled?: (memories: RecalledMemory[], outputMessageId?: string) => void;
 }
 /** Verified original bytes staged for the next user message. Omitted kind is
@@ -1116,14 +1117,118 @@ export function createChatController(
         if (memory?.enabled && text.trim()) {
           try {
             const rawQuery = text.trim().slice(0, 500);
-            let searchResult = await services.storage.request(id(), "searchArchive", {
+            const readMsgText = async (messageId: string): Promise<string> => {
+              const partPage: EntityPage = await services.storage.request(id(), "readMessageParts", {
+                messageId,
+                page: { maxItems: 32, maxBytes: 64_000, cursor: null },
+              });
+              const chunks: string[] = [];
+              for (const item of partPage.items as unknown as ContentPart[]) {
+                if ((item.kind === "Text" || item.kind === "Note") && typeof item.data?.text === "string") {
+                  chunks.push(item.data.text);
+                }
+              }
+              return chunks.join("\n").replace(/\s+/g, " ").trim();
+            };
+            const expandMemoryContext = async (
+              targetThreadId: string,
+              focusMessageId: string | null,
+              fallbackSnippet: string,
+            ): Promise<{ snippet: string; messageId: string | null }> => {
+              try {
+                const targetView = await services.storage.request(id(), "readThreadView", { threadId: targetThreadId });
+                const leafId = focusMessageId ?? targetView.state.activeLeafMessageId;
+                if (!leafId) return { snippet: fallbackSnippet, messageId: focusMessageId };
+                const win = await services.storage.request(id(), "readConversationWindow", {
+                  threadId: targetThreadId,
+                  leafMessageId: leafId,
+                  page: { maxItems: 6, maxBytes: 32_000, cursor: null },
+                });
+                const msgs = win.items;
+                if (!msgs.length) return { snippet: fallbackSnippet, messageId: focusMessageId };
+                // Pick the focused message (and its paired user message if focused on an assistant reply),
+                // or the user messages in this thread if no specific focus message was matched.
+                const selected: Message[] = [];
+                if (focusMessageId) {
+                  const idx = msgs.findIndex((m) => m.id === focusMessageId);
+                  if (idx >= 0) {
+                    const hitMsg = msgs[idx]!;
+                    if (hitMsg.role === "assistant" && idx > 0 && msgs[idx - 1]!.role === "user") {
+                      selected.push(msgs[idx - 1]!, hitMsg);
+                    } else {
+                      selected.push(hitMsg);
+                    }
+                  }
+                }
+                if (selected.length === 0) {
+                  const userMsgs = msgs.filter((m) => m.role === "user").slice(-2);
+                  selected.push(...(userMsgs.length > 0 ? userMsgs : msgs.slice(-2)));
+                }
+                const lines: string[] = [];
+                for (const m of selected) {
+                  const body = await readMsgText(m.id);
+                  if (body) lines.push(`${m.role === "user" ? "User" : "Assistant"}: ${body}`);
+                }
+                const combined = lines.join(" | ").trim();
+                return {
+                  snippet: combined || fallbackSnippet,
+                  messageId: focusMessageId ?? selected[0]?.id ?? null,
+                };
+              } catch {
+                return { snippet: fallbackSnippet, messageId: focusMessageId };
+              }
+            };
+
+            let queryVector: number[] | null = null;
+            if (memory.embedQuery) {
+              try {
+                const embedded = await memory.embedQuery(rawQuery);
+                if (embedded?.vector && embedded.vector.length > 0) queryVector = embedded.vector;
+              } catch {
+                /* Semantic query embedding is optional; lexical fallback still runs. */
+              }
+            }
+
+            const searchResult = await services.storage.request(id(), "searchArchive", {
               query: rawQuery,
               mode: "best",
+              ...(queryVector ? { queryVector } : {}),
               filters: {},
-              page: { maxItems: 6, maxBytes: 64_000, cursor: null },
+              page: { maxItems: 10, maxBytes: 64_000, cursor: null },
             });
-            let candidateHits = searchResult.items.filter((hit) => hit.threadId && hit.threadId !== threadId);
-            if (candidateHits.length === 0) {
+
+            type ScoredCandidate = {
+              threadId: string;
+              title: string;
+              snippet: string;
+              messageId: string | null;
+              rank: number;
+            };
+            const candidates = new Map<string, ScoredCandidate>();
+            const addHit = (hit: { threadId?: string | null; title?: string | null; excerpt?: { text?: string } | null; messageId?: string | null; score?: number }, weight: number) => {
+              if (!hit.threadId || hit.threadId === threadId) return;
+              const excerptText = (hit.excerpt?.text ?? "").replace(/\s+/g, " ").trim();
+              const existing = candidates.get(hit.threadId);
+              const bonus = weight + (typeof hit.score === "number" && Number.isFinite(hit.score) ? Math.min(5, Math.max(0, hit.score)) : 0);
+              if (existing) {
+                existing.rank += bonus;
+                if (!existing.snippet && excerptText) existing.snippet = excerptText;
+              } else {
+                candidates.set(hit.threadId, {
+                  threadId: hit.threadId,
+                  title: hit.title || "Untitled conversation",
+                  snippet: excerptText,
+                  messageId: hit.messageId ?? null,
+                  rank: bonus,
+                });
+              }
+            };
+
+            for (const hit of searchResult.items) addHit(hit, 20);
+
+            // Multi-term lexical fallback: check all meaningful query terms and merge scores
+            // instead of stopping at the first single-word match.
+            if (candidates.size < 4) {
               const stopwords = new Set([
                 "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "could", "did", "do", "does",
                 "for", "from", "had", "has", "have", "how", "i", "if", "in", "into", "is", "it", "its", "me",
@@ -1138,48 +1243,74 @@ export function createChatController(
                   .split(/\s+/)
                   .filter((word) => word.length >= 3 && !stopwords.has(word)),
               )].sort((a, b) => b.length - a.length);
-              for (const term of terms.slice(0, 3)) {
+              for (const term of terms.slice(0, 5)) {
                 const fallback = await services.storage.request(id(), "searchArchive", {
                   query: term,
                   mode: "best",
                   filters: {},
-                  page: { maxItems: 4, maxBytes: 32_000, cursor: null },
+                  page: { maxItems: 6, maxBytes: 32_000, cursor: null },
                 });
-                const matches = fallback.items.filter((hit) => hit.threadId && hit.threadId !== threadId);
-                if (matches.length > 0) {
-                  candidateHits = matches;
-                  break;
-                }
+                for (const hit of fallback.items) addHit(hit, 8);
               }
             }
-            const seenThreads = new Set<string>();
+
+            // When semantic search isn't ready yet and lexical hits are sparse, include recent
+            // other conversations so small archives and broad preference/recall questions still work.
+            if (!queryVector && candidates.size < 3) {
+              try {
+                const recent = await services.storage.request(id(), "listLibrary", {
+                  archived: false,
+                  title: "",
+                  page: { maxItems: 6, maxBytes: 32_000, cursor: null },
+                });
+                for (const item of recent.items) {
+                  if (item.threadId === threadId || candidates.has(item.threadId)) continue;
+                  candidates.set(item.threadId, {
+                    threadId: item.threadId,
+                    title: item.title || "Untitled conversation",
+                    snippet: "",
+                    messageId: null,
+                    rank: 1,
+                  });
+                }
+              } catch {
+                /* Ignore library fallback errors. */
+              }
+            }
+
+            const ranked = [...candidates.values()].sort((a, b) => b.rank - a.rank);
             let totalChars = 0;
             const maxMemories = 4;
-            const maxChars = 2_800;
-            for (const hit of candidateHits) {
-              if (!hit.threadId || hit.threadId === threadId) continue;
-              if (seenThreads.has(hit.threadId)) continue;
-              const rawSnippet = (hit.excerpt?.text ?? "").replace(/\s+/g, " ").trim();
-              if (!rawSnippet) continue;
+            const maxChars = 3_200;
+            for (const cand of ranked) {
+              if (recalledMemories.length >= maxMemories) break;
               const remaining = maxChars - totalChars;
               if (remaining < 80) break;
-              const cap = Math.min(700, remaining);
-              const snippet = rawSnippet.length > cap ? `${rawSnippet.slice(0, cap - 1)}…` : rawSnippet;
-              seenThreads.add(hit.threadId);
+              const expanded = await expandMemoryContext(cand.threadId, cand.messageId, cand.snippet);
+              if (!expanded.snippet) continue;
+              const cap = Math.min(800, remaining);
+              const snippet = expanded.snippet.length > cap ? `${expanded.snippet.slice(0, cap - 1)}…` : expanded.snippet;
               totalChars += snippet.length;
               recalledMemories.push({
-                threadId: hit.threadId,
-                title: hit.title || "Untitled conversation",
+                threadId: cand.threadId,
+                title: cand.title,
                 snippet,
-                messageId: hit.messageId ?? null,
+                messageId: expanded.messageId,
               });
-              if (recalledMemories.length >= maxMemories) break;
             }
             if (recalledMemories.length > 0) {
+              console.info("[quixi:memory] Recalled cross-conversation memories", {
+                semanticVector: Boolean(queryVector),
+                count: recalledMemories.length,
+                titles: recalledMemories.map((m) => m.title),
+              });
               const block = [
+                "You have access to recalled memories from the user's other conversations in Quixi below.",
+                "Use these recalled memories directly when answering the user's question. If the answer is present or strongly evidenced in these memories, state it clearly rather than saying you don't have that information.",
+                "",
                 "[Recalled memories from your past Quixi conversations]",
                 ...recalledMemories.map(
-                  (mem, idx) => `${idx + 1}. "${mem.title}": ${mem.snippet}`,
+                  (mem, idx) => `${idx + 1}. Conversation "${mem.title}": ${mem.snippet}`,
                 ),
                 "[/Recalled memories]",
               ].join("\n");
